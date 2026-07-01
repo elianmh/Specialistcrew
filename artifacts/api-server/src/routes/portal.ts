@@ -1,24 +1,14 @@
 import { Router } from "express";
-import { db, usersTable, projectsTable, tasksTable, chatsTable } from "@workspace/db";
+import { db, projectsTable, chatsTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
+import { requireAuth } from "../middleware/auth";
 
 const router = Router();
 
-// Middleware to check auth
-router.use((req, res, next) => {
-  const userId = req.cookies?.sc_uid;
-  if (!userId) {
-    res.status(401).json({ error: "Unauthorized" });
-    return;
-  }
-  // @ts-ignore
-  req.userId = userId;
-  next();
-});
+router.use(requireAuth);
 
 router.get("/data", async (req, res) => {
-  // @ts-ignore
-  const userId = req.userId as string;
+  const userId = req.authedUser!.id;
   try {
     const projects = await db.query.projectsTable.findMany({
       where: eq(projectsTable.userId, userId),

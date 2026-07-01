@@ -1,21 +1,13 @@
 import { Router } from "express";
-import { db, usersTable, projectsTable, tasksTable, chatsTable } from "@workspace/db";
+import { db, usersTable, projectsTable, tasksTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
 import { randomUUID } from "crypto";
+import { requireAuth, requireAdmin } from "../middleware/auth";
 
 const router = Router();
 
-// Auth check
-router.use((req, res, next) => {
-  const userId = req.cookies?.sc_uid;
-  if (!userId) {
-    res.status(401).json({ error: "Unauthorized" });
-    return;
-  }
-  // @ts-ignore
-  req.userId = userId;
-  next();
-});
+router.use(requireAuth);
+router.use(requireAdmin);
 
 router.get("/users", async (req, res) => {
   try {
@@ -26,7 +18,9 @@ router.get("/users", async (req, res) => {
       },
       orderBy: (u, { desc }) => [desc(u.createdAt)],
     });
-    res.json({ users });
+
+    const safeUsers = users.map(({ passwordHash: _ph, ...u }) => u);
+    res.json({ users: safeUsers });
   } catch (err) {
     req.log.error({ err }, "admin users error");
     res.status(500).json({ error: "Server error" });
