@@ -16,7 +16,14 @@ declare global {
 }
 
 export async function requireAuth(req: Request, res: Response, next: NextFunction) {
-  const userId = req.cookies?.sc_uid;
+  // Support both cookie (web) and Authorization Bearer header (mobile)
+  const cookieUserId = req.cookies?.sc_uid;
+  const authHeader = req.headers.authorization;
+  const bearerUserId =
+    authHeader?.startsWith("Bearer ") ? authHeader.slice(7).trim() : undefined;
+
+  const userId = cookieUserId || bearerUserId;
+
   if (!userId) {
     res.status(401).json({ error: "Unauthorized" });
     return;
@@ -28,7 +35,7 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
     });
 
     if (!user) {
-      res.clearCookie("sc_uid");
+      if (cookieUserId) res.clearCookie("sc_uid");
       res.status(401).json({ error: "Session invalid" });
       return;
     }

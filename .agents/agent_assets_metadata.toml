@@ -1,0 +1,8 @@
+uploads = []
+outputs = []
+
+[[generated]]
+id = "YJ3dqKC8SoKv0-PxYeVUO"
+uri = "file://artifacts/specialist-crew-mobile/assets/images/icon.png"
+type = "image"
+title = "specialist crew mobile icon"
