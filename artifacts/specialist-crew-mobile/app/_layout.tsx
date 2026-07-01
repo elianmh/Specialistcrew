@@ -12,9 +12,20 @@ import React, { useEffect } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { setBaseUrl, setAuthTokenGetter } from "@workspace/api-client-react";
 
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { AuthProvider } from "@/context/AuthContext";
+
+// Configure the generated API client for Expo.
+// setBaseUrl prepends the remote host to every relative /api/... path.
+// setAuthTokenGetter supplies the stored mobile session token as a Bearer header.
+const domain = process.env.EXPO_PUBLIC_DOMAIN;
+if (domain) {
+  setBaseUrl(`https://${domain}`);
+}
+setAuthTokenGetter(() => AsyncStorage.getItem("sc_token"));
 
 SplashScreen.preventAutoHideAsync();
 

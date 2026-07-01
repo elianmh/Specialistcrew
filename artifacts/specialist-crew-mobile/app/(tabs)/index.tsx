@@ -9,13 +9,12 @@ import {
   RefreshControl,
   Platform,
 } from "react-native";
-import { useQuery } from "@tanstack/react-query";
 import { Ionicons, Feather } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated, { useSharedValue, useAnimatedStyle, withTiming } from "react-native-reanimated";
+import { useGetPortalData, getGetPortalDataQueryKey } from "@workspace/api-client-react";
 import { useColors } from "@/hooks/useColors";
 import { useAuth } from "@/context/AuthContext";
-import { api, type PortalData } from "@/lib/api";
 
 function ProgressBar({ percent, color, bg }: { percent: number; color: string; bg: string }) {
   const progress = useSharedValue(0);
@@ -58,14 +57,8 @@ export default function DashboardScreen() {
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
 
-  const { data, isLoading, isError, refetch, isRefetching } = useQuery<PortalData>({
-    queryKey: ["portalData"],
-    queryFn: async () => {
-      const res = await api.getPortalData();
-      if (!res.ok) throw new Error(res.data?.error || "Failed to load");
-      return res.data;
-    },
-    enabled: !!user,
+  const { data, isLoading, isError, refetch, isRefetching } = useGetPortalData({
+    query: { queryKey: getGetPortalDataQueryKey(), enabled: !!user },
   });
 
   const onRefresh = useCallback(() => { refetch(); }, [refetch]);

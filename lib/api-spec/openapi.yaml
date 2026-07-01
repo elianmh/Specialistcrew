@@ -10,6 +10,8 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: portal
+    description: Client portal operations
 paths:
   /healthz:
     get:
@@ -24,6 +26,25 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /portal/data:
+    get:
+      operationId: getPortalData
+      tags: [portal]
+      summary: Get portal data
+      description: Returns the authenticated user's projects (with tasks) and saved chat ideas. Requires Authorization header or sc_uid cookie.
+      responses:
+        "200":
+          description: Portal data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PortalData"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 components:
   schemas:
     HealthStatus:
@@ -33,4 +54,83 @@ components:
           type: string
       required:
         - status
-
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+    PortalTask:
+      type: object
+      properties:
+        id:
+          type: string
+        projectId:
+          type: string
+        title:
+          type: string
+        completed:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - projectId
+        - title
+        - completed
+        - createdAt
+    PortalProject:
+      type: object
+      properties:
+        id:
+          type: string
+        userId:
+          type: string
+        title:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        tasks:
+          type: array
+          items:
+            $ref: "#/components/schemas/PortalTask"
+      required:
+        - id
+        - userId
+        - title
+        - createdAt
+        - tasks
+    PortalChat:
+      type: object
+      properties:
+        id:
+          type: string
+        userId:
+          type: string
+        title:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - userId
+        - title
+        - createdAt
+    PortalData:
+      type: object
+      properties:
+        projects:
+          type: array
+          items:
+            $ref: "#/components/schemas/PortalProject"
+        chats:
+          type: array
+          items:
+            $ref: "#/components/schemas/PortalChat"
+      required:
+        - projects
+        - chats
