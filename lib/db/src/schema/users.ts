@@ -1,0 +1,64 @@
+import { pgTable, text, timestamp, boolean } from "drizzle-orm/pg-core";
+import { relations } from "drizzle-orm";
+import { createInsertSchema } from "drizzle-zod";
+import { z } from "zod/v4";
+
+export const usersTable = pgTable("users", {
+  id: text("id").primaryKey(),
+  email: text("email").unique().notNull(),
+  name: text("name"),
+  passwordHash: text("password_hash"),
+  role: text("role").notNull().default("USER"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const projectsTable = pgTable("projects", {
+  id: text("id").primaryKey(),
+  userId: text("user_id").notNull().references(() => usersTable.id, { onDelete: "cascade" }),
+  title: text("title").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const tasksTable = pgTable("tasks", {
+  id: text("id").primaryKey(),
+  projectId: text("project_id").notNull().references(() => projectsTable.id, { onDelete: "cascade" }),
+  title: text("title").notNull(),
+  completed: boolean("completed").notNull().default(false),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const chatsTable = pgTable("chats", {
+  id: text("id").primaryKey(),
+  userId: text("user_id").notNull().references(() => usersTable.id, { onDelete: "cascade" }),
+  title: text("title").default("New Idea"),
+  messages: text("messages").notNull().default("[]"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const usersRelations = relations(usersTable, ({ many }) => ({
+  projects: many(projectsTable),
+  chats: many(chatsTable),
+}));
+
+export const projectsRelations = relations(projectsTable, ({ one, many }) => ({
+  user: one(usersTable, { fields: [projectsTable.userId], references: [usersTable.id] }),
+  tasks: many(tasksTable),
+}));
+
+export const tasksRelations = relations(tasksTable, ({ one }) => ({
+  project: one(projectsTable, { fields: [tasksTable.projectId], references: [projectsTable.id] }),
+}));
+
+export const chatsRelations = relations(chatsTable, ({ one }) => ({
+  user: one(usersTable, { fields: [chatsTable.userId], references: [usersTable.id] }),
+}));
+
+export const insertUserSchema = createInsertSchema(usersTable).omit({ createdAt: true });
+export const insertProjectSchema = createInsertSchema(projectsTable).omit({ createdAt: true });
+export const insertTaskSchema = createInsertSchema(tasksTable).omit({ createdAt: true });
+export const insertChatSchema = createInsertSchema(chatsTable).omit({ createdAt: true });
+
+export type User = typeof usersTable.$inferSelect;
+export type Project = typeof projectsTable.$inferSelect;
+export type Task = typeof tasksTable.$inferSelect;
+export type Chat = typeof chatsTable.$inferSelect;

@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "Specialist Crew"
+version = "1.0.0"
+id = "artifacts/specialist-crew"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 21517
+
+[services.development]
+run = "pnpm --filter @workspace/specialist-crew run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/specialist-crew", "run", "build" ]
+publicDir = "artifacts/specialist-crew/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "21517"
+BASE_PATH = "/"
