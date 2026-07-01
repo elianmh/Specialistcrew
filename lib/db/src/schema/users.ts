@@ -53,6 +53,18 @@ export const chatsRelations = relations(chatsTable, ({ one }) => ({
   user: one(usersTable, { fields: [chatsTable.userId], references: [usersTable.id] }),
 }));
 
+// Mobile session tokens (additive — does not affect web cookie auth)
+export const mobileSessionsTable = pgTable("mobile_sessions", {
+  token: text("token").primaryKey(),
+  userId: text("user_id").notNull().references(() => usersTable.id, { onDelete: "cascade" }),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  expiresAt: timestamp("expires_at").notNull(),
+});
+
+export const mobileSessionsRelations = relations(mobileSessionsTable, ({ one }) => ({
+  user: one(usersTable, { fields: [mobileSessionsTable.userId], references: [usersTable.id] }),
+}));
+
 export const insertUserSchema = createInsertSchema(usersTable).omit({ createdAt: true });
 export const insertProjectSchema = createInsertSchema(projectsTable).omit({ createdAt: true });
 export const insertTaskSchema = createInsertSchema(tasksTable).omit({ createdAt: true });

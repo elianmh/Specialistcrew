@@ -45,7 +45,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const data = await res.json();
       if (!res.ok) return { error: data.error || "Invalid credentials" };
       await AsyncStorage.setItem("sc_user", JSON.stringify(data.user));
-      await AsyncStorage.setItem("sc_token", data.user.id);
+      await AsyncStorage.setItem("sc_token", data.mobileToken);
       setUser(data.user);
       return {};
     } catch {
@@ -63,7 +63,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const data = await res.json();
       if (!res.ok) return { error: data.error || "Failed to create account" };
       await AsyncStorage.setItem("sc_user", JSON.stringify(data.user));
-      await AsyncStorage.setItem("sc_token", data.user.id);
+      await AsyncStorage.setItem("sc_token", data.mobileToken);
       setUser(data.user);
       return {};
     } catch {
