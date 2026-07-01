@@ -11,6 +11,7 @@ type AuthContextType = {
   user: User | null;
   loading: boolean;
   signIn: (email: string, password: string) => Promise<{ error?: string }>;
+  signUp: (name: string, email: string, password: string) => Promise<{ error?: string }>;
   signOut: () => Promise<void>;
 };
 
@@ -37,12 +38,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         credentials: "include",
       });
       const data = await res.json();
-      if (!res.ok) return { error: data.error || "Invalid credentials" };
+      if (!res.ok) return { error: data.error || "Credenciales inválidas" };
       setUser(data.user);
       localStorage.setItem("sc_user", JSON.stringify(data.user));
       return {};
     } catch {
-      return { error: "Network error" };
+      return { error: "Error de red. Inténtalo de nuevo." };
+    }
+  };
+
+  const signUp = async (name: string, email: string, password: string) => {
+    try {
+      const res = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, email, password }),
+        credentials: "include",
+      });
+      const data = await res.json();
+      if (!res.ok) return { error: data.error || "Error al crear la cuenta" };
+      setUser(data.user);
+      localStorage.setItem("sc_user", JSON.stringify(data.user));
+      return {};
+    } catch {
+      return { error: "Error de red. Inténtalo de nuevo." };
     }
   };
 
@@ -53,7 +72,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, signIn, signOut }}>
+    <AuthContext.Provider value={{ user, loading, signIn, signUp, signOut }}>
       {children}
     </AuthContext.Provider>
   );

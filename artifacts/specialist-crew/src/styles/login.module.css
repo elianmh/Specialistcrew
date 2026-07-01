@@ -178,3 +178,10 @@
 .footerLinks a:hover {
   color: var(--orange);
 }
+
+.errorLink {
+  color: var(--orange);
+  text-decoration: underline;
+  font-weight: 600;
+  white-space: nowrap;
+}

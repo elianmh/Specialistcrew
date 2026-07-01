@@ -55,7 +55,7 @@ export default function Home() {
           <div className={styles.authSplitBtn}>
             <Link href="/login" className={`${styles.authHalf} ${styles.authSignIn}`}>Sign in</Link>
             <span className={styles.authSlash}>/</span>
-            <Link href="/login" className={`${styles.authHalf} ${styles.authSignUp}`}>Sign up</Link>
+            <Link href="/signup" className={`${styles.authHalf} ${styles.authSignUp}`}>Sign up</Link>
           </div>
           <a href="mailto:hello@specialistcrew.com" className={styles.actionBtn}>Contact</a>
           <button className={styles.menuBtn}>Menu</button>
