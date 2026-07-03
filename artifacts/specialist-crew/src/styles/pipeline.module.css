@@ -174,27 +174,7 @@
 .leadCompany {
   font-size: 0.8rem;
   color: #888;
-  margin-bottom: 8px;
-}
-
-.leadMeta {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin-bottom: 10px;
-}
-
-.leadMetaItem {
-  font-size: 0.78rem;
-  color: #777;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.leadFooter {
-  display: flex;
-  justify-content: flex-end;
+  margin-bottom: 12px;
 }
 
 .leadDate {
@@ -216,8 +196,118 @@
 }
 
 .sourceAds {
-  background: rgba(248, 65, 37, 0.12);
+  background: rgba(255,255,255,0.06);
   color: var(--orange);
+}
+
+/* Contact button + popover */
+.contactWrap {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.contactBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  background: transparent;
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 6px;
+  color: #999;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.contactBtn:hover {
+  border-color: var(--orange);
+  color: var(--orange);
+}
+
+.contactPopover {
+  position: absolute;
+  top: 32px;
+  right: 0;
+  z-index: 20;
+  background: #0d0d0d;
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 10px;
+  padding: 14px;
+  width: 220px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+  cursor: default;
+}
+
+.contactPopoverTitle {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #888;
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+}
+
+.contactField {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin-bottom: 8px;
+}
+
+.contactField:last-child {
+  margin-bottom: 0;
+}
+
+.contactFieldLabel {
+  font-size: 0.68rem;
+  color: #666;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.contactFieldValue {
+  font-size: 0.85rem;
+  color: #ededed;
+  word-break: break-word;
+}
+
+/* Bottom icon toolbar */
+.leadIconBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  margin-top: 4px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255,255,255,0.05);
+}
+
+.iconBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  color: #777;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  text-decoration: none;
+}
+
+.iconBtn:hover:not(:disabled) {
+  background: rgba(255,255,255,0.06);
+  color: var(--orange);
+}
+
+.iconBtn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
 }
 
 .emptyState {

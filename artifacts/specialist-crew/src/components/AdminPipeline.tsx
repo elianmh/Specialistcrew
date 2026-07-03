@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { MessageSquare, Tag, StickyNote, Paperclip, CheckSquare, Phone, IdCard } from "lucide-react";
 import styles from "../styles/pipeline.module.css";
 
 type Lead = {
@@ -38,6 +39,44 @@ function SourceBadge({ source }: { source: string }) {
   );
 }
 
+function ContactPopover({ lead, onClose }: { lead: Lead; onClose: () => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) onClose();
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [onClose]);
+
+  return (
+    <div className={styles.contactPopover} ref={ref} onClick={(e) => e.stopPropagation()}>
+      <div className={styles.contactPopoverTitle}>Campos de contacto</div>
+      <div className={styles.contactField}>
+        <span className={styles.contactFieldLabel}>Nombre</span>
+        <span className={styles.contactFieldValue}>{lead.name}</span>
+      </div>
+      <div className={styles.contactField}>
+        <span className={styles.contactFieldLabel}>Email</span>
+        <span className={styles.contactFieldValue}>{lead.email || "—"}</span>
+      </div>
+      <div className={styles.contactField}>
+        <span className={styles.contactFieldLabel}>Teléfono</span>
+        <span className={styles.contactFieldValue}>{lead.phone || "—"}</span>
+      </div>
+      <div className={styles.contactField}>
+        <span className={styles.contactFieldLabel}>Empresa</span>
+        <span className={styles.contactFieldValue}>{lead.company || "—"}</span>
+      </div>
+      <div className={styles.contactField}>
+        <span className={styles.contactFieldLabel}>Origen</span>
+        <span className={styles.contactFieldValue}>{lead.source === "ADVERTISING" ? "Publicidad" : "Manual"}</span>
+      </div>
+    </div>
+  );
+}
+
 function LeadCard({
   lead,
   onOpen,
@@ -47,6 +86,10 @@ function LeadCard({
   onOpen: () => void;
   onDragStart: (e: React.DragEvent, id: string) => void;
 }) {
+  const [showContact, setShowContact] = useState(false);
+
+  const stop = (e: React.MouseEvent) => e.stopPropagation();
+
   return (
     <div
       className={styles.leadCard}
@@ -56,15 +99,54 @@ function LeadCard({
     >
       <div className={styles.leadCardHeader}>
         <span className={styles.leadName}>{lead.name}</span>
-        <SourceBadge source={lead.source} />
+        <div className={styles.contactWrap}>
+          <button
+            type="button"
+            className={styles.contactBtn}
+            title="Campos de contacto"
+            onClick={(e) => {
+              stop(e);
+              setShowContact((v) => !v);
+            }}
+          >
+            <IdCard size={15} />
+          </button>
+          {showContact && <ContactPopover lead={lead} onClose={() => setShowContact(false)} />}
+        </div>
       </div>
+
       {lead.company && <div className={styles.leadCompany}>{lead.company}</div>}
-      <div className={styles.leadMeta}>
-        {lead.email && <span className={styles.leadMetaItem}>✉ {lead.email}</span>}
-        {lead.phone && <span className={styles.leadMetaItem}>☎ {lead.phone}</span>}
-      </div>
-      <div className={styles.leadFooter}>
-        <span className={styles.leadDate}>{formatDate(lead.createdAt)}</span>
+
+      <div className={styles.leadIconBar}>
+        <button type="button" className={styles.iconBtn} title="Mensaje" onClick={stop}>
+          <MessageSquare size={15} />
+        </button>
+        <button type="button" className={styles.iconBtn} title="Etiquetas" onClick={stop}>
+          <Tag size={15} />
+        </button>
+        <button type="button" className={styles.iconBtn} title="Nota" onClick={stop}>
+          <StickyNote size={15} />
+        </button>
+        <button type="button" className={styles.iconBtn} title="Archivo" onClick={stop}>
+          <Paperclip size={15} />
+        </button>
+        <button type="button" className={styles.iconBtn} title="Checklist" onClick={stop}>
+          <CheckSquare size={15} />
+        </button>
+        {lead.phone ? (
+          <a
+            className={styles.iconBtn}
+            title="Llamar"
+            href={`tel:${lead.phone}`}
+            onClick={stop}
+          >
+            <Phone size={15} />
+          </a>
+        ) : (
+          <button type="button" className={styles.iconBtn} title="Llamar" onClick={stop} disabled>
+            <Phone size={15} />
+          </button>
+        )}
       </div>
     </div>
   );
