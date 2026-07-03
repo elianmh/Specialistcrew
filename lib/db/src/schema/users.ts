@@ -65,12 +65,30 @@ export const mobileSessionsRelations = relations(mobileSessionsTable, ({ one }) 
   user: one(usersTable, { fields: [mobileSessionsTable.userId], references: [usersTable.id] }),
 }));
 
+// Client pipeline / CRM leads (additive — independent of portal users table)
+// stage: 'NEW' | 'CONTACTED' | 'QUALIFIED' | 'WON' | 'LOST'
+// source: 'MANUAL' | 'ADVERTISING'
+export const leadsTable = pgTable("leads", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  email: text("email"),
+  phone: text("phone"),
+  company: text("company"),
+  source: text("source").notNull().default("MANUAL"),
+  stage: text("stage").notNull().default("NEW"),
+  notes: text("notes").default(""),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
 export const insertUserSchema = createInsertSchema(usersTable).omit({ createdAt: true });
 export const insertProjectSchema = createInsertSchema(projectsTable).omit({ createdAt: true });
 export const insertTaskSchema = createInsertSchema(tasksTable).omit({ createdAt: true });
 export const insertChatSchema = createInsertSchema(chatsTable).omit({ createdAt: true });
+export const insertLeadSchema = createInsertSchema(leadsTable).omit({ createdAt: true, updatedAt: true });
 
 export type User = typeof usersTable.$inferSelect;
 export type Project = typeof projectsTable.$inferSelect;
 export type Task = typeof tasksTable.$inferSelect;
 export type Chat = typeof chatsTable.$inferSelect;
+export type Lead = typeof leadsTable.$inferSelect;

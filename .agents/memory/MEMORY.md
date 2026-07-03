@@ -1,0 +1,1 @@
+- [Drizzle db package composite build](drizzle-db-composite-build.md) — new schema tables need `tsc -b --force` on lib/db before dependent packages typecheck clean.

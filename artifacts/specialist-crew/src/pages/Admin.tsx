@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { useLocation, Link } from "wouter";
+import { useLocation } from "wouter";
 import { useAuth } from "../context/AuthContext";
 import styles from "../styles/admin.module.css";
+import AdminPipeline from "../components/AdminPipeline";
 
 type Task = { id: string; title: string; completed: boolean };
 type Project = { id: string; title: string; tasks: Task[] };
@@ -105,6 +106,7 @@ export default function AdminDashboard() {
   const { user, loading } = useAuth();
   const [, setLocation] = useLocation();
   const [data, setData] = useState<AdminData | null>(null);
+  const [view, setView] = useState<"dashboard" | "pipeline">("dashboard");
 
   const fetchData = () => {
     fetch("/api/admin/users", { credentials: "include" })
@@ -136,8 +138,20 @@ export default function AdminDashboard() {
           <span>Command Center</span>
         </div>
         <nav className={styles.nav}>
-          <Link href="/admin" className={`${styles.navItem} ${styles.active}`}>Dashboard</Link>
-          <a href="#" className={styles.navItem}>Clients</a>
+          <a
+            href="#"
+            onClick={(e) => { e.preventDefault(); setView("dashboard"); }}
+            className={`${styles.navItem} ${view === "dashboard" ? styles.active : ""}`}
+          >
+            Dashboard
+          </a>
+          <a
+            href="#"
+            onClick={(e) => { e.preventDefault(); setView("pipeline"); }}
+            className={`${styles.navItem} ${view === "pipeline" ? styles.active : ""}`}
+          >
+            Clients
+          </a>
           <a href="#" className={styles.navItem}>Projects</a>
           <a href="#" className={styles.navItem}>Settings</a>
         </nav>
@@ -151,45 +165,51 @@ export default function AdminDashboard() {
       </aside>
 
       <main className={styles.mainContent}>
-        <header className={styles.topbar}>
-          <h1>Dashboard Overview</h1>
-          <div className={styles.topbarActions}>
-            <button className={styles.btnSecondary}>Export Report</button>
-            <button className={styles.btnPrimary}>+ New Client</button>
-          </div>
-        </header>
+        {view === "pipeline" ? (
+          <AdminPipeline />
+        ) : (
+          <>
+            <header className={styles.topbar}>
+              <h1>Dashboard Overview</h1>
+              <div className={styles.topbarActions}>
+                <button className={styles.btnSecondary}>Export Report</button>
+                <button className={styles.btnPrimary} onClick={() => setView("pipeline")}>+ New Client</button>
+              </div>
+            </header>
 
-        <div className={styles.statsGrid}>
-          <div className={styles.statCard}>
-            <h3>Total Clients</h3>
-            <div className={styles.statValue}>{totalClients}</div>
-          </div>
-          <div className={styles.statCard}>
-            <h3>Active Projects</h3>
-            <div className={styles.statValue}>{totalProjects}</div>
-          </div>
-          <div className={styles.statCard}>
-            <h3>Ideas Generated</h3>
-            <div className={styles.statValue}>{totalIdeas}</div>
-          </div>
-        </div>
+            <div className={styles.statsGrid}>
+              <div className={styles.statCard}>
+                <h3>Total Clients</h3>
+                <div className={styles.statValue}>{totalClients}</div>
+              </div>
+              <div className={styles.statCard}>
+                <h3>Active Projects</h3>
+                <div className={styles.statValue}>{totalProjects}</div>
+              </div>
+              <div className={styles.statCard}>
+                <h3>Ideas Generated</h3>
+                <div className={styles.statValue}>{totalIdeas}</div>
+              </div>
+            </div>
 
-        <section className={styles.clientsSection}>
-          <div className={styles.sectionHeader}>
-            <h2>Client Roster</h2>
-            <input type="text" placeholder="Search clients..." className={styles.searchInput} />
-          </div>
+            <section className={styles.clientsSection}>
+              <div className={styles.sectionHeader}>
+                <h2>Client Roster</h2>
+                <input type="text" placeholder="Search clients..." className={styles.searchInput} />
+              </div>
 
-          <div className={styles.usersGrid}>
-            {users.length === 0 ? (
-              <div className={styles.emptyState}>No clients registered yet.</div>
-            ) : (
-              users.map((u) => (
-                <AdminUserCard key={u.id} user={u} onRefresh={fetchData} />
-              ))
-            )}
-          </div>
-        </section>
+              <div className={styles.usersGrid}>
+                {users.length === 0 ? (
+                  <div className={styles.emptyState}>No clients registered yet.</div>
+                ) : (
+                  users.map((u) => (
+                    <AdminUserCard key={u.id} user={u} onRefresh={fetchData} />
+                  ))
+                )}
+              </div>
+            </section>
+          </>
+        )}
       </main>
     </div>
   );
