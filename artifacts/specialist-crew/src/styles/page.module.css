@@ -216,9 +216,9 @@
 }
 
 .massiveTitle {
-  font-size: clamp(4rem, 15vw, 15rem);
+  font-size: clamp(2.5rem, 11vw, 10rem);
   font-weight: 700;
-  line-height: 0.85;
+  line-height: 0.9;
   letter-spacing: -0.05em;
   color: var(--black);
   margin: 0;
