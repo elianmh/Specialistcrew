@@ -666,8 +666,8 @@
 }
 
 .ipad {
-  width: 350px;
-  height: 480px;
+  width: 260px;
+  height: 400px;
   border: 16px solid #222;
   border-radius: 24px;
   position: relative;
@@ -675,8 +675,8 @@
 }
 
 .iphone {
-  width: 250px;
-  height: 520px;
+  width: 190px;
+  height: 400px;
   border: 14px solid #222;
   border-radius: 36px;
   position: relative;
