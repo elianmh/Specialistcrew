@@ -225,7 +225,7 @@ export default function Home() {
             <div className={styles.footerGrid}>
               <div className={styles.footerCol}>
                 <h4>Socials</h4>
-                <a href="#">Instagram</a>
+                <a href="https://www.instagram.com/sc_emh/" target="_blank" rel="noopener noreferrer">Instagram</a>
                 <a href="#">X (Twitter)</a>
                 <a href="#">LinkedIn</a>
                 <a href="#">GitHub</a>
