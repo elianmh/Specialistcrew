@@ -228,7 +228,7 @@ export default function Home() {
                 <a href="https://www.instagram.com/sc_emh/" target="_blank" rel="noopener noreferrer">Instagram</a>
                 <a href="#">X (Twitter)</a>
                 <a href="#">LinkedIn</a>
-                <a href="#">GitHub</a>
+                <a href="https://github.com/elianmh/" target="_blank" rel="noopener noreferrer">GitHub</a>
               </div>
               <div className={styles.footerCol}>
                 <h4>Menu</h4>
