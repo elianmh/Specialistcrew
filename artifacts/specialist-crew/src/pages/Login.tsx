@@ -46,7 +46,7 @@ export default function LoginPage() {
           <div className={styles.inputGroup}>
             <input
               type="email"
-              placeholder="hello@specialistcrew.com"
+              placeholder="mainscl@specialistcrewllc.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required

@@ -57,7 +57,7 @@ export default function Home() {
             <span className={styles.authSlash}>/</span>
             <Link href="/signup" className={`${styles.authHalf} ${styles.authSignUp}`}>Sign up</Link>
           </div>
-          <a href="mailto:hello@specialistcrew.com" className={styles.actionBtn}>Contact</a>
+          <a href="mailto:mainscl@specialistcrewllc.com" className={styles.actionBtn}>Contact</a>
           <button className={styles.menuBtn}>Menu</button>
         </div>
       </header>
@@ -218,8 +218,8 @@ export default function Home() {
           </div>
 
           <div className={styles.footerLinksWrapper}>
-            <a href="mailto:hello@specialistcrew.com" className={styles.footerMail}>
-              hello@specialistcrew.com
+            <a href="mailto:mainscl@specialistcrewllc.com" className={styles.footerMail}>
+              mainscl@specialistcrewllc.com
             </a>
 
             <div className={styles.footerGrid}>
