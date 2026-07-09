@@ -14,6 +14,21 @@ if (typeof window !== "undefined") {
   gsap.registerPlugin(ScrollTrigger, useGSAP);
 }
 
+// Ajusta estos valores para mover/escalar cada video dentro de su marco.
+// scale: 1 = tamaño normal, >1 = acerca (zoom), <1 = aleja.
+// x / y: desplazamiento en % (positivo = derecha/abajo, negativo = izquierda/arriba).
+const VIDEO_FIT = {
+  desktop: { scale: 1, x: 0, y: 0 },
+  tablet: { scale: 1, x: 0, y: 0 },
+  mobile: { scale: 1, x: 0, y: 0 },
+};
+
+function videoStyle(fit: { scale: number; x: number; y: number }) {
+  return {
+    transform: `translate(${fit.x}%, ${fit.y}%) scale(${fit.scale})`,
+  };
+}
+
 export default function Home() {
   const container = useRef<HTMLDivElement>(null);
 
@@ -163,6 +178,7 @@ export default function Home() {
                 <video
                   src={workDesktop}
                   className={styles.deviceVideo}
+                  style={videoStyle(VIDEO_FIT.desktop)}
                   autoPlay
                   loop
                   muted
@@ -180,6 +196,7 @@ export default function Home() {
                 <video
                   src={workTablet}
                   className={styles.deviceVideo}
+                  style={videoStyle(VIDEO_FIT.tablet)}
                   autoPlay
                   loop
                   muted
@@ -197,6 +214,7 @@ export default function Home() {
                 <video
                   src={workMobile}
                   className={styles.deviceVideo}
+                  style={videoStyle(VIDEO_FIT.mobile)}
                   autoPlay
                   loop
                   muted

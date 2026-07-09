@@ -631,12 +631,19 @@
   height: 100%;
 }
 
-.screen img,
+.screen img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+}
+
 .deviceVideo {
   width: 100%;
   height: 100%;
   object-fit: cover;
   object-position: top center;
+  transform-origin: center center;
 }
 
 .macbook {
