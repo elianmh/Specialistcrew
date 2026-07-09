@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import { Link } from "wouter";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -6,134 +6,28 @@ import { useGSAP } from "@gsap/react";
 import Chatbot from "../components/Chatbot";
 import styles from "../styles/page.module.css";
 import footerLogo from "../assets/footer-logo.png";
-import workDesktop from "../assets/work-desktop.mp4";
-import workTablet from "../assets/work-tablet.mp4";
-import workMobile from "../assets/work-mobile.mp4";
 
 if (typeof window !== "undefined") {
   gsap.registerPlugin(ScrollTrigger, useGSAP);
 }
 
-// Valores iniciales para mover/escalar cada video dentro de su marco.
-// scale: 1 = tamaño normal, >1 = acerca (zoom), <1 = aleja.
-// x / y: desplazamiento en % (positivo = derecha/abajo, negativo = izquierda/arriba).
-const DEFAULT_VIDEO_FIT = {
-  desktop: { scale: 1, x: 0, y: 0 },
-  tablet: { scale: 1, x: 0, y: 0 },
-  mobile: { scale: 1, x: 0, y: 0 },
-};
-
-type VideoFit = { scale: number; x: number; y: number };
-type VideoFitMap = { desktop: VideoFit; tablet: VideoFit; mobile: VideoFit };
-
-function videoStyle(fit: VideoFit) {
-  return {
-    transform: `translate(${fit.x}%, ${fit.y}%) scale(${fit.scale})`,
-  };
-}
-
-function VideoFitControls({
-  fits,
-  onChange,
-}: {
-  fits: VideoFitMap;
-  onChange: (device: keyof VideoFitMap, key: keyof VideoFit, value: number) => void;
-}) {
-  const rows: { device: keyof VideoFitMap; label: string }[] = [
-    { device: "desktop", label: "Desktop" },
-    { device: "tablet", label: "Tablet" },
-    { device: "mobile", label: "Mobile" },
-  ];
-
-  return (
-    <div
-      style={{
-        position: "fixed",
-        bottom: 20,
-        right: 20,
-        zIndex: 9999,
-        background: "rgba(20,20,20,0.95)",
-        color: "#fff",
-        padding: "16px 18px",
-        borderRadius: 12,
-        fontFamily: "monospace",
-        fontSize: 12,
-        width: 300,
-        boxShadow: "0 10px 30px rgba(0,0,0,0.4)",
-        border: "1px solid #f84125",
-      }}
-    >
-      <div style={{ fontWeight: 700, marginBottom: 10, color: "#f84125" }}>
-        Ajustar videos (temporal)
-      </div>
-      {rows.map(({ device, label }) => {
-        const fit = fits[device];
-        return (
-          <div key={device} style={{ marginBottom: 14 }}>
-            <div style={{ marginBottom: 4, fontWeight: 700 }}>{label}</div>
-            <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
-              <span style={{ width: 45 }}>zoom</span>
-              <input
-                type="range"
-                min={0.3}
-                max={2}
-                step={0.01}
-                value={fit.scale}
-                onChange={(e) => onChange(device, "scale", parseFloat(e.target.value))}
-                style={{ flex: 1 }}
-              />
-              <span style={{ width: 36, textAlign: "right" }}>{fit.scale.toFixed(2)}</span>
-            </div>
-            <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
-              <span style={{ width: 45 }}>x</span>
-              <input
-                type="range"
-                min={-100}
-                max={100}
-                step={1}
-                value={fit.x}
-                onChange={(e) => onChange(device, "x", parseFloat(e.target.value))}
-                style={{ flex: 1 }}
-              />
-              <span style={{ width: 36, textAlign: "right" }}>{fit.x}</span>
-            </div>
-            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <span style={{ width: 45 }}>y</span>
-              <input
-                type="range"
-                min={-100}
-                max={100}
-                step={1}
-                value={fit.y}
-                onChange={(e) => onChange(device, "y", parseFloat(e.target.value))}
-                style={{ flex: 1 }}
-              />
-              <span style={{ width: 36, textAlign: "right" }}>{fit.y}</span>
-            </div>
-          </div>
-        );
-      })}
-      <div style={{ marginTop: 8, opacity: 0.7 }}>
-        Copia estos valores y pásamelos para dejarlos fijos.
-      </div>
-    </div>
-  );
-}
+const MARKETING_SERVICES = [
+  {
+    title: "Web Design & Development",
+    desc: "Custom, high-converting websites and web apps engineered for speed, aesthetics, and results.",
+  },
+  {
+    title: "SEO",
+    desc: "Technical and content SEO to rank higher on Google and drive consistent, compounding organic traffic.",
+  },
+  {
+    title: "Paid Ads Setup",
+    desc: "Campaign strategy, tracking, and setup across Meta, Google, TikTok, and every platform your customers are on.",
+  },
+];
 
 export default function Home() {
   const container = useRef<HTMLDivElement>(null);
-  const [videoFit, setVideoFit] = useState<VideoFitMap>(DEFAULT_VIDEO_FIT);
-
-  const handleFitChange = (
-    device: keyof VideoFitMap,
-    key: keyof VideoFit,
-    value: number
-  ) => {
-    setVideoFit((prev) => ({
-      ...prev,
-      [device]: { ...prev[device], [key]: value },
-    }));
-  };
 
   useGSAP(() => {
     const maskSpans = gsap.utils.toArray(`.${styles.maskLayer} .heroTitle span`);
@@ -271,62 +165,16 @@ export default function Home() {
       </section>
 
       <section className={styles.portfolioSection}>
-        <h2 className={styles.sectionTitleCenter}>Featured Work</h2>
-        <p className={styles.sectionSubtitle}>Web applications adapted to every screen.</p>
+        <h2 className={styles.sectionTitleCenter}>Marketing Services</h2>
+        <p className={styles.sectionSubtitle}>Everything you need to get found, get clicked, and get chosen.</p>
 
-        <div className={styles.devicesGrid}>
-          <div className={styles.deviceWrapper}>
-            <div className={`${styles.device} ${styles.macbook}`}>
-              <div className={styles.screen}>
-                <video
-                  src={workDesktop}
-                  className={styles.deviceVideo}
-                  style={videoStyle(videoFit.desktop)}
-                  autoPlay
-                  loop
-                  muted
-                  playsInline
-                />
-              </div>
-              <div className={styles.macbookBase}></div>
+        <div className={styles.marketingGrid}>
+          {MARKETING_SERVICES.map((service) => (
+            <div key={service.title} className={styles.marketingCard}>
+              <h3 className={styles.marketingCardTitle}>{service.title}</h3>
+              <p className={styles.marketingCardDesc}>{service.desc}</p>
             </div>
-            <h3 className={styles.deviceLabel}>Desktop Experience</h3>
-          </div>
-
-          <div className={styles.deviceWrapper}>
-            <div className={`${styles.device} ${styles.ipad}`}>
-              <div className={styles.screen}>
-                <video
-                  src={workTablet}
-                  className={styles.deviceVideo}
-                  style={videoStyle(videoFit.tablet)}
-                  autoPlay
-                  loop
-                  muted
-                  playsInline
-                />
-              </div>
-            </div>
-            <h3 className={styles.deviceLabel}>Tablet Interface</h3>
-          </div>
-
-          <div className={styles.deviceWrapper}>
-            <div className={`${styles.device} ${styles.iphone}`}>
-              <div className={styles.iphoneNotch}></div>
-              <div className={styles.screen}>
-                <video
-                  src={workMobile}
-                  className={styles.deviceVideo}
-                  style={videoStyle(videoFit.mobile)}
-                  autoPlay
-                  loop
-                  muted
-                  playsInline
-                />
-              </div>
-            </div>
-            <h3 className={styles.deviceLabel}>Mobile Optimized</h3>
-          </div>
+          ))}
         </div>
       </section>
 
@@ -393,8 +241,6 @@ export default function Home() {
           <div>Scroll to explore</div>
         </div>
       </footer>
-
-      <VideoFitControls fits={videoFit} onChange={handleFitChange} />
     </main>
   );
 }

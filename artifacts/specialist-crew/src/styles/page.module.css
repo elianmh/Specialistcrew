@@ -600,113 +600,45 @@
   color: var(--black);
 }
 
-.devicesGrid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4rem;
-  justify-content: center;
-  align-items: flex-end;
+.marketingGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2.5rem;
   margin-top: 4rem;
+  max-width: 1100px;
+  margin-left: auto;
+  margin-right: auto;
 }
 
-.deviceWrapper {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1.5rem;
+.marketingCard {
+  padding: 2.5rem 2rem;
+  border: 1px solid rgba(0,0,0,0.1);
+  border-radius: 16px;
+  background: var(--white);
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
 }
 
-.deviceLabel {
-  font-size: 1rem;
-  font-weight: 600;
+.marketingCard:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 20px 40px rgba(0,0,0,0.08);
+}
+
+.marketingCardTitle {
+  font-size: 1.4rem;
+  font-weight: 700;
   letter-spacing: -0.02em;
+  margin-bottom: 1rem;
   color: var(--black);
 }
 
-.screen {
-  background: var(--white);
-  overflow: hidden;
-  position: relative;
-  width: 100%;
-  height: 100%;
+.marketingCardDesc {
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--text-muted);
 }
 
-.screen img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: top center;
-}
-
-.deviceVideo {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: top center;
-  transform-origin: center center;
-}
-
-.macbook {
-  width: 600px;
-  height: 380px;
-  border: 12px solid #222;
-  border-radius: 16px 16px 0 0;
-  position: relative;
-  box-shadow: 0 20px 40px rgba(0,0,0,0.1);
-}
-
-.macbookBase {
-  position: absolute;
-  bottom: -15px;
-  left: -30px;
-  width: calc(100% + 60px);
-  height: 15px;
-  background: #333;
-  border-radius: 0 0 10px 10px;
-}
-
-.ipad {
-  width: 260px;
-  height: 400px;
-  border: 16px solid #222;
-  border-radius: 24px;
-  position: relative;
-  box-shadow: 0 20px 40px rgba(0,0,0,0.1);
-}
-
-.iphone {
-  width: 190px;
-  height: 400px;
-  border: 14px solid #222;
-  border-radius: 36px;
-  position: relative;
-  box-shadow: 0 20px 40px rgba(0,0,0,0.1);
-}
-
-.iphoneNotch {
-  position: absolute;
-  top: -2px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 100px;
-  height: 20px;
-  background: #222;
-  border-radius: 0 0 12px 12px;
-  z-index: 10;
-}
-
-.device {
-  position: relative;
-}
-
-@media (max-width: 1200px) {
-  .macbook { width: 400px; height: 260px; }
-  .ipad { width: 280px; height: 380px; }
-}
-
-@media (max-width: 768px) {
-  .devicesGrid {
-    flex-direction: column;
-    align-items: center;
+@media (max-width: 900px) {
+  .marketingGrid {
+    grid-template-columns: 1fr;
   }
 }
