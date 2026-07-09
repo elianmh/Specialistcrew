@@ -234,10 +234,10 @@
   color: var(--orange);
 }
 
-.footerLogo {
+.storyLogo {
   width: 100%;
   max-width: 900px;
-  margin: 2rem auto 0;
+  margin: 3rem auto 0;
   display: block;
 }
 

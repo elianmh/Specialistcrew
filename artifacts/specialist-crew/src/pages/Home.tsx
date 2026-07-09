@@ -146,6 +146,7 @@ export default function Home() {
             Forged in an environment where everyday limitations demanded hyper-creative solutions, I learned early on that relentless innovation is the only way to overcome unthinkable challenges. This survival-driven ingenuity is the core of Specialist Crew. I applied this exact mindset to digital engineering, combining raw problem-solving with the deep technical fundamentals I acquired as an Electronics Engineer over the past 5+ years. As a freelancer and entrepreneur, I've architected and launched over 10 proprietary systems across various industries. Today, I don't work alone. I lead an elite unit of 4 highly skilled specialists across different technical fields. Together, we don't just build websites—we engineer ruthless, unfair advantages for our clients.
           </p>
         </div>
+        <img src={footerLogo} alt="Specialist Crew" className={styles.storyLogo} />
       </section>
 
       <section className={styles.portfolioSection}>
@@ -247,8 +248,6 @@ export default function Home() {
             </div>
           </div>
         </div>
-
-        <img src={footerLogo} alt="Specialist Crew" className={styles.footerLogo} />
 
         <div className={styles.footerBottom}>
           <div>&copy; 2026 Specialist Crew. All rights reserved.</div>
