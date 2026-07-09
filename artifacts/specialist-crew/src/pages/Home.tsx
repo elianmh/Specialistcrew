@@ -5,6 +5,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
 import Chatbot from "../components/Chatbot";
 import styles from "../styles/page.module.css";
+import footerLogo from "../assets/footer-logo.png";
 
 if (typeof window !== "undefined") {
   gsap.registerPlugin(ScrollTrigger, useGSAP);
@@ -246,6 +247,8 @@ export default function Home() {
             </div>
           </div>
         </div>
+
+        <img src={footerLogo} alt="Specialist Crew" className={styles.footerLogo} />
 
         <div className={styles.footerBottom}>
           <div>&copy; 2026 Specialist Crew. All rights reserved.</div>
