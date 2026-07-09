@@ -245,10 +245,8 @@
   background: var(--black);
   color: var(--white);
   padding: 6rem 5vw 2rem;
-  min-height: 70vh;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
   overflow: hidden;
 }
 
@@ -257,7 +255,6 @@
   justify-content: space-between;
   align-items: stretch;
   gap: 4rem;
-  flex: 1;
 }
 
 .doorContainer {
