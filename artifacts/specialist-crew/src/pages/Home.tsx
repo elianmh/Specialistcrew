@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { Link } from "wouter";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -14,23 +14,126 @@ if (typeof window !== "undefined") {
   gsap.registerPlugin(ScrollTrigger, useGSAP);
 }
 
-// Ajusta estos valores para mover/escalar cada video dentro de su marco.
+// Valores iniciales para mover/escalar cada video dentro de su marco.
 // scale: 1 = tamaño normal, >1 = acerca (zoom), <1 = aleja.
 // x / y: desplazamiento en % (positivo = derecha/abajo, negativo = izquierda/arriba).
-const VIDEO_FIT = {
+const DEFAULT_VIDEO_FIT = {
   desktop: { scale: 1, x: 0, y: 0 },
   tablet: { scale: 1, x: 0, y: 0 },
   mobile: { scale: 1, x: 0, y: 0 },
 };
 
-function videoStyle(fit: { scale: number; x: number; y: number }) {
+type VideoFit = { scale: number; x: number; y: number };
+type VideoFitMap = { desktop: VideoFit; tablet: VideoFit; mobile: VideoFit };
+
+function videoStyle(fit: VideoFit) {
   return {
     transform: `translate(${fit.x}%, ${fit.y}%) scale(${fit.scale})`,
   };
 }
 
+function VideoFitControls({
+  fits,
+  onChange,
+}: {
+  fits: VideoFitMap;
+  onChange: (device: keyof VideoFitMap, key: keyof VideoFit, value: number) => void;
+}) {
+  const rows: { device: keyof VideoFitMap; label: string }[] = [
+    { device: "desktop", label: "Desktop" },
+    { device: "tablet", label: "Tablet" },
+    { device: "mobile", label: "Mobile" },
+  ];
+
+  return (
+    <div
+      style={{
+        position: "fixed",
+        bottom: 20,
+        right: 20,
+        zIndex: 9999,
+        background: "rgba(20,20,20,0.95)",
+        color: "#fff",
+        padding: "16px 18px",
+        borderRadius: 12,
+        fontFamily: "monospace",
+        fontSize: 12,
+        width: 300,
+        boxShadow: "0 10px 30px rgba(0,0,0,0.4)",
+        border: "1px solid #f84125",
+      }}
+    >
+      <div style={{ fontWeight: 700, marginBottom: 10, color: "#f84125" }}>
+        Ajustar videos (temporal)
+      </div>
+      {rows.map(({ device, label }) => {
+        const fit = fits[device];
+        return (
+          <div key={device} style={{ marginBottom: 14 }}>
+            <div style={{ marginBottom: 4, fontWeight: 700 }}>{label}</div>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
+              <span style={{ width: 45 }}>zoom</span>
+              <input
+                type="range"
+                min={0.3}
+                max={2}
+                step={0.01}
+                value={fit.scale}
+                onChange={(e) => onChange(device, "scale", parseFloat(e.target.value))}
+                style={{ flex: 1 }}
+              />
+              <span style={{ width: 36, textAlign: "right" }}>{fit.scale.toFixed(2)}</span>
+            </div>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
+              <span style={{ width: 45 }}>x</span>
+              <input
+                type="range"
+                min={-100}
+                max={100}
+                step={1}
+                value={fit.x}
+                onChange={(e) => onChange(device, "x", parseFloat(e.target.value))}
+                style={{ flex: 1 }}
+              />
+              <span style={{ width: 36, textAlign: "right" }}>{fit.x}</span>
+            </div>
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <span style={{ width: 45 }}>y</span>
+              <input
+                type="range"
+                min={-100}
+                max={100}
+                step={1}
+                value={fit.y}
+                onChange={(e) => onChange(device, "y", parseFloat(e.target.value))}
+                style={{ flex: 1 }}
+              />
+              <span style={{ width: 36, textAlign: "right" }}>{fit.y}</span>
+            </div>
+          </div>
+        );
+      })}
+      <div style={{ marginTop: 8, opacity: 0.7 }}>
+        Copia estos valores y pásamelos para dejarlos fijos.
+      </div>
+    </div>
+  );
+}
+
 export default function Home() {
   const container = useRef<HTMLDivElement>(null);
+  const [videoFit, setVideoFit] = useState<VideoFitMap>(DEFAULT_VIDEO_FIT);
+
+  const handleFitChange = (
+    device: keyof VideoFitMap,
+    key: keyof VideoFit,
+    value: number
+  ) => {
+    setVideoFit((prev) => ({
+      ...prev,
+      [device]: { ...prev[device], [key]: value },
+    }));
+  };
 
   useGSAP(() => {
     const maskSpans = gsap.utils.toArray(`.${styles.maskLayer} .heroTitle span`);
@@ -178,7 +281,7 @@ export default function Home() {
                 <video
                   src={workDesktop}
                   className={styles.deviceVideo}
-                  style={videoStyle(VIDEO_FIT.desktop)}
+                  style={videoStyle(videoFit.desktop)}
                   autoPlay
                   loop
                   muted
@@ -196,7 +299,7 @@ export default function Home() {
                 <video
                   src={workTablet}
                   className={styles.deviceVideo}
-                  style={videoStyle(VIDEO_FIT.tablet)}
+                  style={videoStyle(videoFit.tablet)}
                   autoPlay
                   loop
                   muted
@@ -214,7 +317,7 @@ export default function Home() {
                 <video
                   src={workMobile}
                   className={styles.deviceVideo}
-                  style={videoStyle(VIDEO_FIT.mobile)}
+                  style={videoStyle(videoFit.mobile)}
                   autoPlay
                   loop
                   muted
@@ -290,6 +393,8 @@ export default function Home() {
           <div>Scroll to explore</div>
         </div>
       </footer>
+
+      <VideoFitControls fits={videoFit} onChange={handleFitChange} />
     </main>
   );
 }
