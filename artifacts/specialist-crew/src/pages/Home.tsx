@@ -6,6 +6,9 @@ import { useGSAP } from "@gsap/react";
 import Chatbot from "../components/Chatbot";
 import styles from "../styles/page.module.css";
 import footerLogo from "../assets/footer-logo.png";
+import workDesktop from "../assets/work-desktop.mp4";
+import workTablet from "../assets/work-tablet.mp4";
+import workMobile from "../assets/work-mobile.mp4";
 
 if (typeof window !== "undefined") {
   gsap.registerPlugin(ScrollTrigger, useGSAP);
@@ -157,9 +160,14 @@ export default function Home() {
           <div className={styles.deviceWrapper}>
             <div className={`${styles.device} ${styles.macbook}`}>
               <div className={styles.screen}>
-                <div style={{ width: "100%", height: "100%", background: "linear-gradient(135deg, #1f1f1f 0%, #333 100%)", display: "flex", alignItems: "center", justifyContent: "center", color: "#f84125", fontWeight: 700, fontSize: "1.2rem" }}>
-                  Desktop Preview
-                </div>
+                <video
+                  src={workDesktop}
+                  className={styles.deviceVideo}
+                  autoPlay
+                  loop
+                  muted
+                  playsInline
+                />
               </div>
               <div className={styles.macbookBase}></div>
             </div>
@@ -169,9 +177,14 @@ export default function Home() {
           <div className={styles.deviceWrapper}>
             <div className={`${styles.device} ${styles.ipad}`}>
               <div className={styles.screen}>
-                <div style={{ width: "100%", height: "100%", background: "linear-gradient(135deg, #1f1f1f 0%, #444 100%)", display: "flex", alignItems: "center", justifyContent: "center", color: "#f84125", fontWeight: 700 }}>
-                  Tablet
-                </div>
+                <video
+                  src={workTablet}
+                  className={styles.deviceVideo}
+                  autoPlay
+                  loop
+                  muted
+                  playsInline
+                />
               </div>
             </div>
             <h3 className={styles.deviceLabel}>Tablet Interface</h3>
@@ -181,9 +194,14 @@ export default function Home() {
             <div className={`${styles.device} ${styles.iphone}`}>
               <div className={styles.iphoneNotch}></div>
               <div className={styles.screen}>
-                <div style={{ width: "100%", height: "100%", background: "linear-gradient(135deg, #1f1f1f 0%, #555 100%)", display: "flex", alignItems: "center", justifyContent: "center", color: "#f84125", fontWeight: 700 }}>
-                  Mobile
-                </div>
+                <video
+                  src={workMobile}
+                  className={styles.deviceVideo}
+                  autoPlay
+                  loop
+                  muted
+                  playsInline
+                />
               </div>
             </div>
             <h3 className={styles.deviceLabel}>Mobile Optimized</h3>
