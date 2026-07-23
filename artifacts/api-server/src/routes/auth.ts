@@ -19,7 +19,7 @@ const router = Router();
 router.post("/login", async (req, res) => {
   const { email, password } = req.body;
   if (!email || !password) {
-    res.status(400).json({ error: "Email y contraseña requeridos" });
+    res.status(400).json({ error: "Email and password are required" });
     return;
   }
 
@@ -27,18 +27,18 @@ router.post("/login", async (req, res) => {
     const user = await db.query.usersTable.findFirst({ where: eq(usersTable.email, email) });
 
     if (!user) {
-      res.status(401).json({ error: "No existe una cuenta con ese email. ¿Quieres crear una?" });
+      res.status(401).json({ error: "No account found with that email. Want to create one?" });
       return;
     }
 
     if (!user.passwordHash) {
-      res.status(401).json({ error: "Contraseña inválida" });
+      res.status(401).json({ error: "Invalid password" });
       return;
     }
 
     const valid = await bcrypt.compare(password, user.passwordHash);
     if (!valid) {
-      res.status(401).json({ error: "Contraseña incorrecta" });
+      res.status(401).json({ error: "Incorrect password" });
       return;
     }
 
@@ -64,18 +64,18 @@ router.post("/login", async (req, res) => {
 router.post("/register", async (req, res) => {
   const { name, email, password } = req.body;
   if (!name || !email || !password) {
-    res.status(400).json({ error: "Nombre, email y contraseña requeridos" });
+    res.status(400).json({ error: "Name, email and password are required" });
     return;
   }
   if (password.length < 6) {
-    res.status(400).json({ error: "La contraseña debe tener al menos 6 caracteres" });
+    res.status(400).json({ error: "Password must be at least 6 characters" });
     return;
   }
 
   try {
     const existing = await db.query.usersTable.findFirst({ where: eq(usersTable.email, email) });
     if (existing) {
-      res.status(409).json({ error: "Ya existe una cuenta con ese email" });
+      res.status(409).json({ error: "An account already exists with that email" });
       return;
     }
 

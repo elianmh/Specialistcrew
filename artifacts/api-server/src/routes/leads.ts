@@ -27,7 +27,7 @@ router.get("/", async (req, res) => {
 router.post("/", async (req, res) => {
   const { name, email, phone, company, notes, source } = req.body;
   if (!name || typeof name !== "string" || !name.trim()) {
-    res.status(400).json({ error: "El nombre es requerido" });
+    res.status(400).json({ error: "Name is required" });
     return;
   }
   const finalSource = SOURCES.includes(source) ? source : "MANUAL";

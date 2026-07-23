@@ -9,7 +9,7 @@ const router = Router();
 router.post("/", async (req, res) => {
   const { name, email, phone, notes, service, budget, timeframe } = req.body;
   if (!name || typeof name !== "string" || !name.trim()) {
-    res.status(400).json({ error: "El nombre es requerido" });
+    res.status(400).json({ error: "Name is required" });
     return;
   }
 
