@@ -13,6 +13,67 @@
   position: relative;
 }
 
+@media (max-width: 768px) {
+  .chatContainer {
+    height: 500px;
+    border-radius: 0;
+  }
+  .messageArea {
+    padding: 1.25rem;
+    gap: 1rem;
+  }
+  .inputArea {
+    padding: 1rem;
+    gap: 0.75rem;
+  }
+  .message {
+    padding: 0.75rem 1rem;
+    font-size: 0.95rem;
+    max-width: 90%;
+  }
+  .chatHeader {
+    padding: 1rem 1.25rem;
+    font-size: 1rem;
+  }
+  .authWallTitle {
+    font-size: 1.4rem;
+  }
+  .authWallDesc {
+    font-size: 0.95rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .chatContainer {
+    height: 420px;
+  }
+  .messageArea {
+    padding: 1rem;
+    gap: 0.75rem;
+  }
+  .inputArea {
+    padding: 0.75rem;
+    gap: 0.5rem;
+  }
+  .inputField {
+    padding: 0.7rem 1rem;
+    font-size: 0.9rem;
+  }
+  .sendBtn {
+    padding: 0 1rem;
+    font-size: 0.9rem;
+  }
+  .message {
+    padding: 0.6rem 0.9rem;
+    font-size: 0.9rem;
+    max-width: 92%;
+  }
+  .chatHeader {
+    padding: 0.85rem 1rem;
+    font-size: 0.95rem;
+  }
+}
+
 .chatHeader {
   padding: 1.5rem;
   border-bottom: 1px solid var(--grey);
