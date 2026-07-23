@@ -1,20 +1,20 @@
 .loginMain {
   min-height: 100vh;
-  background: var(--black);
+  background: #fff;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 2rem;
+  border-top: 4px solid #0d0d0d;
 }
 
 .glassContainer {
   width: 100%;
   max-width: 480px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 16px;
+  background: #fff;
+  border: 1px solid #0d0d0d;
+  border-radius: 0;
   padding: 3rem;
-  backdrop-filter: blur(20px);
 }
 
 .loginHeader {
@@ -36,14 +36,14 @@
 .loginHeader h1 {
   font-size: 2rem;
   font-weight: 700;
-  color: var(--white);
+  color: var(--black);
   letter-spacing: -0.04em;
   margin-bottom: 0.5rem;
 }
 
 .loginHeader p {
   font-size: 1rem;
-  color: #888;
+  color: rgba(0,0,0,0.5);
 }
 
 .form {
@@ -53,13 +53,13 @@
 }
 
 .error {
-  background: rgba(255, 50, 50, 0.1);
-  color: #ff5555;
+  background: rgba(248, 65, 37, 0.06);
+  color: #c0392b;
   padding: 0.8rem;
-  border-radius: 8px;
+  border-radius: 0;
   font-size: 0.9rem;
   text-align: center;
-  border: 1px solid rgba(255, 50, 50, 0.2);
+  border: 1px solid rgba(248, 65, 37, 0.25);
 }
 
 .inputGroup {
@@ -68,50 +68,47 @@
 
 .input {
   width: 100%;
-  background: rgba(0, 0, 0, 0.3);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  color: var(--white);
+  background: #fff;
+  border: 1px solid rgba(0,0,0,0.2);
+  color: var(--black);
   padding: 1rem 1.2rem;
-  border-radius: 8px;
+  border-radius: 0;
   font-size: 1rem;
-  transition: all 0.2s ease;
-  font-family: 'Geist Mono', monospace;
+  transition: border-color 0.2s ease;
+  font-family: inherit;
 }
 
 .input:focus {
   outline: none;
   border-color: var(--orange);
-  background: rgba(0, 0, 0, 0.5);
-  box-shadow: 0 0 0 3px rgba(248, 65, 37, 0.15);
 }
 
 .input::placeholder {
-  color: #666;
+  color: rgba(0,0,0,0.3);
 }
 
 .submitBtn {
   width: 100%;
-  background: var(--white);
-  color: var(--black);
+  background: var(--black);
+  color: #fff;
   border: none;
   padding: 1rem;
-  border-radius: 8px;
+  border-radius: 0;
   font-weight: 600;
   font-size: 1rem;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background 0.2s ease;
   margin-top: 0.5rem;
   font-family: inherit;
+  letter-spacing: 0.02em;
 }
 
 .submitBtn:hover:not(:disabled) {
   background: var(--orange);
-  color: var(--white);
-  transform: translateY(-2px);
 }
 
 .submitBtn:disabled {
-  opacity: 0.7;
+  opacity: 0.6;
   cursor: not-allowed;
 }
 
@@ -120,31 +117,31 @@
   align-items: center;
   text-align: center;
   margin: 2rem 0;
-  color: #555;
+  color: rgba(0,0,0,0.4);
 }
 
 .divider::before,
 .divider::after {
   content: '';
   flex: 1;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 1px solid rgba(0,0,0,0.12);
 }
 
 .divider span {
   padding: 0 1rem;
-  font-size: 0.85rem;
+  font-size: 0.78rem;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
-  font-family: 'Geist Mono', monospace;
+  letter-spacing: 0.08em;
+  font-family: inherit;
 }
 
 .googleBtn {
   width: 100%;
   background: transparent;
-  color: var(--white);
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: var(--black);
+  border: 1px solid rgba(0,0,0,0.2);
   padding: 0.9rem;
-  border-radius: 8px;
+  border-radius: 0;
   font-weight: 500;
   font-size: 1rem;
   cursor: pointer;
@@ -157,21 +154,21 @@
 }
 
 .googleBtn:hover {
-  background: rgba(255, 255, 255, 0.05);
-  border-color: rgba(255, 255, 255, 0.4);
+  border-color: #0d0d0d;
+  background: #fafafa;
 }
 
 .footerLinks {
   margin-top: 2rem;
   text-align: center;
   font-size: 0.9rem;
-  color: var(--grey);
+  color: rgba(0,0,0,0.5);
 }
 
 .footerLinks a {
-  color: var(--white);
+  color: var(--black);
   text-decoration: none;
-  font-weight: 500;
+  font-weight: 600;
   transition: color 0.2s ease;
 }
 

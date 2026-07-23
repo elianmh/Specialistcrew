@@ -9,8 +9,8 @@
 
 .sidebar {
   width: 240px;
-  background: #f7f7f5;
-  border-right: 1px solid rgba(0,0,0,0.05);
+  background: #f9f9f9;
+  border-right: 1px solid #0d0d0d;
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
@@ -186,16 +186,17 @@
   font-weight: 600;
   margin-bottom: 10px;
   padding-bottom: 8px;
-  border-bottom: 1px solid rgba(0,0,0,0.05);
+  border-bottom: 1px solid rgba(0,0,0,0.15);
+  color: var(--orange, #f84125);
 }
 
 .callout {
   display: flex;
   gap: 12px;
   padding: 16px;
-  background: #fbfbfa;
-  border-radius: 4px;
-  border: 1px solid rgba(0,0,0,0.05);
+  background: #fff;
+  border-radius: 0;
+  border: 1px solid rgba(0,0,0,0.15);
 }
 
 .calloutIcon {
@@ -205,9 +206,8 @@
 .projectBlock {
   background: #ffffff;
   padding: 24px;
-  border-radius: 8px;
-  border: 1px solid rgba(0,0,0,0.1);
-  box-shadow: 0 4px 12px rgba(0,0,0,0.02);
+  border-radius: 0;
+  border: 1px solid #0d0d0d;
 }
 
 .projectBlock h3 {
@@ -323,7 +323,7 @@
 
 .sidebarFooter {
   padding: 12px 16px;
-  border-top: 1px solid rgba(0,0,0,0.05);
+  border-top: 1px solid rgba(0,0,0,0.15);
   margin-top: auto;
 }
 
@@ -356,8 +356,8 @@
 
 .statCard {
   background: #ffffff;
-  border: 1px solid rgba(0,0,0,0.08);
-  border-radius: 8px;
+  border: 1px solid #0d0d0d;
+  border-radius: 0;
   padding: 20px;
   display: flex;
   flex-direction: column;
