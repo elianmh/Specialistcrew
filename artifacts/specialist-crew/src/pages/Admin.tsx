@@ -618,20 +618,172 @@ function ClientsView({ toast }: { toast: (m: string) => void }) {
   );
 }
 
+/* ── Requests View ──────────────────────────────── */
+type ProjectRequest = {
+  id: string; title: string; type: string; description: string;
+  budget: string | null; timeline: string | null; status: string;
+  createdAt: string; userName: string | null; userEmail: string | null;
+};
+
+const REQ_STATUSES = ["PENDING", "REVIEWED", "APPROVED", "REJECTED"] as const;
+const REQ_STATUS_LABELS: Record<string, string> = {
+  PENDING: "Pending", REVIEWED: "Under Review", APPROVED: "Approved", REJECTED: "Rejected",
+};
+const REQ_STATUS_COLORS: Record<string, string> = {
+  PENDING: "#f59e0b", REVIEWED: "#3b82f6", APPROVED: "#22c55e", REJECTED: "#ef4444",
+};
+const PROJECT_TYPE_LABELS: Record<string, string> = {
+  webapp: "Web App", mobile: "Mobile App", ai: "AI / Automation",
+  ecommerce: "E-commerce", design: "UI/UX Design", other: "Other",
+};
+const BUDGET_LABELS: Record<string, string> = {
+  under_5k: "Under $5K", "5k_15k": "$5K–$15K", "15k_50k": "$15K–$50K",
+  "50k_plus": "$50K+", discuss: "Let's discuss",
+};
+const TIMELINE_LABELS: Record<string, string> = {
+  asap: "ASAP", "1_month": "1 month", "1_3_months": "1–3 months",
+  "3_6_months": "3–6 months", flexible: "Flexible",
+};
+
+function RequestsView({ toast }: { toast: (m: string) => void }) {
+  const [requests, setRequests] = useState<ProjectRequest[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const [statusFilter, setStatusFilter] = useState("ALL");
+
+  const fetchRequests = useCallback(() => {
+    setLoading(true);
+    fetch("/api/admin/requests", { credentials: "include" })
+      .then(r => r.json())
+      .then(d => { setRequests(d.requests || []); setLoading(false); })
+      .catch(() => setLoading(false));
+  }, []);
+
+  useEffect(() => { fetchRequests(); }, [fetchRequests]);
+
+  const handleStatus = async (id: string, status: string) => {
+    await fetch(`/api/admin/requests/${id}`, {
+      method: "PATCH", headers: { "Content-Type": "application/json" },
+      credentials: "include", body: JSON.stringify({ status }),
+    });
+    fetchRequests();
+    toast(`Status → ${REQ_STATUS_LABELS[status]}`);
+  };
+
+  const statusCounts = REQ_STATUSES.reduce(
+    (acc, s) => ({ ...acc, [s]: requests.filter(r => r.status === s).length }),
+    {} as Record<string, number>
+  );
+
+  const filtered = statusFilter === "ALL"
+    ? requests
+    : requests.filter(r => r.status === statusFilter);
+
+  return (
+    <>
+      <div className={styles.statsGrid}>
+        <div className={styles.statCard}>
+          <div className={styles.statLabel}>Total Requests</div>
+          <div className={`${styles.statValue} ${styles.statAccent}`}>{requests.length}</div>
+        </div>
+        {REQ_STATUSES.map(s => (
+          <div
+            key={s}
+            className={styles.statCard}
+            style={{ cursor: "pointer", borderColor: statusFilter === s ? "var(--orange,#f84125)" : undefined }}
+            onClick={() => setStatusFilter(statusFilter === s ? "ALL" : s)}
+          >
+            <div className={styles.statLabel}>{REQ_STATUS_LABELS[s]}</div>
+            <div className={`${styles.statValue} ${statusFilter === s ? styles.statAccent : ""}`}>{statusCounts[s] || 0}</div>
+          </div>
+        ))}
+      </div>
+
+      <div className={styles.tableWrap}>
+        <div className={styles.tableHeader}>
+          <span className={styles.tableTitle}>Project Requests ({filtered.length})</span>
+          <div style={{ display: "flex", gap: 8 }}>
+            <select className={styles.filterSelect} value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
+              <option value="ALL">All statuses</option>
+              {REQ_STATUSES.map(s => <option key={s} value={s}>{REQ_STATUS_LABELS[s]}</option>)}
+            </select>
+            <button className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`} onClick={fetchRequests}>↻</button>
+          </div>
+        </div>
+
+        {loading ? (
+          <div className={styles.empty}>Loading requests...</div>
+        ) : filtered.length === 0 ? (
+          <div className={styles.empty}>No project requests yet.</div>
+        ) : (
+          <table>
+            <thead>
+              <tr><th>Client</th><th>Project</th><th>Type</th><th>Budget</th><th>Timeline</th><th>Date</th><th>Status</th></tr>
+            </thead>
+            <tbody>
+              {filtered.map(req => (
+                <>
+                  <tr
+                    key={req.id}
+                    className={`${styles.trClickable} ${expanded === req.id ? styles.trExpanded : ""}`}
+                    onClick={() => setExpanded(expanded === req.id ? null : req.id)}
+                  >
+                    <td>
+                      <div className={styles.leadName}>{req.userName || "—"}</div>
+                      <div className={styles.leadSub}>{req.userEmail || "—"}</div>
+                    </td>
+                    <td><div className={styles.leadName}>{req.title}</div></td>
+                    <td><span className={styles.leadService}>{PROJECT_TYPE_LABELS[req.type] ?? req.type}</span></td>
+                    <td className={styles.muted}>{req.budget ? (BUDGET_LABELS[req.budget] ?? req.budget) : "—"}</td>
+                    <td className={styles.muted}>{req.timeline ? (TIMELINE_LABELS[req.timeline] ?? req.timeline) : "—"}</td>
+                    <td className={styles.muted}>{new Date(req.createdAt).toLocaleDateString("en", { month: "short", day: "2-digit", year: "numeric" })}</td>
+                    <td onClick={e => e.stopPropagation()}>
+                      <select
+                        className={styles.stageSelect}
+                        value={req.status}
+                        style={{ borderColor: REQ_STATUS_COLORS[req.status], color: REQ_STATUS_COLORS[req.status] }}
+                        onChange={e => handleStatus(req.id, e.target.value)}
+                      >
+                        {REQ_STATUSES.map(s => <option key={s} value={s}>{REQ_STATUS_LABELS[s]}</option>)}
+                      </select>
+                    </td>
+                  </tr>
+                  {expanded === req.id && (
+                    <tr key={`${req.id}-exp`} className={styles.expandRow}>
+                      <td colSpan={7}>
+                        <div className={styles.expandBody}>
+                          <strong>Project Description</strong>
+                          {req.description || "No description provided."}
+                        </div>
+                      </td>
+                    </tr>
+                  )}
+                </>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+    </>
+  );
+}
+
 /* ── Admin Dashboard (main) ─────────────────────── */
-type View = "analytics" | "leads" | "portfolio" | "clients";
+type View = "analytics" | "leads" | "portfolio" | "clients" | "requests";
 
 const NAV: { view: View; label: string; section: string }[] = [
-  { view: "analytics", label: "Analytics", section: "Dashboard" },
-  { view: "leads",     label: "Leads CRM", section: "CRM" },
-  { view: "clients",   label: "Clients",   section: "CRM" },
-  { view: "portfolio", label: "Portfolio", section: "Content" },
+  { view: "analytics", label: "Analytics",         section: "Dashboard" },
+  { view: "leads",     label: "Leads CRM",         section: "CRM" },
+  { view: "clients",   label: "Clients",            section: "CRM" },
+  { view: "requests",  label: "Project Requests",  section: "CRM" },
+  { view: "portfolio", label: "Portfolio",          section: "Content" },
 ];
 
 const TAB_TITLES: Record<View, string> = {
   analytics: "Analytics",
   leads:     "Leads CRM",
   clients:   "Clients",
+  requests:  "Project Requests",
   portfolio: "Portfolio",
 };
 
@@ -701,6 +853,7 @@ export default function AdminDashboard() {
           {view === "leads"     && <LeadsView toast={showToast} />}
           {view === "portfolio" && <PortfolioView toast={showToast} />}
           {view === "clients"   && <ClientsView toast={showToast} />}
+          {view === "requests"  && <RequestsView toast={showToast} />}
         </div>
       </main>
 

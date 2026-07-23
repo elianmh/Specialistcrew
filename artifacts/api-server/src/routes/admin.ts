@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { db, usersTable, projectsTable, tasksTable } from "@workspace/db";
+import { db, usersTable, projectsTable, tasksTable, projectRequestsTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
 import { randomUUID } from "crypto";
 import { requireAuth, requireAdmin } from "../middleware/auth";
@@ -55,6 +55,50 @@ router.patch("/tasks/:taskId", async (req, res) => {
     res.json({ ok: true });
   } catch (err) {
     req.log.error({ err }, "toggle task error");
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
+// ── Project Requests (submitted from client portal) ──
+router.get("/requests", async (req, res) => {
+  try {
+    const requests = await db
+      .select({
+        id: projectRequestsTable.id,
+        title: projectRequestsTable.title,
+        type: projectRequestsTable.type,
+        description: projectRequestsTable.description,
+        budget: projectRequestsTable.budget,
+        timeline: projectRequestsTable.timeline,
+        status: projectRequestsTable.status,
+        createdAt: projectRequestsTable.createdAt,
+        userId: projectRequestsTable.userId,
+        userName: usersTable.name,
+        userEmail: usersTable.email,
+      })
+      .from(projectRequestsTable)
+      .leftJoin(usersTable, eq(projectRequestsTable.userId, usersTable.id))
+      .orderBy(projectRequestsTable.createdAt);
+
+    res.json({ requests });
+  } catch (err) {
+    req.log.error({ err }, "admin requests error");
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
+router.patch("/requests/:id", async (req, res) => {
+  const { id } = req.params;
+  const { status } = req.body;
+  const valid = ["PENDING", "REVIEWED", "APPROVED", "REJECTED"];
+  if (!valid.includes(status)) {
+    return res.status(400).json({ error: "Invalid status" });
+  }
+  try {
+    await db.update(projectRequestsTable).set({ status }).where(eq(projectRequestsTable.id, id));
+    res.json({ ok: true });
+  } catch (err) {
+    req.log.error({ err }, "update request status error");
     res.status(500).json({ error: "Server error" });
   }
 });
