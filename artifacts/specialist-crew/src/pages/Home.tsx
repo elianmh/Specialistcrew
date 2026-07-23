@@ -417,6 +417,8 @@ export default function Home() {
             </div>
           </div>
 
+          <ParticleCanvas style={{ zIndex: 2 }} />
+
           <div className={styles.solidLayer}>
             <div className={styles.logoWrapper}>
               <h1 className={`${styles.massiveTitle} heroTitle`}>
@@ -427,8 +429,6 @@ export default function Home() {
               </h1>
             </div>
           </div>
-
-          <ParticleCanvas style={{ zIndex: 3 }} />
         </div>
       </section>
 
