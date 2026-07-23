@@ -507,8 +507,10 @@
   .c1, .c5, .c7, .c8 { grid-column: span 1; }
 
   /* Header */
-  .header { top: 0.75rem; left: 0.75rem; right: 0.75rem; }
+  .header { top: 0.75rem; left: 0.75rem; right: 0.75rem; justify-content: space-between; }
+  .brandLogo { position: static; transform: none; }
   .actionBtn { display: none; }
+  .authSplitBtn { display: none; }
   .headerActions { gap: 0.5rem; }
 
   /* Ticker */
@@ -535,11 +537,10 @@
 }
 
 @media (max-width: 480px) {
-  /* Header — hide Sign in/Sign up pill, keep Menu */
+  /* Header */
   .header { top: 0.6rem; left: 0.6rem; right: 0.6rem; }
-  .authSplitBtn { display: none; }
   .headerActions { gap: 0.4rem; }
-  .brandLogo { font-size: 0.65rem; }
+  .brandLogo { height: 26px; }
 
   /* Ticker */
   .tickerBar { top: 48px; }
