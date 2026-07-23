@@ -175,8 +175,26 @@
 }
 
 .heroCta {
-  display: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 2rem;
+  padding: 0.85rem 1.8rem;
+  background: var(--orange);
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  border-radius: 9999px;
+  text-decoration: none;
+  border: none;
+  cursor: pointer;
+  width: fit-content;
+  transition: background 0.2s ease, transform 0.15s ease;
 }
+
+.heroCta:hover { background: #d93510; }
+.heroCta:active { transform: scale(0.97); }
 
 .videoMaskWrapper {
   width: 100%;

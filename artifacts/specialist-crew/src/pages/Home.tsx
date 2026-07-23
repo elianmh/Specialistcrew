@@ -450,7 +450,7 @@ export default function Home() {
                 <span className={styles.transparentText}>Digital</span>
                 <span ref={solidAdvRef} className={styles.transparentText}>Advantages.</span>
               </h1>
-              <a href="/signup" className={styles.heroCta}>
+              <a href="#funnel" className={styles.heroCta}>
                 Request a Project →
               </a>
             </div>
