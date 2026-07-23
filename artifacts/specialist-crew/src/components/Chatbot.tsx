@@ -27,6 +27,19 @@ export default function Chatbot() {
   const [mockIndex, setMockIndex] = useState(0);
   const scrollRef = useRef<HTMLDivElement>(null);
 
+  const initialMessage: Message = {
+    id: "1",
+    role: "ai",
+    content: "Hi! I'm the Specialist Crew AI. Tell me, what digital product do you have in mind?",
+  };
+
+  const handleClear = () => {
+    setMessages([initialMessage]);
+    setInput("");
+    setMockIndex(0);
+    setShowAuthWall(false);
+  };
+
   useEffect(() => {
     if (scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
@@ -59,7 +72,16 @@ export default function Chatbot() {
 
   return (
     <div className={styles.chatContainer}>
-      <div className={styles.chatHeader}>AI Product Consultant</div>
+      <div className={styles.chatHeader}>
+        <span>AI Product Consultant</span>
+        <button className={styles.clearBtn} onClick={handleClear} title="Start over">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            <polyline points="1 4 1 10 7 10"/>
+            <path d="M3.51 15a9 9 0 1 0 .49-3.51"/>
+          </svg>
+          New chat
+        </button>
+      </div>
 
       <div className={styles.messageArea} ref={scrollRef}>
         {messages.map((msg) => (
