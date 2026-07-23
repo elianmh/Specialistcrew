@@ -301,9 +301,24 @@ function PortfolioView({ toast }: { toast: (m: string) => void }) {
   const [items, setItems] = useState<PortfolioItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState({ title: "", url: "", description: "", category: "", tags: "", featured: false, linkType: "direct" });
+  const [form, setForm] = useState({
+    title: "", url: "", description: "", category: "", tags: "", featured: false,
+    linkType: "direct",
+    // subdomain helper fields (not sent to API, used to build url)
+    subPrefix: "", subDomain: "myspecialistcrew.com", replitDomain: "",
+  });
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
+
+  // Build the full subdomain URL whenever subdomain fields change
+  const builtSubUrl = form.subPrefix && form.subDomain
+    ? `https://${form.subPrefix.replace(/^https?:\/\//, "").replace(/\//g, "")}.${form.subDomain.replace(/^https?:\/\//, "").replace(/\//g, "")}`
+    : "";
+
+  // CNAME target = replitDomain stripped of protocol/path
+  const cnameTarget = form.replitDomain
+    ? form.replitDomain.replace(/^https?:\/\//, "").split("/")[0]
+    : "";
 
   const fetchItems = useCallback(() => {
     setLoading(true);
@@ -317,15 +332,17 @@ function PortfolioView({ toast }: { toast: (m: string) => void }) {
 
   const handleAdd = async () => {
     if (!form.title.trim()) { setFormError("Title is required."); return; }
-    if (!form.url.trim()) { setFormError("URL is required."); return; }
+    const finalUrl = form.linkType === "subdomain" ? builtSubUrl : form.url;
+    if (!finalUrl.trim()) { setFormError("URL is required."); return; }
     setSaving(true); setFormError("");
     try {
+      const { subPrefix: _sp, subDomain: _sd, replitDomain: _rd, linkType: _lt, ...apiForm } = form;
       const res = await fetch("/api/portfolio/admin", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        credentials: "include", body: JSON.stringify(form),
+        credentials: "include", body: JSON.stringify({ ...apiForm, url: finalUrl }),
       });
       if (!res.ok) throw new Error();
-      setForm({ title: "", url: "", description: "", category: "", tags: "", featured: false, linkType: "direct" });
+      setForm({ title: "", url: "", description: "", category: "", tags: "", featured: false, linkType: "direct", subPrefix: "", subDomain: "myspecialistcrew.com", replitDomain: "" });
       setShowForm(false);
       fetchItems();
       toast("Project added successfully");
@@ -363,14 +380,14 @@ function PortfolioView({ toast }: { toast: (m: string) => void }) {
               <label className={styles.fieldLabel}>Title *</label>
               <input className={styles.fieldInput} placeholder="Project name" value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} />
             </div>
-            <div className={styles.field}>
+            <div className={`${styles.field} ${styles.fieldFull}`}>
               <label className={styles.fieldLabel}>Link *</label>
-              <div style={{ display: "flex", gap: 6, marginBottom: 6 }}>
+              <div style={{ display: "flex", gap: 6, marginBottom: 10 }}>
                 <button
                   type="button"
                   className={`${styles.btn} ${styles.btnSm}`}
                   style={{ background: form.linkType === "direct" ? "#111" : "transparent", color: form.linkType === "direct" ? "#fff" : "#6b7280", border: "1px solid #e5e7eb" }}
-                  onClick={() => setForm(f => ({ ...f, linkType: "direct", url: "" }))}
+                  onClick={() => setForm(f => ({ ...f, linkType: "direct" }))}
                 >
                   Direct Link
                 </button>
@@ -378,22 +395,102 @@ function PortfolioView({ toast }: { toast: (m: string) => void }) {
                   type="button"
                   className={`${styles.btn} ${styles.btnSm}`}
                   style={{ background: form.linkType === "subdomain" ? "#111" : "transparent", color: form.linkType === "subdomain" ? "#fff" : "#6b7280", border: "1px solid #e5e7eb" }}
-                  onClick={() => setForm(f => ({ ...f, linkType: "subdomain", url: "https://" }))}
+                  onClick={() => setForm(f => ({ ...f, linkType: "subdomain" }))}
                 >
-                  Subdomain
+                  Subdomain (Hostinger)
                 </button>
               </div>
-              <input
-                className={styles.fieldInput}
-                placeholder={form.linkType === "subdomain" ? "https://demo.myspecialistcrew.com" : "https://myproject.replit.app"}
-                value={form.url}
-                onChange={e => setForm(f => ({ ...f, url: e.target.value }))}
-              />
-              <p style={{ fontSize: "0.74rem", color: "#9ca3af", marginTop: 4, margin: "4px 0 0" }}>
-                {form.linkType === "subdomain"
-                  ? "Ingresa el subdominio completo. Debes configurarlo en tu DNS apuntando al deployment de Replit."
-                  : "Link directo al proyecto publicado (ej. .replit.app o cualquier dominio)."}
-              </p>
+
+              {form.linkType === "direct" ? (
+                <>
+                  <input
+                    className={styles.fieldInput}
+                    placeholder="https://myproject.replit.app"
+                    value={form.url}
+                    onChange={e => setForm(f => ({ ...f, url: e.target.value }))}
+                  />
+                  <p style={{ fontSize: "0.73rem", color: "#9ca3af", marginTop: 4 }}>
+                    Pega el link directo del proyecto publicado (cualquier dominio).
+                  </p>
+                </>
+              ) : (
+                <>
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 8 }}>
+                    <div>
+                      <label className={styles.fieldLabel} style={{ marginBottom: 4, display: "block" }}>Prefijo del subdominio</label>
+                      <input
+                        className={styles.fieldInput}
+                        placeholder="demo"
+                        value={form.subPrefix}
+                        onChange={e => setForm(f => ({ ...f, subPrefix: e.target.value.trim() }))}
+                      />
+                      <p style={{ fontSize: "0.7rem", color: "#9ca3af", marginTop: 3 }}>Ej: <code>demo</code> → demo.tudominio.com</p>
+                    </div>
+                    <div>
+                      <label className={styles.fieldLabel} style={{ marginBottom: 4, display: "block" }}>Tu dominio raíz</label>
+                      <input
+                        className={styles.fieldInput}
+                        placeholder="myspecialistcrew.com"
+                        value={form.subDomain}
+                        onChange={e => setForm(f => ({ ...f, subDomain: e.target.value.trim() }))}
+                      />
+                    </div>
+                  </div>
+                  <div style={{ marginBottom: 12 }}>
+                    <label className={styles.fieldLabel} style={{ marginBottom: 4, display: "block" }}>URL del proyecto en Replit (publicado)</label>
+                    <input
+                      className={styles.fieldInput}
+                      placeholder="https://miproyecto.replit.app"
+                      value={form.replitDomain}
+                      onChange={e => setForm(f => ({ ...f, replitDomain: e.target.value.trim() }))}
+                    />
+                    <p style={{ fontSize: "0.7rem", color: "#9ca3af", marginTop: 3 }}>
+                      El link .replit.app que te da Replit al publicar el proyecto.
+                    </p>
+                  </div>
+
+                  {/* ── DNS Panel ── */}
+                  {(form.subPrefix || cnameTarget) && (
+                    <div style={{ background: "#0d0d0d", borderRadius: 6, padding: "14px 16px", marginBottom: 8 }}>
+                      <p style={{ fontSize: "0.72rem", fontWeight: 700, color: "#f84125", letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 10 }}>
+                        Campos para Hostinger DNS
+                      </p>
+                      <div style={{ display: "grid", gridTemplateColumns: "100px 1fr 80px auto", gap: "6px 10px", alignItems: "center" }}>
+                        {/* header */}
+                        {["Type","Name","TTL","Value / Points to"].map(h => (
+                          <span key={h} style={{ fontSize: "0.68rem", color: "#6b7280", fontWeight: 600, letterSpacing: "0.05em" }}>{h}</span>
+                        ))}
+                        {/* values */}
+                        <span style={{ fontFamily: "monospace", fontSize: "0.8rem", color: "#fff", background: "#1f1f1f", padding: "4px 8px", borderRadius: 4 }}>CNAME</span>
+                        <span
+                          style={{ fontFamily: "monospace", fontSize: "0.8rem", color: "#fff", background: "#1f1f1f", padding: "4px 8px", borderRadius: 4, cursor: "pointer" }}
+                          title="Click to copy"
+                          onClick={() => navigator.clipboard.writeText(form.subPrefix || "")}
+                        >
+                          {form.subPrefix || "—"}
+                        </span>
+                        <span style={{ fontFamily: "monospace", fontSize: "0.8rem", color: "#fff", background: "#1f1f1f", padding: "4px 8px", borderRadius: 4 }}>3600</span>
+                        <span
+                          style={{ fontFamily: "monospace", fontSize: "0.8rem", color: "#f84125", background: "#1f1f1f", padding: "4px 8px", borderRadius: 4, cursor: "pointer", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
+                          title="Click to copy"
+                          onClick={() => navigator.clipboard.writeText(cnameTarget || "")}
+                        >
+                          {cnameTarget || "—"}
+                        </span>
+                      </div>
+                      <p style={{ fontSize: "0.68rem", color: "#6b7280", marginTop: 10, lineHeight: 1.5 }}>
+                        Haz click en cualquier valor para copiarlo. Luego en Replit → Deployments → Custom Domain agrega: <span style={{ color: "#fff" }}>{builtSubUrl || `https://${form.subPrefix || "?"}.${form.subDomain}`}</span>
+                      </p>
+                    </div>
+                  )}
+
+                  {builtSubUrl && (
+                    <p style={{ fontSize: "0.73rem", color: "#6b7280" }}>
+                      URL guardada: <strong style={{ color: "#111" }}>{builtSubUrl}</strong>
+                    </p>
+                  )}
+                </>
+              )}
             </div>
             <div className={styles.field}>
               <label className={styles.fieldLabel}>Category</label>
