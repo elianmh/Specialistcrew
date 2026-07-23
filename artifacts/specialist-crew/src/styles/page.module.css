@@ -496,9 +496,14 @@
   position: relative;
 }
 
-.bentoCard:hover {
-  background: #fafafa;
-}
+.c4:hover { background: #fafafa; }
+.c1:hover { background: #1a1a1a; }
+.c2:hover { filter: brightness(1.08); }
+.c3:hover { filter: brightness(1.08); }
+.c5:hover { filter: brightness(1.05); }
+.c6:hover { background: #1e3a1e; }
+.c7:hover { filter: brightness(1.08); }
+.c8:hover { background: #1f1f3a; }
 
 .bentoTitle {
   font-size: 1.1rem;
@@ -517,14 +522,31 @@
   z-index: 2;
 }
 
-.c1 { grid-column: span 2; }
-.c2 { grid-column: span 1; }
-.c3 { grid-column: span 1; }
-.c4 { grid-column: span 1; }
-.c5 { grid-column: span 2; }
-.c6 { grid-column: span 1; }
-.c7 { grid-column: span 2; }
-.c8 { grid-column: span 2; }
+.c1 { grid-column: span 2; background: #0d0d0d; color: #fff; }
+.c2 { grid-column: span 1; background: linear-gradient(135deg, #6c3fc5, #4a25aa); color: #fff; }
+.c3 { grid-column: span 1; background: linear-gradient(135deg, #f84125, #c0392b); color: #fff; }
+.c4 { grid-column: span 1; background: #fff; color: #0d0d0d; }
+.c5 { grid-column: span 2; background: linear-gradient(135deg, #00c9a7, #0096c7); color: #0d0d0d; }
+.c6 { grid-column: span 1; background: #1a2e1a; color: #fff; }
+.c7 { grid-column: span 2; background: linear-gradient(135deg, #f84125, #ff6b6b); color: #fff; }
+.c8 { grid-column: span 2; background: #1a1a2e; color: #fff; }
+
+.c1 .bentoTitle { color: #fff; }
+.c1 .bentoDesc  { color: rgba(255,255,255,0.7); }
+.c2 .bentoTitle { color: #fff; }
+.c2 .bentoDesc  { color: rgba(255,255,255,0.8); }
+.c3 .bentoTitle { color: #fff; }
+.c3 .bentoDesc  { color: rgba(255,255,255,0.8); }
+.c4 .bentoTitle { color: var(--orange); }
+.c4 .bentoDesc  { color: rgba(0,0,0,0.65); }
+.c5 .bentoTitle { color: #0d0d0d; }
+.c5 .bentoDesc  { color: rgba(0,0,0,0.75); }
+.c6 .bentoTitle { color: #7fff7f; }
+.c6 .bentoDesc  { color: rgba(255,255,255,0.75); }
+.c7 .bentoTitle { color: #fff; }
+.c7 .bentoDesc  { color: rgba(255,255,255,0.85); }
+.c8 .bentoTitle { color: #fff; }
+.c8 .bentoDesc  { color: rgba(255,255,255,0.7); }
 
 @media (max-width: 1024px) {
   .bentoGrid { grid-template-columns: repeat(2, 1fr); }
