@@ -428,7 +428,7 @@ export default function Home() {
             </div>
           </div>
 
-          <ParticleCanvas style={{ opacity: 0.55, zIndex: 2 }} />
+          <ParticleCanvas style={{ zIndex: 3 }} />
         </div>
       </section>
 
