@@ -48,29 +48,32 @@
     height: 420px;
   }
   .messageArea {
-    padding: 1rem;
-    gap: 0.75rem;
+    padding: 0.9rem;
+    gap: 0.65rem;
   }
   .inputArea {
-    padding: 0.75rem;
-    gap: 0.5rem;
+    padding: 0.6rem 0.75rem;
+    gap: 0.4rem;
   }
   .inputField {
-    padding: 0.7rem 1rem;
-    font-size: 0.9rem;
+    padding: 0.6rem 0.85rem;
+    font-size: 0.88rem;
   }
   .sendBtn {
-    padding: 0 1rem;
-    font-size: 0.9rem;
+    flex-shrink: 0;
+    width: 56px;             /* fixed width — never gets clipped */
+    padding: 0;
+    font-size: 0.82rem;
+    letter-spacing: 0;
   }
   .message {
-    padding: 0.6rem 0.9rem;
-    font-size: 0.9rem;
-    max-width: 92%;
+    padding: 0.6rem 0.85rem;
+    font-size: 0.88rem;
+    max-width: 88%;
   }
   .chatHeader {
-    padding: 0.85rem 1rem;
-    font-size: 0.95rem;
+    padding: 0.8rem 1rem;
+    font-size: 0.9rem;
   }
 }
 
@@ -126,6 +129,7 @@
 
 .inputField {
   flex: 1;
+  min-width: 0;           /* allows flex shrink below content size */
   padding: 1rem;
   border: 1px solid var(--grey);
   border-radius: 999px;
