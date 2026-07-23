@@ -69,9 +69,14 @@ const MARKETING_SERVICES = [
 
 function LeadFunnel({ selectedServices }: { selectedServices: string[] }) {
   const [step, setStep] = useState(1);
+  const params = new URLSearchParams(window.location.search);
   const [form, setForm] = useState({
-    name: "", email: "", phone: "",
-    notes: "", budget: "", timeframe: "",
+    name: params.get("name") || params.get("full_name") || "",
+    email: params.get("email") || params.get("email_address") || "",
+    phone: params.get("phone") || params.get("phone_number") || "",
+    notes: params.get("notes") || "",
+    budget: params.get("budget") || "",
+    timeframe: params.get("timeframe") || "",
   });
   const [error, setError] = useState("");
   const [submitted, setSubmitted] = useState(false);
@@ -135,13 +140,17 @@ function LeadFunnel({ selectedServices }: { selectedServices: string[] }) {
       )}
 
       {step === 1 ? (
-        <div className={styles.funnelBody}>
+        <form className={styles.funnelBody} autoComplete="on" onSubmit={e => { e.preventDefault(); handleNext(); }}>
           <h3 className={styles.funnelStepTitle}>Your information</h3>
           <p className={styles.funnelStepSub}>Tell us who you are so we can reach out.</p>
           <div className={styles.funnelFields}>
             <input
               className={styles.funnelInput}
               placeholder="Full name *"
+              name="name"
+              id="lead-name"
+              autoComplete="name"
+              inputMode="text"
               value={form.name}
               onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
             />
@@ -149,6 +158,10 @@ function LeadFunnel({ selectedServices }: { selectedServices: string[] }) {
               className={styles.funnelInput}
               placeholder="Email address *"
               type="email"
+              name="email"
+              id="lead-email"
+              autoComplete="email"
+              inputMode="email"
               value={form.email}
               onChange={e => setForm(f => ({ ...f, email: e.target.value }))}
             />
@@ -156,15 +169,19 @@ function LeadFunnel({ selectedServices }: { selectedServices: string[] }) {
               className={styles.funnelInput}
               placeholder="Phone number *"
               type="tel"
+              name="tel"
+              id="lead-phone"
+              autoComplete="tel"
+              inputMode="tel"
               value={form.phone}
               onChange={e => setForm(f => ({ ...f, phone: e.target.value }))}
             />
           </div>
           {error && <p className={styles.funnelError}>{error}</p>}
-          <button className={styles.funnelBtn} onClick={handleNext}>
+          <button type="submit" className={styles.funnelBtn}>
             Next →
           </button>
-        </div>
+        </form>
       ) : (
         <div className={styles.funnelBody}>
           <h3 className={styles.funnelStepTitle}>Tell us your situation</h3>
@@ -216,6 +233,7 @@ export default function Home() {
   const [selectedServices, setSelectedServices] = useState<string[]>([]);
   const toggleService = (s: string) =>
     setSelectedServices(prev => prev.includes(s) ? prev.filter(x => x !== s) : [...prev, s]);
+  const scrollToFunnel = () => document.getElementById("funnel")?.scrollIntoView({ behavior: "smooth" });
   const [menuOpen, setMenuOpen] = useState(false);
   const [portfolioItems, setPortfolioItems] = useState<PortfolioItem[]>([]);
 
@@ -415,7 +433,7 @@ export default function Home() {
             <span className={styles.authSlash}>/</span>
             <Link href="/signup" className={`${styles.authHalf} ${styles.authSignUp}`}>Sign up</Link>
           </div>
-          <button className={styles.actionBtn} onClick={() => document.getElementById("funnel")?.scrollIntoView({ behavior: "smooth" })}>Contact</button>
+          <button className={styles.actionBtn} onClick={scrollToFunnel}>Contact</button>
           <button className={styles.menuBtn} onClick={() => setMenuOpen(true)}>Menu</button>
         </div>
       </header>
@@ -470,9 +488,9 @@ export default function Home() {
                 <span className={styles.transparentText}>Digital</span>
                 <span ref={solidAdvRef} className={styles.transparentText}>Advantages.</span>
               </h1>
-              <a href="#funnel" className={styles.heroCta}>
+              <button className={styles.heroCta} onClick={scrollToFunnel}>
                 Request a Project →
-              </a>
+              </button>
             </div>
           </div>
         </div>
