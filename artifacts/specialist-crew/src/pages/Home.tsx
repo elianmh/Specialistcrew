@@ -458,8 +458,8 @@ export default function Home() {
             <div className={styles.bentoDesc}>Data-driven UI/UX decisions designed exclusively to turn visitors into paying clients through psychological triggers.</div>
           </div>
           <div className={`${styles.bentoCard} ${styles.c6} bentoCard`}>
-            <div className={styles.bentoTitle}>Brutalist Aesthetics</div>
-            <div className={styles.bentoDesc}>Stand out with bold, high-contrast, unapologetic design that commands attention and stays in memory.</div>
+            <div className={styles.bentoTitle}>Brand Identity</div>
+            <div className={styles.bentoDesc}>Cohesive visual systems that command attention — from logo to landing page, every element is intentional.</div>
           </div>
           <div className={`${styles.bentoCard} ${styles.c7} bentoCard`}>
             <div className={styles.bentoTitle}>Interaction Design</div>
