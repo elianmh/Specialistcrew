@@ -282,117 +282,26 @@
   gap: 4rem;
 }
 
-.doorContainer {
-  flex: 0 0 300px;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: flex-start;
-  gap: 1.5rem;
+.footerLogoBtn {
+  flex: 0 0 auto;
+  background: none;
+  border: none;
+  padding: 0;
   cursor: pointer;
+  display: flex;
+  align-items: flex-start;
+  opacity: 0.85;
+  transition: opacity 0.2s;
 }
 
-.doorFrame {
-  width: 150px;
-  height: 230px;
-  position: relative;
-  perspective: 2000px;
-  transform-style: preserve-3d;
-  border: 8px solid #222;
-  border-bottom: none;
-  border-radius: 8px 8px 0 0;
-  box-shadow: 15px -10px 30px rgba(0,0,0,0.6);
+.footerLogoBtn:hover {
+  opacity: 1;
 }
 
-.doorInside {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: var(--background);
-  box-shadow: inset 20px 20px 50px rgba(0,0,0,0.8), inset -10px -10px 30px rgba(0,0,0,0.4);
-}
-
-.doorLeaf {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  transform-style: preserve-3d;
-  transform-origin: left center;
-  transform: rotateY(-65deg);
-  transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-.doorFrame:hover .doorLeaf {
-  transform: rotateY(-95deg);
-}
-
-.doorFront, .doorBack, .doorEdgeRight, .doorEdgeTop {
-  position: absolute;
-  backface-visibility: hidden;
-}
-
-.doorFront {
-  top: 0; left: 0; width: 100%; height: 100%;
-  background: linear-gradient(135deg, #333 0%, #1a1a1a 100%);
-  transform: translateZ(8px);
-  border-radius: 4px 4px 0 0;
-  border-right: 1px solid #444;
-}
-
-.doorBack {
-  top: 0; left: 0; width: 100%; height: 100%;
-  background: linear-gradient(135deg, #111 0%, #0a0a0a 100%);
-  transform: rotateY(180deg) translateZ(8px);
-  border-radius: 4px 4px 0 0;
-}
-
-.doorEdgeRight {
-  top: 0; right: 0; width: 16px; height: 100%;
-  background: linear-gradient(to bottom, #111, #000);
-  transform: translateX(8px) rotateY(90deg);
-}
-
-.doorEdgeTop {
-  top: 0; left: 0; width: 100%; height: 16px;
-  background: #2a2a2a;
-  transform: translateY(-8px) rotateX(90deg);
-}
-
-.doorKnobFront {
-  position: absolute;
-  right: 15px;
-  top: 52%;
-  width: 12px;
-  height: 12px;
-  background: var(--grey);
-  border-radius: 50%;
-  transform: translateY(-50%) translateZ(4px);
-  box-shadow: -2px 4px 6px rgba(0,0,0,0.7);
-}
-
-.doorKnobBack {
-  position: absolute;
-  left: 15px;
-  top: 52%;
-  width: 12px;
-  height: 12px;
-  background: #333;
-  border-radius: 50%;
-  transform: translateY(-50%) translateZ(4px);
-  box-shadow: 2px 4px 6px rgba(0,0,0,0.8);
-}
-
-.doorText {
-  font-family: 'Geist Mono', monospace;
-  font-size: 0.8rem;
-  color: var(--grey);
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  margin-left: 10px;
+.footerLogo {
+  height: 44px;
+  width: auto;
+  display: block;
 }
 
 .footerLinksWrapper {
@@ -617,7 +526,7 @@
   .footerContent { flex-direction: column; gap: 2rem; }
   .footerLinksWrapper { align-items: flex-start; }
   .footerGrid { grid-template-columns: 1fr 1fr; gap: 2rem; }
-  .doorContainer { display: none; }
+  .footerLogoBtn { align-self: center; }
   .footerContact { gap: 1.5rem; }
   .footerIconBtn { width: 46px; height: 46px; }
 

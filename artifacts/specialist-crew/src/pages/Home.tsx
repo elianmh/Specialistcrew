@@ -368,7 +368,9 @@ export default function Home() {
       </div>
 
       <header className={styles.header}>
-        <img src="/brand/logo-horizontal.png" alt="Specialist Crew" className={styles.brandLogo} />
+        <button className={styles.brandLogo} onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} aria-label="Volver al inicio" style={{ background: "none", border: "none", padding: 0, cursor: "pointer" }}>
+          <img src="/brand/logo-horizontal.png" alt="Specialist Crew" style={{ height: 34, width: "auto", display: "block" }} />
+        </button>
         <div className={styles.headerActions}>
           <div className={styles.authSplitBtn}>
             <Link href="/login" className={`${styles.authHalf} ${styles.authSignIn}`}>Sign in</Link>
@@ -585,25 +587,13 @@ export default function Home() {
 
       <footer className={styles.footer}>
         <div className={styles.footerContent}>
-          <div
-            className={styles.doorContainer}
+          <button
+            className={styles.footerLogoBtn}
             onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+            aria-label="Volver al inicio"
           >
-            <div className={styles.doorFrame}>
-              <div className={styles.doorInside}></div>
-              <div className={styles.doorLeaf}>
-                <div className={styles.doorFront}>
-                  <div className={styles.doorKnobFront}></div>
-                </div>
-                <div className={styles.doorBack}>
-                  <div className={styles.doorKnobBack}></div>
-                </div>
-                <div className={styles.doorEdgeRight}></div>
-                <div className={styles.doorEdgeTop}></div>
-              </div>
-            </div>
-            <div className={styles.doorText}>Step inside</div>
-          </div>
+            <img src="/brand/logo-horizontal.png" alt="Specialist Crew" className={styles.footerLogo} />
+          </button>
 
           <div className={styles.footerLinksWrapper}>
             <div className={styles.footerContact}>
