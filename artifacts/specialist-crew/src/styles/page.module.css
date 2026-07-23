@@ -404,17 +404,49 @@
   gap: 4rem;
 }
 
-.footerMail {
-  font-size: clamp(2rem, 5vw, 4rem);
-  font-weight: 500;
-  letter-spacing: -0.04em;
-  color: var(--black);
-  text-decoration: none;
-  transition: color 0.2s ease;
+.footerContact {
+  display: flex;
+  flex-direction: row;
+  gap: 2rem;
+  align-items: flex-start;
+  flex-wrap: wrap;
 }
 
-.footerMail:hover {
-  color: var(--orange);
+.footerContactItem {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  text-decoration: none;
+  color: var(--black);
+}
+
+.footerIconBtn {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--black);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.2s ease, opacity 0.2s ease;
+  flex-shrink: 0;
+}
+
+.footerContactItem:hover .footerIconBtn {
+  transform: translateY(-3px);
+  opacity: 0.85;
+}
+
+.footerContactLabel {
+  font-size: 0.78rem;
+  color: rgba(0,0,0,0.5);
+  letter-spacing: 0.01em;
+  text-align: center;
+  max-width: 120px;
+  overflow-wrap: break-word;
+  word-break: break-all;
 }
 
 .footerGrid {
@@ -587,7 +619,8 @@
   .footerLinksWrapper { align-items: flex-start; }
   .footerGrid { grid-template-columns: 1fr 1fr; gap: 2rem; }
   .doorContainer { display: none; }
-  .footerMail { font-size: clamp(1.6rem, 7vw, 3rem); }
+  .footerContact { gap: 1.5rem; }
+  .footerIconBtn { width: 46px; height: 46px; }
 
   /* Menu overlay */
   .menuOverlay { padding: 5rem 6vw; }
@@ -630,7 +663,9 @@
   /* Footer */
   .footerGrid { grid-template-columns: 1fr; gap: 1.5rem; }
   .footerBottom { flex-direction: column; gap: 0.4rem; text-align: center; }
-  .footerMail { font-size: clamp(1.4rem, 8vw, 2.5rem); }
+  .footerContact { gap: 1.2rem; }
+  .footerIconBtn { width: 42px; height: 42px; }
+  .footerContactLabel { font-size: 0.72rem; max-width: 100px; }
 
   /* Menu overlay on phone */
   .menuNavLink { font-size: clamp(2rem, 10vw, 4rem); }
