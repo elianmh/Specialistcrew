@@ -39,6 +39,17 @@ const TICKER_SERVICES = [
   "AI Development", "Claude AI", "ChatGPT Automation", "Gemini Integration",
   "Meta Ads", "Voice Agents", "Business AI", "Web Design",
   "SEO Strategy", "CRM Setup", "Coding", "Google Ads", "TikTok Ads",
+  "E-commerce", "Email Marketing", "Automation Workflows", "Social Media",
+  "Branding", "Landing Pages", "Lead Generation",
+];
+
+const FUNNEL_SERVICES = [
+  "AI Development", "Voice Agents", "ChatGPT Automation", "Claude AI",
+  "Gemini Integration", "Business AI", "Automation Workflows",
+  "Web Design", "Landing Pages", "E-commerce",
+  "Meta Ads", "Google Ads", "TikTok Ads",
+  "SEO Strategy", "Lead Generation", "Email Marketing",
+  "Social Media", "CRM Setup", "Branding", "Coding",
 ];
 
 const MARKETING_SERVICES = [
@@ -56,7 +67,7 @@ const MARKETING_SERVICES = [
   },
 ];
 
-function LeadFunnel({ preselectedService }: { preselectedService: string }) {
+function LeadFunnel({ selectedServices }: { selectedServices: string[] }) {
   const [step, setStep] = useState(1);
   const [form, setForm] = useState({
     name: "", email: "", phone: "",
@@ -78,10 +89,15 @@ function LeadFunnel({ preselectedService }: { preselectedService: string }) {
     setSubmitting(true);
     setError("");
     try {
+      const tags = selectedServices.length > 0
+        ? "\n\n" + selectedServices.map(s => `#${s.replace(/\s+/g, "")}`).join(" ")
+        : "";
+      const notes = form.notes.trim() + tags;
+      const service = selectedServices[0] || "";
       const res = await fetch("/api/leads", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, service: preselectedService || "" }),
+        body: JSON.stringify({ ...form, notes, service }),
       });
       if (!res.ok) throw new Error();
       setSubmitted(true);
@@ -110,9 +126,11 @@ function LeadFunnel({ preselectedService }: { preselectedService: string }) {
         <div className={`${styles.funnelStepDot} ${step >= 2 ? styles.funnelStepActive : ""}`}>2</div>
       </div>
 
-      {preselectedService && (
-        <div className={styles.funnelServiceTag}>
-          {preselectedService}
+      {selectedServices.length > 0 && (
+        <div className={styles.funnelTagsRow}>
+          {selectedServices.map(s => (
+            <span key={s} className={styles.funnelServiceTag}>{s}</span>
+          ))}
         </div>
       )}
 
@@ -195,7 +213,9 @@ export default function Home() {
   const container = useRef<HTMLDivElement>(null);
   const maskAdvRef = useRef<HTMLSpanElement>(null);
   const solidAdvRef = useRef<HTMLSpanElement>(null);
-  const [selectedService, setSelectedService] = useState("");
+  const [selectedServices, setSelectedServices] = useState<string[]>([]);
+  const toggleService = (s: string) =>
+    setSelectedServices(prev => prev.includes(s) ? prev.filter(x => x !== s) : [...prev, s]);
   const [menuOpen, setMenuOpen] = useState(false);
   const [portfolioItems, setPortfolioItems] = useState<PortfolioItem[]>([]);
 
@@ -543,11 +563,11 @@ export default function Home() {
               Fill out the form and we'll reach out to understand exactly how we can help your business grow — whether it's web, AI, ads, or all of the above.
             </p>
             <div className={styles.funnelServices}>
-              {TICKER_SERVICES.slice(0, 6).map((s) => (
+              {FUNNEL_SERVICES.map((s) => (
                 <button
                   key={s}
-                  className={`${styles.funnelServiceBtn} ${selectedService === s ? styles.funnelServiceBtnActive : ""}`}
-                  onClick={() => setSelectedService(s)}
+                  className={`${styles.funnelServiceBtn} ${selectedServices.includes(s) ? styles.funnelServiceBtnActive : ""}`}
+                  onClick={() => toggleService(s)}
                 >
                   {s}
                 </button>
@@ -555,7 +575,7 @@ export default function Home() {
             </div>
           </div>
           <div className={styles.funnelRight}>
-            <LeadFunnel preselectedService={selectedService} key={selectedService} />
+            <LeadFunnel selectedServices={selectedServices} />
           </div>
         </div>
       </section>

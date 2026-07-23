@@ -948,18 +948,24 @@
   background: var(--orange);
 }
 
+.funnelTagsRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 1.2rem;
+}
+
 .funnelServiceTag {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  padding: 0.4rem 1rem;
+  padding: 0.35rem 0.8rem;
   background: rgba(248,65,37,0.08);
   border: 1px solid rgba(248,65,37,0.3);
   border-radius: 0;
-  font-size: 0.8rem;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--orange);
-  margin-bottom: 1.2rem;
 }
 
 .funnelServiceDot {
