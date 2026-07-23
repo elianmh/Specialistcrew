@@ -301,7 +301,7 @@ function PortfolioView({ toast }: { toast: (m: string) => void }) {
   const [items, setItems] = useState<PortfolioItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState({ title: "", url: "", description: "", category: "", tags: "", featured: false });
+  const [form, setForm] = useState({ title: "", url: "", description: "", category: "", tags: "", featured: false, linkType: "direct" });
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
 
@@ -325,7 +325,7 @@ function PortfolioView({ toast }: { toast: (m: string) => void }) {
         credentials: "include", body: JSON.stringify(form),
       });
       if (!res.ok) throw new Error();
-      setForm({ title: "", url: "", description: "", category: "", tags: "", featured: false });
+      setForm({ title: "", url: "", description: "", category: "", tags: "", featured: false, linkType: "direct" });
       setShowForm(false);
       fetchItems();
       toast("Project added successfully");
@@ -364,8 +364,36 @@ function PortfolioView({ toast }: { toast: (m: string) => void }) {
               <input className={styles.fieldInput} placeholder="Project name" value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} />
             </div>
             <div className={styles.field}>
-              <label className={styles.fieldLabel}>URL *</label>
-              <input className={styles.fieldInput} placeholder="https://..." value={form.url} onChange={e => setForm(f => ({ ...f, url: e.target.value }))} />
+              <label className={styles.fieldLabel}>Link *</label>
+              <div style={{ display: "flex", gap: 6, marginBottom: 6 }}>
+                <button
+                  type="button"
+                  className={`${styles.btn} ${styles.btnSm}`}
+                  style={{ background: form.linkType === "direct" ? "#111" : "transparent", color: form.linkType === "direct" ? "#fff" : "#6b7280", border: "1px solid #e5e7eb" }}
+                  onClick={() => setForm(f => ({ ...f, linkType: "direct", url: "" }))}
+                >
+                  Direct Link
+                </button>
+                <button
+                  type="button"
+                  className={`${styles.btn} ${styles.btnSm}`}
+                  style={{ background: form.linkType === "subdomain" ? "#111" : "transparent", color: form.linkType === "subdomain" ? "#fff" : "#6b7280", border: "1px solid #e5e7eb" }}
+                  onClick={() => setForm(f => ({ ...f, linkType: "subdomain", url: "https://" }))}
+                >
+                  Subdomain
+                </button>
+              </div>
+              <input
+                className={styles.fieldInput}
+                placeholder={form.linkType === "subdomain" ? "https://demo.myspecialistcrew.com" : "https://myproject.replit.app"}
+                value={form.url}
+                onChange={e => setForm(f => ({ ...f, url: e.target.value }))}
+              />
+              <p style={{ fontSize: "0.74rem", color: "#9ca3af", marginTop: 4, margin: "4px 0 0" }}>
+                {form.linkType === "subdomain"
+                  ? "Ingresa el subdominio completo. Debes configurarlo en tu DNS apuntando al deployment de Replit."
+                  : "Link directo al proyecto publicado (ej. .replit.app o cualquier dominio)."}
+              </p>
             </div>
             <div className={styles.field}>
               <label className={styles.fieldLabel}>Category</label>
