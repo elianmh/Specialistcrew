@@ -26,7 +26,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (stored) {
       try { setUser(JSON.parse(stored)); } catch {}
     }
-    setLoading(false);
+    // Always verify with server to get the fresh role
+    fetch("/api/auth/me", { credentials: "include" })
+      .then(r => r.ok ? r.json() : null)
+      .then(data => {
+        if (data?.user) {
+          setUser(data.user);
+          localStorage.setItem("sc_user", JSON.stringify(data.user));
+        } else {
+          setUser(null);
+          localStorage.removeItem("sc_user");
+        }
+      })
+      .catch(() => {})
+      .finally(() => setLoading(false));
   }, []);
 
   const signIn = async (email: string, password: string) => {

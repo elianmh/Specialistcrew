@@ -102,6 +102,25 @@ router.post("/register", async (req, res) => {
   }
 });
 
+router.get("/me", async (req, res) => {
+  const userId = req.cookies?.sc_uid;
+  if (!userId) {
+    res.status(401).json({ error: "Not authenticated" });
+    return;
+  }
+  try {
+    const user = await db.query.usersTable.findFirst({ where: eq(usersTable.id, userId) });
+    if (!user) {
+      res.status(401).json({ error: "User not found" });
+      return;
+    }
+    res.json({ user: { id: user.id, email: user.email, name: user.name, role: user.role } });
+  } catch (err) {
+    req.log.error({ err }, "me error");
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
 router.post("/logout", async (req, res) => {
   res.clearCookie("sc_uid");
   // Clean up mobile session token if present
