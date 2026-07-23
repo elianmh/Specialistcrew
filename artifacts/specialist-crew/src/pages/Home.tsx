@@ -43,14 +43,25 @@ const TICKER_SERVICES = [
   "Branding", "Landing Pages", "Lead Generation",
 ];
 
-const FUNNEL_SERVICES = [
-  "AI Development", "Voice Agents", "ChatGPT Automation", "Claude AI",
-  "Gemini Integration", "Business AI", "Automation Workflows",
-  "Web Design", "Landing Pages", "E-commerce",
-  "Meta Ads", "Google Ads", "TikTok Ads",
-  "SEO Strategy", "Lead Generation", "Email Marketing",
-  "Social Media", "CRM Setup", "Branding", "Coding",
+const FUNNEL_CATEGORIES = [
+  {
+    label: "AI & Automation",
+    services: ["AI Development", "Voice Agents", "ChatGPT Automation", "Claude AI", "Gemini Integration", "Business AI", "Automation Workflows"],
+  },
+  {
+    label: "Web & Design",
+    services: ["Web Design", "Landing Pages", "E-commerce", "Branding"],
+  },
+  {
+    label: "Paid Advertising",
+    services: ["Meta Ads", "Google Ads", "TikTok Ads", "Lead Generation"],
+  },
+  {
+    label: "Growth & Strategy",
+    services: ["SEO Strategy", "Email Marketing", "Social Media", "CRM Setup", "Coding"],
+  },
 ];
+const FUNNEL_SERVICES = FUNNEL_CATEGORIES.flatMap(c => c.services);
 
 const MARKETING_SERVICES = [
   {
@@ -357,7 +368,7 @@ export default function Home() {
   }, { scope: container });
 
   const handleServiceClick = (service: string) => {
-    setSelectedService(service);
+    toggleService(service);
     const funnel = document.getElementById("funnel");
     if (funnel) funnel.scrollIntoView({ behavior: "smooth" });
   };
@@ -580,20 +591,31 @@ export default function Home() {
             <p className={styles.funnelDesc}>
               Fill out the form and we'll reach out to understand exactly how we can help your business grow — whether it's web, AI, ads, or all of the above.
             </p>
-            <div className={styles.funnelServices}>
-              {FUNNEL_SERVICES.map((s) => (
-                <button
-                  key={s}
-                  className={`${styles.funnelServiceBtn} ${selectedServices.includes(s) ? styles.funnelServiceBtnActive : ""}`}
-                  onClick={() => toggleService(s)}
-                >
-                  {s}
-                </button>
-              ))}
-            </div>
           </div>
           <div className={styles.funnelRight}>
             <LeadFunnel selectedServices={selectedServices} />
+          </div>
+          <div className={styles.funnelMosaicWrap}>
+            <p className={styles.funnelMosaicLabel}>
+              Select the services you're interested in — pick as many as you want
+            </p>
+            <div className={styles.funnelMosaic}>
+              {FUNNEL_CATEGORIES.map(cat => (
+                <div key={cat.label} className={styles.funnelCat}>
+                  <span className={styles.funnelCatLabel}>{cat.label}</span>
+                  {cat.services.map(s => (
+                    <button
+                      key={s}
+                      className={`${styles.funnelTile} ${selectedServices.includes(s) ? styles.funnelTileActive : ""}`}
+                      onClick={() => toggleService(s)}
+                    >
+                      {selectedServices.includes(s) && <span className={styles.funnelTileCheck}>✓</span>}
+                      {s}
+                    </button>
+                  ))}
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </section>

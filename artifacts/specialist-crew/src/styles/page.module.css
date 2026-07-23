@@ -835,12 +835,13 @@
 }
 
 .funnelInner {
-  max-width: 1100px;
+  max-width: 1200px;
   margin: 0 auto;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 6rem;
-  align-items: center;
+  grid-template-rows: auto auto;
+  gap: 4rem 6rem;
+  align-items: start;
 }
 
 .funnelEyebrow {
@@ -873,33 +874,84 @@
   margin-bottom: 2.5rem;
 }
 
-.funnelServices {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.6rem;
+/* ── Mosaic service picker ── */
+.funnelMosaicWrap {
+  grid-column: 1 / -1;
+  border-top: 1px solid rgba(0,0,0,0.09);
+  padding-top: 2.5rem;
 }
 
-.funnelServiceBtn {
-  padding: 0.45rem 1rem;
-  border: 1px solid rgba(0,0,0,0.2);
-  border-radius: 0;
-  background: none;
-  color: rgba(0,0,0,0.5);
-  font-size: 0.8rem;
+.funnelMosaicLabel {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-weight: 600;
+  color: rgba(0,0,0,0.35);
+  margin-bottom: 2rem;
+}
+
+.funnelMosaic {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 2rem;
+}
+
+.funnelCat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.funnelCatLabel {
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font-weight: 700;
+  color: rgba(0,0,0,0.3);
+  padding-bottom: 0.6rem;
+  border-bottom: 1px solid rgba(0,0,0,0.08);
+  margin-bottom: 0.3rem;
+}
+
+.funnelTile {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  text-align: left;
+  padding: 0.65rem 0.9rem;
+  border: 1px solid rgba(0,0,0,0.11);
+  border-radius: 6px;
+  background: #f9f9f9;
+  color: rgba(0,0,0,0.6);
+  font-size: 0.83rem;
   font-weight: 500;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: all 0.15s ease;
+  letter-spacing: -0.01em;
 }
 
-.funnelServiceBtn:hover {
+.funnelTile:hover {
   border-color: var(--orange);
   color: var(--orange);
+  background: rgba(248,65,37,0.04);
+  transform: translateY(-1px);
+  box-shadow: 0 2px 8px rgba(248,65,37,0.12);
 }
 
-.funnelServiceBtnActive {
-  border-color: var(--orange);
-  background: rgba(248,65,37,0.08);
-  color: var(--orange);
+.funnelTileActive {
+  border-color: var(--orange) !important;
+  background: var(--orange) !important;
+  color: #fff !important;
+  font-weight: 600;
+  box-shadow: 0 2px 10px rgba(248,65,37,0.25);
+  transform: translateY(-1px);
+}
+
+.funnelTileCheck {
+  font-size: 0.7rem;
+  font-weight: 700;
+  flex-shrink: 0;
 }
 
 /* Funnel card */
@@ -1165,8 +1217,26 @@
     grid-template-columns: 1fr;
     gap: 3rem;
   }
+  .funnelMosaicWrap {
+    grid-column: 1;
+  }
+  .funnelMosaic {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1.5rem;
+  }
   .tickerBar {
     top: 80px;
+  }
+}
+
+@media (max-width: 480px) {
+  .funnelMosaic {
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+  }
+  .funnelTile {
+    font-size: 0.78rem;
+    padding: 0.55rem 0.7rem;
   }
 }
 
