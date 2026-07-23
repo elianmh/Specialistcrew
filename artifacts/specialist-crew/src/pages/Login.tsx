@@ -20,7 +20,7 @@ export default function LoginPage() {
       setError(result.error);
       setLoading(false);
     } else {
-      setLocation("/portal");
+      setLocation(result.user?.role === "ADMIN" ? "/admin" : "/portal");
     }
   };
 

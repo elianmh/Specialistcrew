@@ -86,6 +86,11 @@
   border-radius: 4px;
   font-size: 14px;
   transition: background 0.1s ease;
+  background: none;
+  border: none;
+  cursor: pointer;
+  width: 100%;
+  text-align: left;
 }
 
 .navItem svg {
@@ -314,6 +319,79 @@
   color: rgba(55, 53, 47, 0.5);
   font-size: 14px;
   font-style: italic;
+}
+
+.sidebarFooter {
+  padding: 12px 16px;
+  border-top: 1px solid rgba(0,0,0,0.05);
+  margin-top: auto;
+}
+
+.signOutSidebar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 13px;
+  color: rgba(55, 53, 47, 0.55);
+  padding: 6px 4px;
+  border-radius: 4px;
+  width: 100%;
+  transition: background 0.1s ease, color 0.1s ease;
+}
+
+.signOutSidebar:hover {
+  background: rgba(0,0,0,0.04);
+  color: #37352f;
+}
+
+.statsRow {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-bottom: 8px;
+}
+
+.statCard {
+  background: #ffffff;
+  border: 1px solid rgba(0,0,0,0.08);
+  border-radius: 8px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.statNum {
+  font-size: 32px;
+  font-weight: 700;
+  color: var(--orange, #f84125);
+  line-height: 1;
+}
+
+.statLabel {
+  font-size: 12px;
+  color: rgba(55, 53, 47, 0.5);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-weight: 500;
+}
+
+.viewAllBtn {
+  background: none;
+  border: none;
+  color: var(--orange, #f84125);
+  font-size: 14px;
+  cursor: pointer;
+  padding: 0;
+  margin-top: 4px;
+  text-align: left;
+}
+
+.viewAllBtn:hover {
+  text-decoration: underline;
 }
 
 @media (max-width: 768px) {

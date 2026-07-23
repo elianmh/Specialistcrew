@@ -5,7 +5,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
 import Chatbot from "../components/Chatbot";
 import styles from "../styles/page.module.css";
-import footerLogo from "../assets/footer-logo.png";
+import SCLogo from "../components/SCLogo";
 
 type PortfolioItem = {
   id: string;
@@ -22,7 +22,7 @@ const MENU_LINKS = [
   { label: "Our Work", href: "#work" },
   { label: "Get Started", href: "#funnel" },
   { label: "Client Portal", href: "/portal" },
-  { label: "Contact", href: "mailto:mainscl@specialistcrewllc.com" },
+  { label: "Contact", href: "#funnel" },
 ];
 
 if (typeof window !== "undefined") {
@@ -375,7 +375,7 @@ export default function Home() {
             <span className={styles.authSlash}>/</span>
             <Link href="/signup" className={`${styles.authHalf} ${styles.authSignUp}`}>Sign up</Link>
           </div>
-          <a href="mailto:mainscl@specialistcrewllc.com" className={styles.actionBtn}>Contact</a>
+          <button className={styles.actionBtn} onClick={() => document.getElementById("funnel")?.scrollIntoView({ behavior: "smooth" })}>Contact</button>
           <button className={styles.menuBtn} onClick={() => setMenuOpen(true)}>Menu</button>
         </div>
       </header>
@@ -431,7 +431,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section className={`${styles.servicesSection} servicesSection`}>
+      <section id="services" className={`${styles.servicesSection} servicesSection`}>
         <div className={`${styles.servicesText} servicesText`}>
           Bringing ideas<br />to reality.
         </div>
@@ -478,7 +478,7 @@ export default function Home() {
           <p className={styles.storyText}>
             Forged in an environment where everyday limitations demanded hyper-creative solutions, I learned early on that relentless innovation is the only way to overcome unthinkable challenges. This survival-driven ingenuity is the core of Specialist Crew. I applied this exact mindset to digital engineering, combining raw problem-solving with the deep technical fundamentals I acquired as an Electronics Engineer over the past 5+ years. As a freelancer and entrepreneur, I've architected and launched over 10 proprietary systems across various industries. Today, I don't work alone. I lead an elite unit of 4 highly skilled specialists across different technical fields. Together, we don't just build websites—we engineer ruthless, unfair advantages for our clients.
           </p>
-          <img src={footerLogo} alt="Specialist Crew" className={styles.storyLogo} />
+          <SCLogo size="md" variant="dark" className={styles.storyLogo} />
         </div>
       </section>
 
@@ -533,40 +533,49 @@ export default function Home() {
         </div>
       </section>
 
-      {portfolioItems.length > 0 && (
-        <section id="work" className={styles.portfolioWorkSection}>
-          <div className={styles.portfolioWorkInner}>
-            <span className={styles.funnelEyebrow}>Our Work</span>
-            <h2 className={styles.sectionTitle}>Projects we've shipped.</h2>
-            <div className={styles.workGrid}>
-              {portfolioItems.map(item => (
-                <a
-                  key={item.id}
-                  href={item.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={`${styles.workCard} ${item.featured ? styles.workCardFeatured : ""}`}
-                >
-                  <div className={styles.workCardTop}>
-                    {item.category && <span className={styles.workCategory}>{item.category}</span>}
-                    <span className={styles.workArrow}>↗</span>
-                  </div>
-                  <h3 className={styles.workTitle}>{item.title}</h3>
-                  {item.description && <p className={styles.workDesc}>{item.description}</p>}
-                  {item.tags && (
-                    <div className={styles.workTags}>
-                      {item.tags.split(",").map(t => t.trim()).filter(Boolean).map(tag => (
-                        <span key={tag} className={styles.workTag}>{tag}</span>
-                      ))}
-                    </div>
-                  )}
-                  <div className={styles.workUrl}>{new URL(item.url).hostname}</div>
-                </a>
-              ))}
+      <section id="work" className={styles.portfolioWorkSection}>
+        <div className={styles.portfolioWorkInner}>
+          <span className={styles.funnelEyebrow}>Our Work</span>
+          <h2 className={styles.sectionTitle}>Projects we've shipped.</h2>
+          {portfolioItems.length === 0 ? (
+            <div className={styles.workEmpty}>
+              <span className={styles.workEmptyIcon}>🚧</span>
+              <p>Portfolio coming soon. We're building something great.</p>
             </div>
-          </div>
-        </section>
-      )}
+          ) : (
+            <div className={styles.workGrid}>
+              {portfolioItems.map(item => {
+                let hostname = item.url;
+                try { hostname = new URL(item.url).hostname; } catch {}
+                return (
+                  <a
+                    key={item.id}
+                    href={item.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={`${styles.workCard} ${item.featured ? styles.workCardFeatured : ""}`}
+                  >
+                    <div className={styles.workCardTop}>
+                      {item.category && <span className={styles.workCategory}>{item.category}</span>}
+                      <span className={styles.workArrow}>↗</span>
+                    </div>
+                    <h3 className={styles.workTitle}>{item.title}</h3>
+                    {item.description && <p className={styles.workDesc}>{item.description}</p>}
+                    {item.tags && (
+                      <div className={styles.workTags}>
+                        {item.tags.split(",").map(t => t.trim()).filter(Boolean).map(tag => (
+                          <span key={tag} className={styles.workTag}>{tag}</span>
+                        ))}
+                      </div>
+                    )}
+                    <div className={styles.workUrl}>{hostname}</div>
+                  </a>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </section>
 
       <section className={styles.chatSection}>
         <h2 className={styles.chatTitle}>Explore Your Idea</h2>

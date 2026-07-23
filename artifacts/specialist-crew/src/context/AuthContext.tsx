@@ -10,8 +10,8 @@ export type User = {
 type AuthContextType = {
   user: User | null;
   loading: boolean;
-  signIn: (email: string, password: string) => Promise<{ error?: string }>;
-  signUp: (name: string, email: string, password: string) => Promise<{ error?: string }>;
+  signIn: (email: string, password: string) => Promise<{ error?: string; user?: User }>;
+  signUp: (name: string, email: string, password: string) => Promise<{ error?: string; user?: User }>;
   signOut: () => Promise<void>;
 };
 
@@ -41,7 +41,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!res.ok) return { error: data.error || "Credenciales inválidas" };
       setUser(data.user);
       localStorage.setItem("sc_user", JSON.stringify(data.user));
-      return {};
+      return { user: data.user as User };
     } catch {
       return { error: "Error de red. Inténtalo de nuevo." };
     }
@@ -59,7 +59,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!res.ok) return { error: data.error || "Error al crear la cuenta" };
       setUser(data.user);
       localStorage.setItem("sc_user", JSON.stringify(data.user));
-      return {};
+      return { user: data.user as User };
     } catch {
       return { error: "Error de red. Inténtalo de nuevo." };
     }
