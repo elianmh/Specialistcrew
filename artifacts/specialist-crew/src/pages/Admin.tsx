@@ -29,6 +29,18 @@ type Lead = {
   createdAt: string;
 };
 
+type PortfolioItem = {
+  id: string;
+  title: string;
+  description: string;
+  url: string;
+  category: string;
+  tags: string;
+  featured: boolean;
+  active: boolean;
+  sortOrder: string;
+};
+
 type AdminData = { users: UserRecord[] };
 
 const STAGES = ["NEW", "CONTACTED", "QUALIFIED", "WON", "LOST"] as const;
@@ -110,6 +122,132 @@ function AdminUserCard({ user, onRefresh }: { user: UserRecord; onRefresh: () =>
                       <span className={task.completed ? styles.taskDone : ""}>{task.title}</span>
                     </label>
                   ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function PortfolioView() {
+  const [items, setItems] = useState<PortfolioItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [showForm, setShowForm] = useState(false);
+  const [form, setForm] = useState({ title: "", url: "", description: "", category: "", tags: "", featured: false });
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState("");
+
+  const fetchItems = () => {
+    setLoading(true);
+    fetch("/api/portfolio/admin", { credentials: "include" })
+      .then(r => r.json())
+      .then(d => { setItems(d.items || []); setLoading(false); })
+      .catch(() => setLoading(false));
+  };
+
+  useEffect(() => { fetchItems(); }, []);
+
+  const handleAdd = async () => {
+    if (!form.title.trim()) { setFormError("Title is required."); return; }
+    if (!form.url.trim()) { setFormError("URL is required."); return; }
+    setSaving(true); setFormError("");
+    try {
+      const res = await fetch("/api/portfolio/admin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify(form),
+      });
+      if (!res.ok) throw new Error();
+      setForm({ title: "", url: "", description: "", category: "", tags: "", featured: false });
+      setShowForm(false);
+      fetchItems();
+    } catch { setFormError("Failed to save. Try again."); }
+    finally { setSaving(false); }
+  };
+
+  const handleToggle = async (id: string, field: "active" | "featured", val: boolean) => {
+    await fetch(`/api/portfolio/admin/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify({ [field]: !val }),
+    });
+    fetchItems();
+  };
+
+  const handleDelete = async (id: string) => {
+    if (!confirm("Delete this project?")) return;
+    await fetch(`/api/portfolio/admin/${id}`, { method: "DELETE", credentials: "include" });
+    fetchItems();
+  };
+
+  return (
+    <div className={styles.leadsView}>
+      <header className={styles.topbar}>
+        <h1>Portfolio</h1>
+        <div className={styles.topbarActions}>
+          <span className={styles.leadsTotal}>{items.length} projects</span>
+          <button className={styles.btnPrimary} onClick={() => setShowForm(v => !v)}>
+            {showForm ? "Cancel" : "+ Add Project"}
+          </button>
+        </div>
+      </header>
+
+      <div className={styles.leadsContent}>
+        {showForm && (
+          <div className={styles.portfolioForm}>
+            <h3 className={styles.portfolioFormTitle}>Add New Project</h3>
+            <div className={styles.portfolioFormGrid}>
+              <input className={styles.funnelInputDark} placeholder="Project title *" value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} />
+              <input className={styles.funnelInputDark} placeholder="URL (https://...) *" value={form.url} onChange={e => setForm(f => ({ ...f, url: e.target.value }))} />
+              <input className={styles.funnelInputDark} placeholder="Category (e.g. Web App, AI, Mobile)" value={form.category} onChange={e => setForm(f => ({ ...f, category: e.target.value }))} />
+              <input className={styles.funnelInputDark} placeholder="Tags (comma separated: React, GSAP, Stripe)" value={form.tags} onChange={e => setForm(f => ({ ...f, tags: e.target.value }))} />
+              <textarea className={`${styles.funnelInputDark} ${styles.portfolioTextarea}`} placeholder="Short description (optional)" value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} rows={3} />
+              <label className={styles.portfolioToggleRow}>
+                <input type="checkbox" checked={form.featured} onChange={e => setForm(f => ({ ...f, featured: e.target.checked }))} />
+                <span>Mark as Featured</span>
+              </label>
+            </div>
+            {formError && <p className={styles.portfolioFormError}>{formError}</p>}
+            <button className={styles.btnPrimary} onClick={handleAdd} disabled={saving}>
+              {saving ? "Saving..." : "Save Project"}
+            </button>
+          </div>
+        )}
+
+        {loading ? (
+          <div className={styles.emptyState}>Loading projects...</div>
+        ) : items.length === 0 ? (
+          <div className={styles.emptyState}>No projects yet. Add your first one above.</div>
+        ) : (
+          <div className={styles.portfolioList}>
+            {items.map(item => (
+              <div key={item.id} className={`${styles.portfolioItem} ${!item.active ? styles.portfolioItemInactive : ""}`}>
+                <div className={styles.portfolioItemLeft}>
+                  <div className={styles.portfolioItemHeader}>
+                    <span className={styles.portfolioItemTitle}>{item.title}</span>
+                    {item.featured && <span className={styles.portfolioFeaturedBadge}>★ Featured</span>}
+                    {!item.active && <span className={styles.portfolioHiddenBadge}>Hidden</span>}
+                  </div>
+                  {item.category && <span className={styles.portfolioItemCat}>{item.category}</span>}
+                  {item.description && <p className={styles.portfolioItemDesc}>{item.description}</p>}
+                  {item.tags && <p className={styles.portfolioItemTags}>{item.tags}</p>}
+                  <a href={item.url} target="_blank" rel="noopener noreferrer" className={styles.portfolioItemUrl}>{item.url}</a>
+                </div>
+                <div className={styles.portfolioItemActions}>
+                  <button className={styles.portfolioActionBtn} onClick={() => handleToggle(item.id, "featured", item.featured)}>
+                    {item.featured ? "Unfeature" : "Feature"}
+                  </button>
+                  <button className={styles.portfolioActionBtn} onClick={() => handleToggle(item.id, "active", item.active)}>
+                    {item.active ? "Hide" : "Show"}
+                  </button>
+                  <button className={`${styles.portfolioActionBtn} ${styles.portfolioActionDanger}`} onClick={() => handleDelete(item.id)}>
+                    Delete
+                  </button>
                 </div>
               </div>
             ))}
@@ -288,7 +426,7 @@ export default function AdminDashboard() {
   const { user, loading } = useAuth();
   const [, setLocation] = useLocation();
   const [data, setData] = useState<AdminData | null>(null);
-  const [view, setView] = useState<"dashboard" | "pipeline" | "leads">("dashboard");
+  const [view, setView] = useState<"dashboard" | "pipeline" | "leads" | "portfolio">("dashboard");
 
   const fetchData = () => {
     fetch("/api/admin/users", { credentials: "include" })
@@ -336,6 +474,13 @@ export default function AdminDashboard() {
           </a>
           <a
             href="#"
+            onClick={e => { e.preventDefault(); setView("portfolio"); }}
+            className={`${styles.navItem} ${view === "portfolio" ? styles.active : ""}`}
+          >
+            🗂️ Portfolio
+          </a>
+          <a
+            href="#"
             onClick={e => { e.preventDefault(); setView("pipeline"); }}
             className={`${styles.navItem} ${view === "pipeline" ? styles.active : ""}`}
           >
@@ -355,6 +500,8 @@ export default function AdminDashboard() {
       <main className={styles.mainContent}>
         {view === "leads" ? (
           <LeadsView />
+        ) : view === "portfolio" ? (
+          <PortfolioView />
         ) : view === "pipeline" ? (
           <AdminPipeline />
         ) : (

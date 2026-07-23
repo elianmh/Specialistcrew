@@ -84,6 +84,23 @@ export const leadsTable = pgTable("leads", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
+// Portfolio items — admin-managed showcase of Replit projects or external work
+export const portfolioTable = pgTable("portfolio", {
+  id: text("id").primaryKey(),
+  title: text("title").notNull(),
+  description: text("description").default(""),
+  url: text("url").notNull(),
+  category: text("category").default(""),
+  tags: text("tags").default(""),
+  featured: boolean("featured").notNull().default(false),
+  active: boolean("active").notNull().default(true),
+  sortOrder: text("sort_order").default("0"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export type PortfolioItem = typeof portfolioTable.$inferSelect;
+export const insertPortfolioSchema = createInsertSchema(portfolioTable).omit({ createdAt: true });
+
 export const insertUserSchema = createInsertSchema(usersTable).omit({ createdAt: true });
 export const insertProjectSchema = createInsertSchema(projectsTable).omit({ createdAt: true });
 export const insertTaskSchema = createInsertSchema(tasksTable).omit({ createdAt: true });

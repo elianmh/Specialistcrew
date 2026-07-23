@@ -7,6 +7,24 @@ import Chatbot from "../components/Chatbot";
 import styles from "../styles/page.module.css";
 import footerLogo from "../assets/footer-logo.png";
 
+type PortfolioItem = {
+  id: string;
+  title: string;
+  description: string | null;
+  url: string;
+  category: string | null;
+  tags: string | null;
+  featured: boolean;
+};
+
+const MENU_LINKS = [
+  { label: "Services", href: "#services" },
+  { label: "Our Work", href: "#work" },
+  { label: "Get Started", href: "#funnel" },
+  { label: "Client Portal", href: "/portal" },
+  { label: "Contact", href: "mailto:mainscl@specialistcrewllc.com" },
+];
+
 if (typeof window !== "undefined") {
   gsap.registerPlugin(ScrollTrigger, useGSAP);
 }
@@ -178,6 +196,20 @@ export default function Home() {
   const maskAdvRef = useRef<HTMLSpanElement>(null);
   const solidAdvRef = useRef<HTMLSpanElement>(null);
   const [selectedService, setSelectedService] = useState("");
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [portfolioItems, setPortfolioItems] = useState<PortfolioItem[]>([]);
+
+  useEffect(() => {
+    fetch("/api/portfolio")
+      .then(r => r.json())
+      .then(d => setPortfolioItems(d.items || []))
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    document.body.style.overflow = menuOpen ? "hidden" : "";
+    return () => { document.body.style.overflow = ""; };
+  }, [menuOpen]);
 
   useEffect(() => {
     const CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
@@ -296,6 +328,45 @@ export default function Home() {
 
   return (
     <main className={styles.container} ref={container}>
+      {/* Full-screen menu overlay */}
+      <div className={`${styles.menuOverlay} ${menuOpen ? styles.menuOverlayOpen : ""}`}>
+        <button className={styles.menuClose} onClick={() => setMenuOpen(false)}>✕ Close</button>
+        <nav className={styles.menuNav}>
+          {MENU_LINKS.map(link => (
+            link.href.startsWith("/") || link.href.startsWith("mailto") ? (
+              <a
+                key={link.label}
+                href={link.href}
+                className={styles.menuNavLink}
+                onClick={() => setMenuOpen(false)}
+              >
+                {link.label}
+              </a>
+            ) : (
+              <a
+                key={link.label}
+                href={link.href}
+                className={styles.menuNavLink}
+                onClick={(e) => {
+                  e.preventDefault();
+                  setMenuOpen(false);
+                  setTimeout(() => {
+                    const el = document.querySelector(link.href);
+                    el?.scrollIntoView({ behavior: "smooth" });
+                  }, 300);
+                }}
+              >
+                {link.label}
+              </a>
+            )
+          ))}
+        </nav>
+        <div className={styles.menuFooter}>
+          <span>mainscl@specialistcrewllc.com</span>
+          <span>© 2026 Specialist Crew</span>
+        </div>
+      </div>
+
       <header className={styles.header}>
         <div className={styles.brandLogo}>Specialist Crew</div>
         <div className={styles.headerActions}>
@@ -305,7 +376,7 @@ export default function Home() {
             <Link href="/signup" className={`${styles.authHalf} ${styles.authSignUp}`}>Sign up</Link>
           </div>
           <a href="mailto:mainscl@specialistcrewllc.com" className={styles.actionBtn}>Contact</a>
-          <button className={styles.menuBtn}>Menu</button>
+          <button className={styles.menuBtn} onClick={() => setMenuOpen(true)}>Menu</button>
         </div>
       </header>
 
@@ -461,6 +532,41 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      {portfolioItems.length > 0 && (
+        <section id="work" className={styles.portfolioWorkSection}>
+          <div className={styles.portfolioWorkInner}>
+            <span className={styles.funnelEyebrow}>Our Work</span>
+            <h2 className={styles.sectionTitle}>Projects we've shipped.</h2>
+            <div className={styles.workGrid}>
+              {portfolioItems.map(item => (
+                <a
+                  key={item.id}
+                  href={item.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`${styles.workCard} ${item.featured ? styles.workCardFeatured : ""}`}
+                >
+                  <div className={styles.workCardTop}>
+                    {item.category && <span className={styles.workCategory}>{item.category}</span>}
+                    <span className={styles.workArrow}>↗</span>
+                  </div>
+                  <h3 className={styles.workTitle}>{item.title}</h3>
+                  {item.description && <p className={styles.workDesc}>{item.description}</p>}
+                  {item.tags && (
+                    <div className={styles.workTags}>
+                      {item.tags.split(",").map(t => t.trim()).filter(Boolean).map(tag => (
+                        <span key={tag} className={styles.workTag}>{tag}</span>
+                      ))}
+                    </div>
+                  )}
+                  <div className={styles.workUrl}>{new URL(item.url).hostname}</div>
+                </a>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
       <section className={styles.chatSection}>
         <h2 className={styles.chatTitle}>Explore Your Idea</h2>

@@ -1043,3 +1043,190 @@
     top: 80px;
   }
 }
+
+/* ── Full-screen Menu Overlay ── */
+.menuOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: var(--black);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 6rem 8vw;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-20px);
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+
+.menuOverlayOpen {
+  opacity: 1;
+  pointer-events: all;
+  transform: translateY(0);
+}
+
+.menuClose {
+  position: absolute;
+  top: 2rem;
+  right: 2.5rem;
+  background: none;
+  border: 1px solid rgba(255,255,255,0.15);
+  border-radius: 9999px;
+  color: rgba(255,255,255,0.5);
+  font-size: 0.85rem;
+  font-weight: 500;
+  padding: 0.5rem 1.2rem;
+  cursor: pointer;
+  letter-spacing: 0.04em;
+  transition: all 0.2s;
+}
+
+.menuClose:hover {
+  color: #fff;
+  border-color: rgba(255,255,255,0.4);
+}
+
+.menuNav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.menuNavLink {
+  font-size: clamp(2.5rem, 7vw, 5.5rem);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+  color: rgba(255,255,255,0.25);
+  text-decoration: none;
+  transition: color 0.2s;
+  display: block;
+}
+
+.menuNavLink:hover {
+  color: #fff;
+}
+
+.menuFooter {
+  position: absolute;
+  bottom: 3rem;
+  left: 8vw;
+  right: 8vw;
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.8rem;
+  color: rgba(255,255,255,0.25);
+  letter-spacing: 0.04em;
+}
+
+/* ── Portfolio / Our Work Section ── */
+.portfolioWorkSection {
+  padding: 10rem 5vw;
+  background: var(--background);
+  color: var(--black);
+}
+
+.portfolioWorkInner {
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.workGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 1.5rem;
+  margin-top: 3.5rem;
+}
+
+.workCard {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 2rem;
+  border: 1px solid rgba(0,0,0,0.08);
+  border-radius: 16px;
+  background: var(--white);
+  text-decoration: none;
+  color: inherit;
+  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+.workCard:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 16px 40px rgba(0,0,0,0.07);
+  border-color: rgba(248,65,37,0.25);
+}
+
+.workCardFeatured {
+  border-color: rgba(248,65,37,0.2);
+  background: #fff8f7;
+}
+
+.workCardTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.workCategory {
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--orange);
+  background: rgba(248,65,37,0.08);
+  padding: 3px 10px;
+  border-radius: 9999px;
+}
+
+.workArrow {
+  font-size: 1.2rem;
+  color: rgba(0,0,0,0.2);
+  transition: color 0.2s, transform 0.2s;
+}
+
+.workCard:hover .workArrow {
+  color: var(--orange);
+  transform: translate(3px, -3px);
+}
+
+.workTitle {
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--black);
+}
+
+.workDesc {
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: var(--text-muted);
+  flex: 1;
+}
+
+.workTags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.workTag {
+  font-size: 0.72rem;
+  padding: 2px 9px;
+  background: rgba(0,0,0,0.04);
+  border-radius: 9999px;
+  color: rgba(0,0,0,0.45);
+  border: 1px solid rgba(0,0,0,0.07);
+}
+
+.workUrl {
+  font-size: 0.75rem;
+  color: rgba(0,0,0,0.3);
+  font-family: monospace;
+  letter-spacing: 0.02em;
+  border-top: 1px solid rgba(0,0,0,0.05);
+  padding-top: 0.8rem;
+  margin-top: auto;
+}

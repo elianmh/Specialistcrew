@@ -1,0 +1,94 @@
+import { Router } from "express";
+import { db, portfolioTable } from "@workspace/db";
+import { eq, asc } from "drizzle-orm";
+import { randomUUID } from "crypto";
+import { requireAuth, requireAdmin } from "../middleware/auth";
+
+const router = Router();
+
+// Public route — GET all active portfolio items
+router.get("/", async (req, res) => {
+  try {
+    const items = await db
+      .select()
+      .from(portfolioTable)
+      .where(eq(portfolioTable.active, true))
+      .orderBy(asc(portfolioTable.sortOrder), asc(portfolioTable.createdAt));
+    res.json({ items });
+  } catch (err) {
+    req.log.error({ err }, "portfolio fetch error");
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
+// Admin routes below — all require auth + admin
+router.use(requireAuth, requireAdmin);
+
+router.get("/admin", async (req, res) => {
+  try {
+    const items = await db
+      .select()
+      .from(portfolioTable)
+      .orderBy(asc(portfolioTable.sortOrder), asc(portfolioTable.createdAt));
+    res.json({ items });
+  } catch (err) {
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
+router.post("/admin", async (req, res) => {
+  const { title, description, url, category, tags, featured, sortOrder } = req.body;
+  if (!title || !url) {
+    res.status(400).json({ error: "title and url required" });
+    return;
+  }
+  try {
+    const id = randomUUID();
+    await db.insert(portfolioTable).values({
+      id,
+      title,
+      description: description || "",
+      url,
+      category: category || "",
+      tags: tags || "",
+      featured: !!featured,
+      active: true,
+      sortOrder: String(sortOrder ?? "0"),
+    });
+    res.status(201).json({ ok: true, id });
+  } catch (err) {
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
+router.patch("/admin/:id", async (req, res) => {
+  const { id } = req.params;
+  const { title, description, url, category, tags, featured, active, sortOrder } = req.body;
+  try {
+    await db.update(portfolioTable).set({
+      ...(title !== undefined && { title }),
+      ...(description !== undefined && { description }),
+      ...(url !== undefined && { url }),
+      ...(category !== undefined && { category }),
+      ...(tags !== undefined && { tags }),
+      ...(featured !== undefined && { featured: !!featured }),
+      ...(active !== undefined && { active: !!active }),
+      ...(sortOrder !== undefined && { sortOrder: String(sortOrder) }),
+    }).where(eq(portfolioTable.id, id));
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
+router.delete("/admin/:id", async (req, res) => {
+  const { id } = req.params;
+  try {
+    await db.delete(portfolioTable).where(eq(portfolioTable.id, id));
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
+export default router;
