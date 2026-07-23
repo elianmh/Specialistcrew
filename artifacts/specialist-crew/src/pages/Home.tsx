@@ -4,6 +4,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
 import Chatbot from "../components/Chatbot";
+import ParticleCanvas from "../components/ParticleCanvas";
 import styles from "../styles/page.module.css";
 import SCLogo from "../components/SCLogo";
 
@@ -426,6 +427,8 @@ export default function Home() {
               </h1>
             </div>
           </div>
+
+          <ParticleCanvas style={{ opacity: 0.55, zIndex: 2 }} />
         </div>
       </section>
 
