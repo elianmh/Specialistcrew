@@ -167,11 +167,15 @@
 }
 
 @media (max-width: 768px) {
-  .hero { height: 70vh; min-height: 460px; }
+  .hero { height: 100svh; min-height: unset; }
 }
 
 @media (max-width: 480px) {
-  .hero { height: 62vh; min-height: 400px; }
+  .hero { height: 100svh; min-height: unset; }
+}
+
+.heroCta {
+  display: none;
 }
 
 .videoMaskWrapper {
@@ -561,7 +565,26 @@
   .tickerBar { top: 48px; }
 
   /* Hero */
-  .maskLayer, .solidLayer { padding: 1rem 5vw 2.5rem; }
+  .maskLayer, .solidLayer { padding: 1rem 5vw 2.5rem 5vw; }
+  .heroCta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 1.5rem;
+    padding: 0.85rem 1.6rem;
+    background: var(--orange);
+    color: #fff;
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    border-radius: 9999px;
+    text-decoration: none;
+    border: none;
+    cursor: pointer;
+    width: fit-content;
+    transition: background 0.2s ease, transform 0.15s ease;
+  }
+  .heroCta:active { transform: scale(0.97); }
 
   /* Sections */
   .servicesSection { padding: 4rem 5vw 3rem; }
