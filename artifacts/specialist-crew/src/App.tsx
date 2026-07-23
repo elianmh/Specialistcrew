@@ -6,6 +6,7 @@ import Login from "./pages/Login";
 import Signup from "./pages/Signup";
 import Portal from "./pages/Portal";
 import Admin from "./pages/Admin";
+import Contact from "./pages/Contact";
 import NotFound from "./pages/not-found";
 import "./styles/globals.css";
 
@@ -19,6 +20,7 @@ function Router() {
       <Route path="/signup" component={Signup} />
       <Route path="/portal" component={Portal} />
       <Route path="/admin" component={Admin} />
+      <Route path="/contact" component={Contact} />
       <Route component={NotFound} />
     </Switch>
   );
