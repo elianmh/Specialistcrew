@@ -180,41 +180,76 @@ export default function Home() {
   const [selectedService, setSelectedService] = useState("");
 
   useEffect(() => {
+    const CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
     const words = CYCLE_WORDS;
     let wordIdx = 0;
-    let charIdx = 0;
-    let deleting = false;
-    let timeout: ReturnType<typeof setTimeout>;
+    let active = true;
 
-    const tick = () => {
-      const word = words[wordIdx];
-      if (!deleting) {
-        charIdx++;
-        const text = word.slice(0, charIdx);
-        if (maskAdvRef.current) maskAdvRef.current.textContent = text;
-        if (solidAdvRef.current) solidAdvRef.current.textContent = text;
-        if (charIdx === word.length) {
-          deleting = true;
-          timeout = setTimeout(tick, 2200);
-          return;
-        }
-      } else {
-        charIdx--;
-        const text = word.slice(0, charIdx) || "\u00A0";
-        if (maskAdvRef.current) maskAdvRef.current.textContent = text;
-        if (solidAdvRef.current) solidAdvRef.current.textContent = text;
-        if (charIdx === 0) {
-          deleting = false;
-          wordIdx = (wordIdx + 1) % words.length;
-          timeout = setTimeout(tick, 350);
-          return;
-        }
-      }
-      timeout = setTimeout(tick, deleting ? 48 : 82);
+    const setDisplay = (text: string) => {
+      if (maskAdvRef.current) maskAdvRef.current.textContent = text;
+      if (solidAdvRef.current) solidAdvRef.current.textContent = text;
     };
 
-    timeout = setTimeout(tick, 1200);
-    return () => clearTimeout(timeout);
+    const rand = () => CHARS[Math.floor(Math.random() * CHARS.length)];
+
+    const scrambleTo = (target: string, onDone: () => void) => {
+      const len = target.length;
+      const chars = Array.from({ length: len }, rand);
+      const resolved = new Array(len).fill(false);
+      const intervals: ReturnType<typeof setInterval>[] = [];
+      const timeouts: ReturnType<typeof setTimeout>[] = [];
+      let resolvedCount = 0;
+
+      setDisplay(chars.join(""));
+
+      for (let i = 0; i < len; i++) {
+        const iv = setInterval(() => {
+          if (!resolved[i]) {
+            chars[i] = rand();
+            setDisplay(chars.join(""));
+          }
+        }, 45);
+        intervals.push(iv);
+
+        const t = setTimeout(() => {
+          if (!active) return;
+          clearInterval(intervals[i]);
+          resolved[i] = true;
+          chars[i] = target[i];
+          setDisplay(chars.join(""));
+          resolvedCount++;
+          if (resolvedCount === len) onDone();
+        }, 200 + i * 110);
+        timeouts.push(t);
+      }
+
+      return () => {
+        intervals.forEach(clearInterval);
+        timeouts.forEach(clearTimeout);
+      };
+    };
+
+    let cleanup: (() => void) | null = null;
+    let holdTimeout: ReturnType<typeof setTimeout> | null = null;
+
+    const cycleNext = () => {
+      if (!active) return;
+      const target = words[wordIdx];
+      wordIdx = (wordIdx + 1) % words.length;
+      cleanup = scrambleTo(target, () => {
+        if (!active) return;
+        holdTimeout = setTimeout(cycleNext, 2600);
+      });
+    };
+
+    const startTimeout = setTimeout(cycleNext, 600);
+
+    return () => {
+      active = false;
+      cleanup?.();
+      if (holdTimeout) clearTimeout(holdTimeout);
+      clearTimeout(startTimeout);
+    };
   }, []);
 
   useGSAP(() => {
