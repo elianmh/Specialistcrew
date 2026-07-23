@@ -394,6 +394,236 @@
   text-decoration: underline;
 }
 
+/* ── Nav accent item ── */
+.navItemAccent {
+  color: var(--orange, #f84125);
+  font-weight: 500;
+}
+.navItemAccent svg {
+  color: var(--orange, #f84125);
+}
+
+/* ── Inline link button ── */
+.inlineLink {
+  background: none;
+  border: none;
+  color: var(--orange, #f84125);
+  cursor: pointer;
+  font-size: inherit;
+  padding: 0;
+  text-decoration: underline;
+  font-family: inherit;
+}
+
+/* ── Request list (overview + request tab) ── */
+.requestList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.requestRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid rgba(0,0,0,0.1);
+  border-radius: 4px;
+  background: #fff;
+}
+
+.requestInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.requestTitle {
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.requestType {
+  font-size: 12px;
+  color: rgba(55, 53, 47, 0.5);
+}
+
+.requestBadge {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* ── Request form ── */
+.formIntro {
+  font-size: 15px;
+  color: rgba(55, 53, 47, 0.6);
+  margin-bottom: 8px;
+}
+
+.requestForm {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 640px;
+}
+
+.fieldGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+}
+
+.fieldRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.fieldLabel {
+  font-size: 13px;
+  font-weight: 600;
+  color: rgba(55, 53, 47, 0.7);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.fieldInput,
+.fieldSelect,
+.fieldTextarea {
+  border: 1px solid rgba(0,0,0,0.15);
+  border-radius: 4px;
+  padding: 10px 12px;
+  font-size: 15px;
+  font-family: inherit;
+  color: #37352f;
+  background: #fff;
+  transition: border-color 0.15s ease;
+  outline: none;
+}
+
+.fieldInput:focus,
+.fieldSelect:focus,
+.fieldTextarea:focus {
+  border-color: var(--orange, #f84125);
+}
+
+.fieldTextarea {
+  resize: vertical;
+  min-height: 120px;
+  line-height: 1.6;
+}
+
+.fieldSelect {
+  cursor: pointer;
+  appearance: auto;
+}
+
+/* ── Buttons ── */
+.primaryBtn {
+  background: var(--black, #0d0d0d);
+  color: #fff;
+  border: none;
+  padding: 12px 28px;
+  font-size: 15px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  border-radius: 4px;
+  transition: opacity 0.2s ease;
+  align-self: flex-start;
+}
+
+.primaryBtn:hover {
+  opacity: 0.85;
+}
+
+.primaryBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.ghostBtn {
+  background: none;
+  color: rgba(55, 53, 47, 0.6);
+  border: 1px solid rgba(0,0,0,0.15);
+  padding: 12px 28px;
+  font-size: 15px;
+  font-weight: 500;
+  font-family: inherit;
+  cursor: pointer;
+  border-radius: 4px;
+  transition: all 0.15s ease;
+}
+
+.ghostBtn:hover {
+  background: rgba(0,0,0,0.04);
+  color: #37352f;
+}
+
+/* ── Error message ── */
+.errorMsg {
+  font-size: 14px;
+  color: #ef4444;
+  padding: 10px 14px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 4px;
+}
+
+/* ── Success card ── */
+.successCard {
+  border: 1px solid #22c55e40;
+  background: #f0fdf4;
+  border-radius: 8px;
+  padding: 40px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 16px;
+  max-width: 500px;
+}
+
+.successIcon {
+  width: 64px;
+  height: 64px;
+  background: #22c55e;
+  color: #fff;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.successCard h2 {
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.successCard p {
+  font-size: 15px;
+  color: rgba(55, 53, 47, 0.7);
+  line-height: 1.6;
+}
+
+.successActions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: 8px;
+}
+
 @media (max-width: 768px) {
   .notionLayout { flex-direction: column; }
 
@@ -445,4 +675,10 @@
   .statCard { padding: 14px; flex-direction: row; align-items: center; gap: 12px; }
   .statNum { font-size: 24px; }
   .docHeader { padding: 10px 16px; }
+  .fieldRow { grid-template-columns: 1fr; }
+  .requestForm { gap: 16px; }
+  .successCard { padding: 24px 16px; }
+  .successActions { flex-direction: column; align-items: stretch; }
+  .primaryBtn, .ghostBtn { align-self: stretch; text-align: center; }
+  .requestRow { flex-direction: column; align-items: flex-start; gap: 8px; }
 }

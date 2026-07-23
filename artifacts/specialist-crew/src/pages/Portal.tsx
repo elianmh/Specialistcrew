@@ -6,13 +6,63 @@ import styles from "../styles/portal.module.css";
 type Task = { id: string; title: string; completed: boolean };
 type Project = { id: string; title: string; tasks: Task[] };
 type Chat = { id: string; title: string; createdAt: string };
+type ProjectRequest = {
+  id: string;
+  title: string;
+  type: string;
+  description: string;
+  budget: string;
+  timeline: string;
+  status: string;
+  createdAt: string;
+};
 
 type PortalData = {
   projects: Project[];
   chats: Chat[];
+  requests: ProjectRequest[];
 };
 
-type Tab = "overview" | "projects" | "ideas";
+type Tab = "overview" | "projects" | "ideas" | "request";
+
+const PROJECT_TYPES = [
+  { value: "webapp", label: "Web Application" },
+  { value: "mobile", label: "Mobile App" },
+  { value: "ai", label: "AI / Automation" },
+  { value: "ecommerce", label: "E-commerce" },
+  { value: "design", label: "UI/UX Design" },
+  { value: "other", label: "Other" },
+];
+
+const BUDGETS = [
+  { value: "under_5k", label: "Under $5,000" },
+  { value: "5k_15k", label: "$5,000 – $15,000" },
+  { value: "15k_50k", label: "$15,000 – $50,000" },
+  { value: "50k_plus", label: "$50,000+" },
+  { value: "discuss", label: "Let's discuss" },
+];
+
+const TIMELINES = [
+  { value: "asap", label: "ASAP" },
+  { value: "1_month", label: "Within 1 month" },
+  { value: "1_3_months", label: "1 – 3 months" },
+  { value: "3_6_months", label: "3 – 6 months" },
+  { value: "flexible", label: "Flexible" },
+];
+
+const STATUS_LABELS: Record<string, string> = {
+  PENDING: "Pending Review",
+  REVIEWED: "Under Review",
+  APPROVED: "Approved",
+  REJECTED: "Not Proceeding",
+};
+
+const STATUS_COLORS: Record<string, string> = {
+  PENDING: "#f59e0b",
+  REVIEWED: "#3b82f6",
+  APPROVED: "#22c55e",
+  REJECTED: "#ef4444",
+};
 
 export default function ClientPortal() {
   const { user, loading, signOut } = useAuth();
@@ -20,21 +70,70 @@ export default function ClientPortal() {
   const [data, setData] = useState<PortalData | null>(null);
   const [activeTab, setActiveTab] = useState<Tab>("overview");
 
+  // Request form state
+  const [form, setForm] = useState({
+    title: "",
+    type: "webapp",
+    description: "",
+    budget: "discuss",
+    timeline: "flexible",
+  });
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState("");
+  const [submitted, setSubmitted] = useState(false);
+
   useEffect(() => {
     if (!loading && !user) setLocation("/login");
   }, [user, loading]);
 
-  useEffect(() => {
+  const fetchData = () => {
     if (!user) return;
     fetch("/api/portal/data", { credentials: "include" })
       .then((r) => r.json())
       .then(setData)
-      .catch(() => setData({ projects: [], chats: [] }));
+      .catch(() => setData({ projects: [], chats: [], requests: [] }));
+  };
+
+  useEffect(() => {
+    fetchData();
   }, [user]);
 
   const handleSignOut = async () => {
     await signOut();
     setLocation("/login");
+  };
+
+  const handleFormChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
+  ) => {
+    setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+    setSubmitError("");
+  };
+
+  const handleSubmitRequest = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSubmitting(true);
+    setSubmitError("");
+    try {
+      const res = await fetch("/api/portal/request-project", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(form),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setSubmitError(json.error || "Something went wrong. Try again.");
+      } else {
+        setSubmitted(true);
+        setForm({ title: "", type: "webapp", description: "", budget: "discuss", timeline: "flexible" });
+        fetchData();
+      }
+    } catch {
+      setSubmitError("Network error. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   if (loading || !user) return null;
@@ -48,6 +147,7 @@ export default function ClientPortal() {
     overview: "Overview",
     projects: "Projects",
     ideas: "Idea History",
+    request: "Request a Project",
   };
 
   return (
@@ -86,6 +186,16 @@ export default function ClientPortal() {
               Idea History
             </button>
           </div>
+          <div className={styles.navGroup}>
+            <p className={styles.navGroupTitle}>Actions</p>
+            <button
+              onClick={() => { setActiveTab("request"); setSubmitted(false); }}
+              className={`${styles.navItem} ${styles.navItemAccent} ${activeTab === "request" ? styles.active : ""}`}
+            >
+              <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" strokeWidth="2" fill="none"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+              Request a Project
+            </button>
+          </div>
         </nav>
 
         <div className={styles.sidebarFooter}>
@@ -121,15 +231,15 @@ export default function ClientPortal() {
                     <span className={styles.statLabel}>Completion</span>
                   </div>
                   <div className={styles.statCard}>
-                    <span className={styles.statNum}>{data?.chats?.length ?? 0}</span>
-                    <span className={styles.statLabel}>Saved Ideas</span>
+                    <span className={styles.statNum}>{data?.requests?.length ?? 0}</span>
+                    <span className={styles.statLabel}>Requests Sent</span>
                   </div>
                 </div>
 
                 <h2 className={styles.blockTitle}>Active Project</h2>
                 {!mainProject ? (
                   <div className={styles.callout}>
-                    <p>No active projects yet. Your unfair digital advantage is being mapped out.</p>
+                    <p>No active projects yet. <button className={styles.inlineLink} onClick={() => setActiveTab("request")}>Request your first project →</button></p>
                   </div>
                 ) : (
                   <div className={styles.projectBlock}>
@@ -158,6 +268,28 @@ export default function ClientPortal() {
                     </div>
                   </div>
                 )}
+
+                {!!data?.requests?.length && (
+                  <>
+                    <h2 className={styles.blockTitle}>Recent Requests</h2>
+                    <div className={styles.requestList}>
+                      {data.requests.slice(0, 3).map((r) => (
+                        <div key={r.id} className={styles.requestRow}>
+                          <div className={styles.requestInfo}>
+                            <span className={styles.requestTitle}>{r.title}</span>
+                            <span className={styles.requestType}>{PROJECT_TYPES.find(t => t.value === r.type)?.label ?? r.type}</span>
+                          </div>
+                          <span
+                            className={styles.requestBadge}
+                            style={{ background: STATUS_COLORS[r.status] + "20", color: STATUS_COLORS[r.status] }}
+                          >
+                            {STATUS_LABELS[r.status] ?? r.status}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </>
+                )}
               </div>
             </>
           )}
@@ -169,7 +301,7 @@ export default function ClientPortal() {
               <div className={styles.docBody}>
                 {!data?.projects?.length ? (
                   <div className={styles.callout}>
-                    <p>No projects assigned yet. Your Specialist Crew team will add your project here shortly.</p>
+                    <p>No projects assigned yet. <button className={styles.inlineLink} onClick={() => setActiveTab("request")}>Submit a project request →</button></p>
                   </div>
                 ) : (
                   data.projects.map((project) => {
@@ -227,6 +359,144 @@ export default function ClientPortal() {
                       </div>
                     ))}
                   </div>
+                )}
+              </div>
+            </>
+          )}
+
+          {/* REQUEST A PROJECT TAB */}
+          {activeTab === "request" && (
+            <>
+              <h1 className={styles.docTitle}>Request a Project</h1>
+              <div className={styles.docBody}>
+
+                {submitted ? (
+                  <div className={styles.successCard}>
+                    <div className={styles.successIcon}>
+                      <svg viewBox="0 0 24 24" width="32" height="32" stroke="currentColor" strokeWidth="2" fill="none"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                    </div>
+                    <h2>Request Submitted!</h2>
+                    <p>Your project request has been sent to the Specialist Crew team. We'll review it and reach out within 24–48 hours.</p>
+                    <div className={styles.successActions}>
+                      <button className={styles.primaryBtn} onClick={() => setSubmitted(false)}>Submit Another</button>
+                      <button className={styles.ghostBtn} onClick={() => setActiveTab("overview")}>Back to Overview</button>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <p className={styles.formIntro}>
+                      Tell us about your idea and we'll put together a custom proposal. All fields marked with * are required.
+                    </p>
+
+                    <form className={styles.requestForm} onSubmit={handleSubmitRequest}>
+                      <div className={styles.fieldGroup}>
+                        <label className={styles.fieldLabel}>Project Name *</label>
+                        <input
+                          className={styles.fieldInput}
+                          type="text"
+                          name="title"
+                          value={form.title}
+                          onChange={handleFormChange}
+                          placeholder="e.g. Customer Portal Redesign"
+                          required
+                        />
+                      </div>
+
+                      <div className={styles.fieldGroup}>
+                        <label className={styles.fieldLabel}>Project Type *</label>
+                        <select
+                          className={styles.fieldSelect}
+                          name="type"
+                          value={form.type}
+                          onChange={handleFormChange}
+                        >
+                          {PROJECT_TYPES.map((t) => (
+                            <option key={t.value} value={t.value}>{t.label}</option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div className={styles.fieldGroup}>
+                        <label className={styles.fieldLabel}>Description *</label>
+                        <textarea
+                          className={styles.fieldTextarea}
+                          name="description"
+                          value={form.description}
+                          onChange={handleFormChange}
+                          placeholder="Describe what you want to build, who it's for, and any specific requirements or features you have in mind..."
+                          rows={6}
+                          required
+                        />
+                      </div>
+
+                      <div className={styles.fieldRow}>
+                        <div className={styles.fieldGroup}>
+                          <label className={styles.fieldLabel}>Budget Range</label>
+                          <select
+                            className={styles.fieldSelect}
+                            name="budget"
+                            value={form.budget}
+                            onChange={handleFormChange}
+                          >
+                            {BUDGETS.map((b) => (
+                              <option key={b.value} value={b.value}>{b.label}</option>
+                            ))}
+                          </select>
+                        </div>
+
+                        <div className={styles.fieldGroup}>
+                          <label className={styles.fieldLabel}>Timeline</label>
+                          <select
+                            className={styles.fieldSelect}
+                            name="timeline"
+                            value={form.timeline}
+                            onChange={handleFormChange}
+                          >
+                            {TIMELINES.map((t) => (
+                              <option key={t.value} value={t.value}>{t.label}</option>
+                            ))}
+                          </select>
+                        </div>
+                      </div>
+
+                      {submitError && (
+                        <div className={styles.errorMsg}>{submitError}</div>
+                      )}
+
+                      <button
+                        type="submit"
+                        className={styles.primaryBtn}
+                        disabled={submitting}
+                      >
+                        {submitting ? "Submitting…" : "Send Request"}
+                      </button>
+                    </form>
+
+                    {!!data?.requests?.length && (
+                      <>
+                        <h2 className={styles.blockTitle} style={{ marginTop: "2rem" }}>Your Previous Requests</h2>
+                        <div className={styles.requestList}>
+                          {data.requests.map((r) => (
+                            <div key={r.id} className={styles.requestRow}>
+                              <div className={styles.requestInfo}>
+                                <span className={styles.requestTitle}>{r.title}</span>
+                                <span className={styles.requestType}>
+                                  {PROJECT_TYPES.find(t => t.value === r.type)?.label ?? r.type}
+                                  {r.budget ? ` · ${BUDGETS.find(b => b.value === r.budget)?.label ?? r.budget}` : ""}
+                                </span>
+                              </div>
+                              <span
+                                className={styles.requestBadge}
+                                style={{ background: STATUS_COLORS[r.status] + "20", color: STATUS_COLORS[r.status] }}
+                              >
+                                {STATUS_LABELS[r.status] ?? r.status}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      </>
+                    )}
+                  </>
                 )}
               </div>
             </>

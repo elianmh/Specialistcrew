@@ -84,6 +84,27 @@ export const leadsTable = pgTable("leads", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
+// Project requests submitted by portal clients
+// status: 'PENDING' | 'REVIEWED' | 'APPROVED' | 'REJECTED'
+export const projectRequestsTable = pgTable("project_requests", {
+  id: text("id").primaryKey(),
+  userId: text("user_id").notNull().references(() => usersTable.id, { onDelete: "cascade" }),
+  title: text("title").notNull(),
+  type: text("type").notNull().default("other"),
+  description: text("description").notNull().default(""),
+  budget: text("budget").default(""),
+  timeline: text("timeline").default(""),
+  status: text("status").notNull().default("PENDING"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const projectRequestsRelations = relations(projectRequestsTable, ({ one }) => ({
+  user: one(usersTable, { fields: [projectRequestsTable.userId], references: [usersTable.id] }),
+}));
+
+export type ProjectRequest = typeof projectRequestsTable.$inferSelect;
+export const insertProjectRequestSchema = createInsertSchema(projectRequestsTable).omit({ createdAt: true });
+
 // Portfolio items — admin-managed showcase of Replit projects or external work
 export const portfolioTable = pgTable("portfolio", {
   id: text("id").primaryKey(),

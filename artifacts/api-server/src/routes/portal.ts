@@ -1,7 +1,8 @@
 import { Router } from "express";
-import { db, projectsTable, chatsTable } from "@workspace/db";
+import { db, projectsTable, chatsTable, projectRequestsTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
 import { requireAuth } from "../middleware/auth";
+import { randomUUID } from "crypto";
 
 const router = Router();
 
@@ -17,9 +18,43 @@ router.get("/data", async (req, res) => {
     const chats = await db.query.chatsTable.findMany({
       where: eq(chatsTable.userId, userId),
     });
-    res.json({ projects, chats });
+    const requests = await db.query.projectRequestsTable.findMany({
+      where: eq(projectRequestsTable.userId, userId),
+      orderBy: (t, { desc }) => [desc(t.createdAt)],
+    });
+    res.json({ projects, chats, requests });
   } catch (err) {
     req.log.error({ err }, "portal data error");
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
+router.post("/request-project", async (req, res) => {
+  const userId = req.authedUser!.id;
+  const { title, type, description, budget, timeline } = req.body;
+
+  if (!title || typeof title !== "string" || title.trim().length === 0) {
+    return res.status(400).json({ error: "Project name is required" });
+  }
+  if (!description || typeof description !== "string" || description.trim().length < 10) {
+    return res.status(400).json({ error: "Please describe your project (at least 10 characters)" });
+  }
+
+  try {
+    const [request] = await db.insert(projectRequestsTable).values({
+      id: randomUUID(),
+      userId,
+      title: title.trim(),
+      type: type || "other",
+      description: description.trim(),
+      budget: budget || "",
+      timeline: timeline || "",
+      status: "PENDING",
+    }).returning();
+
+    res.json({ ok: true, request });
+  } catch (err) {
+    req.log.error({ err }, "project request error");
     res.status(500).json({ error: "Server error" });
   }
 });
