@@ -582,20 +582,22 @@ export default function Home() {
 
       <section id="funnel" className={styles.funnelSection}>
         <div className={styles.funnelInner}>
+
+          {/* Left column (desktop) / top (mobile): eyebrow + mobile-only title + form */}
           <div className={styles.funnelLeft}>
             <span className={styles.funnelEyebrow}>Start here</span>
-            <h2 className={styles.funnelTitle}>
+            <h2 className={styles.funnelTitleMobile}>
               Let's engineer your<br />
               <span className={styles.funnelTitleAccent}>unfair advantage.</span>
             </h2>
-            <p className={styles.funnelDesc}>
+            <p className={styles.funnelDescMobile}>
               Fill out the form and we'll reach out to understand exactly how we can help your business grow — whether it's web, AI, ads, or all of the above.
             </p>
-          </div>
-          <div className={styles.funnelRight}>
             <LeadFunnel selectedServices={selectedServices} />
           </div>
-          <div className={styles.funnelMosaicWrap}>
+
+          {/* Right column (desktop) / bottom (mobile): mosaic */}
+          <div className={styles.funnelRight}>
             <p className={styles.funnelMosaicLabel}>
               Select the services you're interested in — pick as many as you want
             </p>
@@ -617,6 +619,7 @@ export default function Home() {
               ))}
             </div>
           </div>
+
         </div>
       </section>
 

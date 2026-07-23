@@ -835,13 +835,22 @@
 }
 
 .funnelInner {
-  max-width: 1200px;
+  max-width: 1280px;
   margin: 0 auto;
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  grid-template-rows: auto auto;
-  gap: 4rem 6rem;
+  grid-template-columns: minmax(0, 420px) 1fr;
+  gap: 5rem;
   align-items: start;
+}
+
+.funnelLeft {
+  display: flex;
+  flex-direction: column;
+}
+
+.funnelRight {
+  display: flex;
+  flex-direction: column;
 }
 
 .funnelEyebrow {
@@ -851,7 +860,15 @@
   text-transform: uppercase;
   letter-spacing: 0.14em;
   color: var(--orange);
-  margin-bottom: 1.5rem;
+  margin-bottom: 1.2rem;
+}
+
+/* Title + desc: hidden on desktop, shown on mobile only */
+.funnelTitleMobile {
+  display: none;
+}
+.funnelDescMobile {
+  display: none;
 }
 
 .funnelTitle {
@@ -887,13 +904,13 @@
   letter-spacing: 0.12em;
   font-weight: 600;
   color: rgba(0,0,0,0.35);
-  margin-bottom: 2rem;
+  margin-bottom: 1.5rem;
 }
 
 .funnelMosaic {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 2rem;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1.5rem;
 }
 
 .funnelCat {
@@ -1215,14 +1232,28 @@
 @media (max-width: 900px) {
   .funnelInner {
     grid-template-columns: 1fr;
-    gap: 3rem;
+    gap: 2.5rem;
   }
-  .funnelMosaicWrap {
-    grid-column: 1;
+  /* Show title + desc only on mobile */
+  .funnelTitleMobile {
+    display: block;
+    font-size: clamp(1.8rem, 7vw, 2.6rem);
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -0.04em;
+    margin-bottom: 1rem;
+    color: var(--black);
+  }
+  .funnelDescMobile {
+    display: block;
+    font-size: 1rem;
+    line-height: 1.6;
+    color: rgba(0,0,0,0.55);
+    margin-bottom: 1.8rem;
   }
   .funnelMosaic {
     grid-template-columns: repeat(2, 1fr);
-    gap: 1.5rem;
+    gap: 1.2rem;
   }
   .tickerBar {
     top: 80px;
@@ -1232,7 +1263,7 @@
 @media (max-width: 480px) {
   .funnelMosaic {
     grid-template-columns: 1fr 1fr;
-    gap: 1rem;
+    gap: 0.8rem;
   }
   .funnelTile {
     font-size: 0.78rem;
