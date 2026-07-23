@@ -5,28 +5,38 @@
 
 .header {
   position: fixed;
-  top: 1.5rem;
-  left: 1.5rem;
-  right: 1.5rem;
+  top: 0;
+  left: 0;
+  right: 0;
   z-index: 100;
-  display: flex;
-  justify-content: flex-end;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
+  padding: 1.25rem 1.75rem 4rem;
+  background: linear-gradient(
+    to bottom,
+    rgba(255,255,255,0.98) 0%,
+    rgba(255,255,255,0.85) 50%,
+    rgba(255,255,255,0) 100%
+  );
+  pointer-events: none;
 }
 
 .brandLogo {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
+  grid-column: 2;
   height: 34px;
   width: auto;
   display: block;
+  pointer-events: all;
 }
 
 .headerActions {
+  grid-column: 3;
+  justify-self: end;
   display: flex;
   gap: 1rem;
   align-items: center;
+  pointer-events: all;
 }
 
 .authSplitBtn {
@@ -47,6 +57,7 @@
   text-decoration: none;
   z-index: 1;
   transition: color 0.2s ease;
+  white-space: nowrap;
 }
 
 .authSignIn::after {
@@ -507,14 +518,18 @@
   .c1, .c5, .c7, .c8 { grid-column: span 1; }
 
   /* Header */
-  .header { top: 0.75rem; left: 0.75rem; right: 0.75rem; justify-content: space-between; }
-  .brandLogo { position: static; transform: none; }
+  .header {
+    display: flex;
+    justify-content: space-between;
+    padding: 0.85rem 1rem 3rem;
+  }
+  .brandLogo { grid-column: unset; }
+  .headerActions { grid-column: unset; justify-self: unset; gap: 0.5rem; }
   .actionBtn { display: none; }
   .authSplitBtn { display: none; }
-  .headerActions { gap: 0.5rem; }
 
   /* Ticker */
-  .tickerBar { top: 56px; }
+  .tickerBar { top: 52px; }
 
   /* Section paddings */
   .servicesSection { padding: 5rem 5vw 4rem; }
@@ -538,7 +553,7 @@
 
 @media (max-width: 480px) {
   /* Header */
-  .header { top: 0.6rem; left: 0.6rem; right: 0.6rem; }
+  .header { padding: 0.7rem 0.85rem 2.5rem; }
   .headerActions { gap: 0.4rem; }
   .brandLogo { height: 26px; }
 
