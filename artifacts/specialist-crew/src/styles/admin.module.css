@@ -805,10 +805,71 @@ tbody tr:hover {
 }
 
 @media (max-width: 768px) {
-  .sidebar { display: none; }
+  /* Layout: stack sidebar on top */
+  .adminLayout { flex-direction: column; }
+
+  /* Sidebar becomes horizontal scrollable top bar */
+  .sidebar {
+    width: 100%;
+    height: auto;
+    flex-direction: row;
+    overflow-x: auto;
+    overflow-y: hidden;
+    flex-shrink: 0;
+    border-right: none;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .sidebar::-webkit-scrollbar { display: none; }
+
+  /* Hide logo + footer in horizontal mode */
+  .sidebarLogo { display: none; }
+  .sidebarFooter { display: none; }
+  .sidebarSection { display: none; }
+
+  /* Nav becomes a horizontal row */
+  .navMenu {
+    display: flex;
+    flex-direction: row;
+    padding: 0;
+    overflow: visible;
+    flex: 1;
+  }
+  .navGroup {
+    display: flex;
+    flex-direction: row;
+    margin-bottom: 0;
+  }
+  .navItem {
+    padding: 12px 18px;
+    white-space: nowrap;
+    border-left: none;
+    border-bottom: 2px solid transparent;
+  }
+  .navItem.active {
+    border-left: none;
+    border-bottom: 2px solid var(--orange, #f84125);
+    background: rgba(248,65,37,0.08);
+  }
+
+  /* Content area */
   .analyticsGrid { grid-template-columns: 1fr; }
   .statsGrid { grid-template-columns: repeat(2, 1fr); }
   .formRow { grid-template-columns: 1fr; }
   .content { padding: 16px; }
   .topbar { padding: 12px 16px; }
+
+  /* Tables scroll horizontally */
+  .tableWrap { overflow-x: auto; }
+}
+
+@media (max-width: 480px) {
+  .statsGrid { grid-template-columns: 1fr 1fr; }
+  .content { padding: 12px; }
+  .topbar { padding: 10px 12px; }
+  .topbarTitle { font-size: 0.9rem; }
+  .tableWrap { font-size: 0.78rem; }
+  thead th { padding: 7px 10px; }
+  tbody td { padding: 8px 10px; }
 }

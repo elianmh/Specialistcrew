@@ -557,20 +557,75 @@
 @media (max-width: 768px) {
   .bentoGrid { grid-template-columns: 1fr; }
   .c1, .c5, .c7, .c8 { grid-column: span 1; }
-  
-  .footerContent {
-    flex-direction: column-reverse;
-  }
-  .footerLinksWrapper {
-    align-items: flex-start;
-  }
-  .footerGrid {
-    grid-template-columns: 1fr 1fr;
-    gap: 2rem;
-  }
-  .doorContainer {
-    margin-top: 3rem;
-  }
+
+  /* Header */
+  .header { top: 0.75rem; left: 0.75rem; right: 0.75rem; }
+  .actionBtn { display: none; }
+  .headerActions { gap: 0.5rem; }
+
+  /* Ticker */
+  .tickerBar { top: 56px; }
+
+  /* Section paddings */
+  .servicesSection { padding: 5rem 5vw 4rem; }
+  .storySection { padding: 5rem 5vw; }
+  .portfolioSection { padding: 5rem 5vw; }
+  .funnelSection { padding: 5rem 5vw; }
+  .chatSection { padding: 4rem 5vw; }
+  .footer { padding: 4rem 5vw 2rem; }
+
+  /* Footer layout */
+  .footerContent { flex-direction: column; gap: 2rem; }
+  .footerLinksWrapper { align-items: flex-start; }
+  .footerGrid { grid-template-columns: 1fr 1fr; gap: 2rem; }
+  .doorContainer { display: none; }
+  .footerMail { font-size: clamp(1.6rem, 7vw, 3rem); }
+
+  /* Menu overlay */
+  .menuOverlay { padding: 5rem 6vw; }
+}
+
+@media (max-width: 480px) {
+  /* Header — hide Sign in/Sign up pill, keep Menu */
+  .header { top: 0.6rem; left: 0.6rem; right: 0.6rem; }
+  .authSplitBtn { display: none; }
+  .headerActions { gap: 0.4rem; }
+  .brandLogo { font-size: 0.65rem; }
+
+  /* Ticker */
+  .tickerBar { top: 48px; }
+
+  /* Hero */
+  .maskLayer, .solidLayer { padding: 1rem 5vw 2.5rem; }
+
+  /* Sections */
+  .servicesSection { padding: 4rem 5vw 3rem; }
+  .servicesText { font-size: clamp(2rem, 11vw, 5rem); }
+  .storySection { padding: 4rem 5vw; }
+  .portfolioSection { padding: 4rem 5vw; }
+  .funnelSection { padding: 4rem 5vw; }
+  .chatSection { padding: 3rem 5vw; }
+  .chatTitle { margin-bottom: 0.5rem; }
+  .chatSubtitle { margin-bottom: 2rem; }
+  .footer { padding: 3rem 5vw 1.5rem; }
+
+  /* Bento cards */
+  .bentoCard { padding: 1.4rem; }
+
+  /* Portfolio grid (auto-fill already handles it) */
+  .marketingCard { padding: 1.4rem 1.2rem; }
+
+  /* Funnel card */
+  .funnelCard { padding: 1.5rem; }
+  .funnelInner { gap: 2rem; }
+
+  /* Footer */
+  .footerGrid { grid-template-columns: 1fr; gap: 1.5rem; }
+  .footerBottom { flex-direction: column; gap: 0.4rem; text-align: center; }
+  .footerMail { font-size: clamp(1.4rem, 8vw, 2.5rem); }
+
+  /* Menu overlay on phone */
+  .menuNavLink { font-size: clamp(2rem, 10vw, 4rem); }
 }
 
 .chatSection {

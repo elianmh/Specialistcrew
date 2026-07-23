@@ -395,19 +395,54 @@
 }
 
 @media (max-width: 768px) {
-  .notionLayout {
-    flex-direction: column;
-  }
+  .notionLayout { flex-direction: column; }
+
+  /* Sidebar becomes compact top bar */
   .sidebar {
     width: 100%;
     height: auto;
     border-right: none;
-    border-bottom: 1px solid rgba(0,0,0,0.05);
+    border-bottom: 1px solid #0d0d0d;
+    flex-direction: row;
+    align-items: center;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
   }
+  .sidebar::-webkit-scrollbar { display: none; }
+
+  .workspaceSwitcher { flex-shrink: 0; border-right: 1px solid rgba(0,0,0,0.1); }
+
+  /* Nav menu shows as horizontal tabs */
   .navMenu {
-    display: none;
+    display: flex;
+    flex-direction: row;
+    padding: 0 6px;
+    overflow-x: auto;
+    flex: 1;
   }
-  .docContent {
-    padding: 20px;
+  .navGroup {
+    display: flex;
+    flex-direction: row;
+    margin-bottom: 0;
   }
+  .navGroupTitle { display: none; }
+  .navItem { white-space: nowrap; padding: 10px 12px; border-radius: 0; }
+  .navItem.active { background: rgba(0,0,0,0.06); }
+
+  .sidebarFooter { display: none; }
+
+  .docContent { padding: 20px; }
+  .docTitle { font-size: 28px; margin-bottom: 24px; }
+  .statsRow { grid-template-columns: 1fr 1fr 1fr; }
+}
+
+@media (max-width: 480px) {
+  .docContent { padding: 16px; }
+  .statsRow { grid-template-columns: 1fr; gap: 10px; }
+  .docTitle { font-size: 22px; }
+  .projectBlock { padding: 16px; }
+  .statCard { padding: 14px; flex-direction: row; align-items: center; gap: 12px; }
+  .statNum { font-size: 24px; }
+  .docHeader { padding: 10px 16px; }
 }
