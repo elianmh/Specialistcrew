@@ -111,7 +111,6 @@ function LeadFunnel({ preselectedService }: { preselectedService: string }) {
 
       {preselectedService && (
         <div className={styles.funnelServiceTag}>
-          <span className={styles.funnelServiceDot}>✦</span>
           {preselectedService}
         </div>
       )}
@@ -389,7 +388,6 @@ export default function Home() {
               onClick={() => handleServiceClick(service)}
               aria-label={`Ir al formulario: ${service}`}
             >
-              <span className={styles.tickerDot}>✦</span>
               {service}
             </button>
           ))}
@@ -539,7 +537,6 @@ export default function Home() {
           <h2 className={styles.sectionTitle}>Projects we've shipped.</h2>
           {portfolioItems.length === 0 ? (
             <div className={styles.workEmpty}>
-              <span className={styles.workEmptyIcon}>🚧</span>
               <p>Portfolio coming soon. We're building something great.</p>
             </div>
           ) : (

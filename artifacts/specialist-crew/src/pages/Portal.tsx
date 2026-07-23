@@ -109,10 +109,7 @@ export default function ClientPortal() {
           {/* OVERVIEW TAB */}
           {activeTab === "overview" && (
             <>
-              <h1 className={styles.docTitle}>
-                <span className={styles.pageIcon}>🚀</span>
-                Dashboard Overview
-              </h1>
+              <h1 className={styles.docTitle}>Dashboard Overview</h1>
               <div className={styles.docBody}>
                 <div className={styles.statsRow}>
                   <div className={styles.statCard}>
@@ -132,7 +129,6 @@ export default function ClientPortal() {
                 <h2 className={styles.blockTitle}>Active Project</h2>
                 {!mainProject ? (
                   <div className={styles.callout}>
-                    <span className={styles.calloutIcon}>💡</span>
                     <p>No active projects yet. Your unfair digital advantage is being mapped out.</p>
                   </div>
                 ) : (
@@ -169,14 +165,10 @@ export default function ClientPortal() {
           {/* PROJECTS TAB */}
           {activeTab === "projects" && (
             <>
-              <h1 className={styles.docTitle}>
-                <span className={styles.pageIcon}>📋</span>
-                Projects
-              </h1>
+              <h1 className={styles.docTitle}>Projects</h1>
               <div className={styles.docBody}>
                 {!data?.projects?.length ? (
                   <div className={styles.callout}>
-                    <span className={styles.calloutIcon}>🛠️</span>
                     <p>No projects assigned yet. Your Specialist Crew team will add your project here shortly.</p>
                   </div>
                 ) : (
@@ -215,10 +207,7 @@ export default function ClientPortal() {
           {/* IDEAS TAB */}
           {activeTab === "ideas" && (
             <>
-              <h1 className={styles.docTitle}>
-                <span className={styles.pageIcon}>💡</span>
-                Idea History
-              </h1>
+              <h1 className={styles.docTitle}>Idea History</h1>
               <div className={styles.docBody}>
                 {!data?.chats?.length ? (
                   <p className={styles.emptyText}>You haven't saved any ideas yet. Use the chatbot on the home page to brainstorm.</p>

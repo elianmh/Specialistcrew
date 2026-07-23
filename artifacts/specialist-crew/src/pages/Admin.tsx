@@ -131,7 +131,7 @@ function AnalyticsView() {
             <span className={styles.tableTitle}>Recent Activity</span>
           </div>
           {recentLeads.length === 0 ? (
-            <div className={styles.empty}><div className={styles.emptyIco}>🎯</div>No leads yet.</div>
+            <div className={styles.empty}>No leads yet.</div>
           ) : (
             <table>
               <thead>
@@ -234,7 +234,7 @@ function LeadsView({ toast }: { toast: (m: string) => void }) {
         {loading ? (
           <div className={styles.empty}>Loading leads...</div>
         ) : filtered.length === 0 ? (
-          <div className={styles.empty}><div className={styles.emptyIco}>🎯</div>No leads match the filter.</div>
+          <div className={styles.empty}>No leads match the filter.</div>
         ) : (
           <table>
             <thead>
@@ -405,7 +405,7 @@ function PortfolioView({ toast }: { toast: (m: string) => void }) {
         {loading ? (
           <div className={styles.empty}>Loading projects...</div>
         ) : items.length === 0 ? (
-          <div className={styles.empty}><div className={styles.emptyIco}>🗂️</div>No projects yet. Add your first one above.</div>
+          <div className={styles.empty}>No projects yet. Add your first one above.</div>
         ) : (
           <table>
             <thead>
@@ -443,7 +443,7 @@ function PortfolioView({ toast }: { toast: (m: string) => void }) {
                   <td>
                     <div className={styles.actionGroup}>
                       <button className={styles.btnIcon} onClick={() => handleToggle(item.id, "featured", item.featured)} title="Toggle featured">★</button>
-                      <button className={styles.btnIcon} onClick={() => handleToggle(item.id, "active", item.active)} title="Toggle visibility">{item.active ? "👁" : "🚫"}</button>
+                      <button className={styles.btnIcon} onClick={() => handleToggle(item.id, "active", item.active)} title="Toggle visibility">{item.active ? "On" : "Off"}</button>
                       <button className={`${styles.btn} ${styles.btnDanger} ${styles.btnSm}`} onClick={() => handleDelete(item.id)}>Del</button>
                     </div>
                   </td>
@@ -526,7 +526,7 @@ function ClientsView({ toast }: { toast: (m: string) => void }) {
         {loading ? (
           <div className={styles.empty}>Loading clients...</div>
         ) : filtered.length === 0 ? (
-          <div className={styles.empty}><div className={styles.emptyIco}>👥</div>No clients yet.</div>
+          <div className={styles.empty}>No clients yet.</div>
         ) : (
           <table>
             <thead>
@@ -621,11 +621,11 @@ function ClientsView({ toast }: { toast: (m: string) => void }) {
 /* ── Admin Dashboard (main) ─────────────────────── */
 type View = "analytics" | "leads" | "portfolio" | "clients";
 
-const NAV: { view: View; ico: string; label: string; section: string }[] = [
-  { view: "analytics", ico: "📊", label: "Analytics", section: "Dashboard" },
-  { view: "leads",     ico: "🎯", label: "Leads CRM", section: "CRM" },
-  { view: "clients",   ico: "👥", label: "Clients",   section: "CRM" },
-  { view: "portfolio", ico: "🗂️", label: "Portfolio", section: "Content" },
+const NAV: { view: View; label: string; section: string }[] = [
+  { view: "analytics", label: "Analytics", section: "Dashboard" },
+  { view: "leads",     label: "Leads CRM", section: "CRM" },
+  { view: "clients",   label: "Clients",   section: "CRM" },
+  { view: "portfolio", label: "Portfolio", section: "Content" },
 ];
 
 const TAB_TITLES: Record<View, string> = {
@@ -672,7 +672,6 @@ export default function AdminDashboard() {
                 className={`${styles.navItem} ${view === n.view ? styles.active : ""}`}
                 onClick={() => setView(n.view)}
               >
-                <span className={styles.navIco}>{n.ico}</span>
                 {n.label}
               </button>
             ))}
