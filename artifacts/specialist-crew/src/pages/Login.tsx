@@ -28,7 +28,7 @@ export default function LoginPage() {
     <main className={styles.loginMain}>
       <div className={styles.glassContainer}>
         <div className={styles.loginHeader}>
-          <Link href="/" className={styles.logo}>Specialist Crew.</Link>
+          <Link href="/"><img src="/brand/logo-horizontal.png" alt="Specialist Crew" style={{ height: 36, width: "auto" }} /></Link>
           <h1>Welcome Back</h1>
           <p>Access your unfair digital advantage.</p>
         </div>

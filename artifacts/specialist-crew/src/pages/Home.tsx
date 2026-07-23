@@ -368,7 +368,7 @@ export default function Home() {
       </div>
 
       <header className={styles.header}>
-        <div className={styles.brandLogo}>Specialist Crew</div>
+        <img src="/brand/logo-horizontal.png" alt="Specialist Crew" className={styles.brandLogo} />
         <div className={styles.headerActions}>
           <div className={styles.authSplitBtn}>
             <Link href="/login" className={`${styles.authHalf} ${styles.authSignIn}`}>Sign in</Link>
@@ -479,7 +479,7 @@ export default function Home() {
           <p className={styles.storyText}>
             Forged in an environment where everyday limitations demanded hyper-creative solutions, I learned early on that relentless innovation is the only way to overcome unthinkable challenges. This survival-driven ingenuity is the core of Specialist Crew. I applied this exact mindset to digital engineering, combining raw problem-solving with the deep technical fundamentals I acquired as an Electronics Engineer over the past 5+ years. As a freelancer and entrepreneur, I've architected and launched over 10 proprietary systems across various industries. Today, I don't work alone. I lead an elite unit of 4 highly skilled specialists across different technical fields. Together, we don't just build websites—we engineer ruthless, unfair advantages for our clients.
           </p>
-          <SCLogo size="md" variant="dark" className={styles.storyLogo} />
+          <img src="/brand/mark.png" alt="Specialist Crew" className={styles.storyLogo} />
         </div>
       </section>
 

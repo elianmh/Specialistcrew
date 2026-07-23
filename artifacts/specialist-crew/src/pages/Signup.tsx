@@ -40,7 +40,7 @@ export default function SignupPage() {
     <main className={styles.loginMain}>
       <div className={styles.glassContainer}>
         <div className={styles.loginHeader}>
-          <Link href="/" className={styles.logo}>Specialist Crew.</Link>
+          <Link href="/"><img src="/brand/logo-horizontal.png" alt="Specialist Crew" style={{ height: 36, width: "auto" }} /></Link>
           <h1>Crear cuenta</h1>
           <p>Únete y empieza a construir tu ventaja digital.</p>
         </div>

@@ -936,7 +936,7 @@ export default function AdminDashboard() {
       {/* ── Sidebar ── */}
       <aside className={styles.sidebar}>
         <div className={styles.sidebarLogo}>
-          <div className={styles.logoBadge}>SC</div>
+          <img src="/brand/icon-w.png" alt="SC" style={{ height: 32, width: 32, borderRadius: 7, display: "block" }} />
           Command Center
         </div>
 
