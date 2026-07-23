@@ -48,9 +48,9 @@ function LeadFunnel({ preselectedService }: { preselectedService: string }) {
   const [submitting, setSubmitting] = useState(false);
 
   const handleNext = () => {
-    if (!form.name.trim()) { setError("Tu nombre es requerido."); return; }
-    if (!form.email.trim()) { setError("Tu correo es requerido."); return; }
-    if (!form.phone.trim()) { setError("Tu teléfono es requerido."); return; }
+    if (!form.name.trim()) { setError("Your name is required."); return; }
+    if (!form.email.trim()) { setError("Your email is required."); return; }
+    if (!form.phone.trim()) { setError("Your phone number is required."); return; }
     setError("");
     setStep(2);
   };
@@ -67,7 +67,7 @@ function LeadFunnel({ preselectedService }: { preselectedService: string }) {
       if (!res.ok) throw new Error();
       setSubmitted(true);
     } catch {
-      setError("Hubo un error al enviar. Intenta de nuevo.");
+      setError("Something went wrong. Please try again.");
     } finally {
       setSubmitting(false);
     }
@@ -77,8 +77,8 @@ function LeadFunnel({ preselectedService }: { preselectedService: string }) {
     return (
       <div className={styles.funnelSuccess}>
         <div className={styles.funnelSuccessIcon}>✓</div>
-        <h3 className={styles.funnelSuccessTitle}>¡Mensaje recibido!</h3>
-        <p className={styles.funnelSuccessText}>Te contactaremos pronto para ayudarte a crecer.</p>
+        <h3 className={styles.funnelSuccessTitle}>Message received!</h3>
+        <p className={styles.funnelSuccessText}>We'll reach out shortly to help you grow.</p>
       </div>
     );
   }
@@ -100,25 +100,25 @@ function LeadFunnel({ preselectedService }: { preselectedService: string }) {
 
       {step === 1 ? (
         <div className={styles.funnelBody}>
-          <h3 className={styles.funnelStepTitle}>Tu información</h3>
-          <p className={styles.funnelStepSub}>Cuéntanos quién eres para poder contactarte.</p>
+          <h3 className={styles.funnelStepTitle}>Your information</h3>
+          <p className={styles.funnelStepSub}>Tell us who you are so we can reach out.</p>
           <div className={styles.funnelFields}>
             <input
               className={styles.funnelInput}
-              placeholder="Nombre completo *"
+              placeholder="Full name *"
               value={form.name}
               onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
             />
             <input
               className={styles.funnelInput}
-              placeholder="Correo electrónico *"
+              placeholder="Email address *"
               type="email"
               value={form.email}
               onChange={e => setForm(f => ({ ...f, email: e.target.value }))}
             />
             <input
               className={styles.funnelInput}
-              placeholder="Teléfono *"
+              placeholder="Phone number *"
               type="tel"
               value={form.phone}
               onChange={e => setForm(f => ({ ...f, phone: e.target.value }))}
@@ -126,24 +126,24 @@ function LeadFunnel({ preselectedService }: { preselectedService: string }) {
           </div>
           {error && <p className={styles.funnelError}>{error}</p>}
           <button className={styles.funnelBtn} onClick={handleNext}>
-            Siguiente →
+            Next →
           </button>
         </div>
       ) : (
         <div className={styles.funnelBody}>
-          <h3 className={styles.funnelStepTitle}>Cuéntanos tu situación</h3>
-          <p className={styles.funnelStepSub}>¿Qué tienes en mente? Cuéntanos todo.</p>
+          <h3 className={styles.funnelStepTitle}>Tell us your situation</h3>
+          <p className={styles.funnelStepSub}>What do you have in mind? Tell us everything.</p>
           <div className={styles.funnelFields}>
             <textarea
               className={styles.funnelTextarea}
-              placeholder="¿Qué necesitas? Describe tu negocio, tus metas, tu situación actual..."
+              placeholder="What do you need? Describe your business, your goals, your current situation..."
               rows={5}
               value={form.notes}
               onChange={e => setForm(f => ({ ...f, notes: e.target.value }))}
             />
             <input
               className={styles.funnelInput}
-              placeholder="Presupuesto aproximado (opcional)"
+              placeholder="Approximate budget (optional)"
               value={form.budget}
               onChange={e => setForm(f => ({ ...f, budget: e.target.value }))}
             />
@@ -152,19 +152,19 @@ function LeadFunnel({ preselectedService }: { preselectedService: string }) {
               value={form.timeframe}
               onChange={e => setForm(f => ({ ...f, timeframe: e.target.value }))}
             >
-              <option value="">¿En qué tiempo lo necesitas? (opcional)</option>
-              <option value="ASAP">Lo antes posible</option>
-              <option value="1_MONTH">En 1 mes</option>
-              <option value="3_MONTHS">En 1-3 meses</option>
-              <option value="6_MONTHS">En 3-6 meses</option>
-              <option value="FLEXIBLE">Soy flexible</option>
+              <option value="">How soon do you need it? (optional)</option>
+              <option value="ASAP">As soon as possible</option>
+              <option value="1_MONTH">Within 1 month</option>
+              <option value="3_MONTHS">Within 1–3 months</option>
+              <option value="6_MONTHS">Within 3–6 months</option>
+              <option value="FLEXIBLE">I'm flexible</option>
             </select>
           </div>
           {error && <p className={styles.funnelError}>{error}</p>}
           <div className={styles.funnelBtnRow}>
-            <button className={styles.funnelBtnBack} onClick={() => setStep(1)}>← Atrás</button>
+            <button className={styles.funnelBtnBack} onClick={() => setStep(1)}>← Back</button>
             <button className={styles.funnelBtn} onClick={handleSubmit} disabled={submitting}>
-              {submitting ? "Enviando..." : "Enviar mensaje →"}
+              {submitting ? "Sending..." : "Send message →"}
             </button>
           </div>
         </div>
