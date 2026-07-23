@@ -19,6 +19,11 @@ type Lead = {
   service: string | null; notes: string | null; budget: string | null;
   timeframe: string | null; stage: string; source: string; createdAt: string;
 };
+type Invoice = {
+  id: string; clientName: string; clientEmail: string | null;
+  title: string; amount: string; currency: string; status: string;
+  dueDate: string | null; notes: string | null; userId: string | null; createdAt: string;
+};
 type PortfolioItem = {
   id: string; title: string; description: string; url: string;
   category: string; tags: string; featured: boolean; active: boolean; sortOrder: string;
@@ -588,6 +593,14 @@ function ClientsView({ toast }: { toast: (m: string) => void }) {
   const [loading, setLoading] = useState(true);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [search, setSearch] = useState("");
+  const [showCreateForm, setShowCreateForm] = useState(false);
+  const [createForm, setCreateForm] = useState({ name: "", email: "", password: "" });
+  const [creating, setCreating] = useState(false);
+  const [createError, setCreateError] = useState("");
+  const [newProjectTitle, setNewProjectTitle] = useState<Record<string, string>>({});
+  const [addingProject, setAddingProject] = useState<string | null>(null);
+  const [newTaskTitle, setNewTaskTitle] = useState<Record<string, string>>({});
+  const [addingTask, setAddingTask] = useState<string | null>(null);
 
   const fetchUsers = useCallback(() => {
     setLoading(true);
@@ -599,12 +612,41 @@ function ClientsView({ toast }: { toast: (m: string) => void }) {
 
   useEffect(() => { fetchUsers(); }, [fetchUsers]);
 
-  const handleCreateProject = async (userId: string) => {
+  const handleCreateUser = async () => {
+    if (!createForm.name || !createForm.email || !createForm.password) {
+      setCreateError("All fields are required"); return;
+    }
+    setCreating(true); setCreateError("");
+    const res = await fetch("/api/admin/users", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      credentials: "include", body: JSON.stringify(createForm),
+    });
+    const data = await res.json();
+    setCreating(false);
+    if (!res.ok) { setCreateError(data.error || "Failed to create"); return; }
+    setCreateForm({ name: "", email: "", password: "" });
+    setShowCreateForm(false);
+    fetchUsers();
+    toast("Client account created");
+  };
+
+  const handleCreateProject = async (userId: string, title?: string) => {
+    const t = title || newProjectTitle[userId] || "New Project";
     const res = await fetch("/api/admin/projects", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      credentials: "include", body: JSON.stringify({ userId, title: "New Project" }),
+      credentials: "include", body: JSON.stringify({ userId, title: t }),
     });
-    if (res.ok) { fetchUsers(); toast("Project created"); }
+    if (res.ok) {
+      setNewProjectTitle(p => ({ ...p, [userId]: "" }));
+      setAddingProject(null);
+      fetchUsers(); toast("Project created");
+    }
+  };
+
+  const handleDeleteProject = async (projectId: string) => {
+    if (!confirm("Delete this project and all its tasks?")) return;
+    await fetch(`/api/admin/projects/${projectId}`, { method: "DELETE", credentials: "include" });
+    fetchUsers(); toast("Project deleted");
   };
 
   const handleToggleTask = async (taskId: string, current: boolean) => {
@@ -613,6 +655,23 @@ function ClientsView({ toast }: { toast: (m: string) => void }) {
       credentials: "include", body: JSON.stringify({ completed: !current }),
     });
     fetchUsers();
+  };
+
+  const handleDeleteTask = async (taskId: string) => {
+    await fetch(`/api/admin/tasks/${taskId}`, { method: "DELETE", credentials: "include" });
+    fetchUsers();
+  };
+
+  const handleAddTask = async (projectId: string) => {
+    const title = newTaskTitle[projectId]?.trim();
+    if (!title) return;
+    await fetch(`/api/admin/projects/${projectId}/tasks`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      credentials: "include", body: JSON.stringify({ title }),
+    });
+    setNewTaskTitle(p => ({ ...p, [projectId]: "" }));
+    setAddingTask(null);
+    fetchUsers(); toast("Task added");
   };
 
   const filtered = users.filter(u => {
@@ -637,15 +696,45 @@ function ClientsView({ toast }: { toast: (m: string) => void }) {
         </div>
       </div>
 
+      {showCreateForm && (
+        <div className={styles.formPanel}>
+          <div className={styles.formPanelTitle}>Create Client Account</div>
+          <div className={styles.formRow}>
+            <div className={styles.field}>
+              <label className={styles.fieldLabel}>Full Name *</label>
+              <input className={styles.fieldInput} placeholder="Jane Smith" value={createForm.name}
+                onChange={e => setCreateForm(f => ({ ...f, name: e.target.value }))} />
+            </div>
+            <div className={styles.field}>
+              <label className={styles.fieldLabel}>Email *</label>
+              <input className={styles.fieldInput} type="email" placeholder="jane@company.com" value={createForm.email}
+                onChange={e => setCreateForm(f => ({ ...f, email: e.target.value }))} />
+            </div>
+            <div className={styles.field}>
+              <label className={styles.fieldLabel}>Temporary Password *</label>
+              <input className={styles.fieldInput} type="password" placeholder="min. 6 characters" value={createForm.password}
+                onChange={e => setCreateForm(f => ({ ...f, password: e.target.value }))} />
+            </div>
+          </div>
+          {createError && <p className={styles.formPanelError}>{createError}</p>}
+          <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
+            <button className={`${styles.btn} ${styles.btnPrimary} ${styles.btnSm}`} onClick={handleCreateUser} disabled={creating}>
+              {creating ? "Creating..." : "Create Account"}
+            </button>
+            <button className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`} onClick={() => { setShowCreateForm(false); setCreateError(""); }}>Cancel</button>
+          </div>
+        </div>
+      )}
+
       <div className={styles.tableWrap}>
         <div className={styles.tableHeader}>
           <span className={styles.tableTitle}>Clients & Users ({filtered.length})</span>
-          <input
-            className={styles.searchBar}
-            placeholder="Search name or email..."
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-          />
+          <div style={{ display: "flex", gap: 8 }}>
+            <input className={styles.searchBar} placeholder="Search name or email..." value={search} onChange={e => setSearch(e.target.value)} />
+            <button className={`${styles.btn} ${styles.btnPrimary} ${styles.btnSm}`} onClick={() => setShowCreateForm(v => !v)}>
+              {showCreateForm ? "Cancel" : "+ New Client"}
+            </button>
+          </div>
         </div>
 
         {loading ? (
@@ -700,34 +789,88 @@ function ClientsView({ toast }: { toast: (m: string) => void }) {
                       <tr key={`${u.id}-detail`}>
                         <td colSpan={6} style={{ padding: 0 }}>
                           <div className={styles.clientDetail}>
-                            <div className={styles.clientDetailTitle}>Projects</div>
-                            {u.projects.length === 0 ? (
-                              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                                <span style={{ fontSize: "0.84rem", color: "#9ca3af" }}>No projects yet.</span>
-                                <button
-                                  className={`${styles.btn} ${styles.btnPrimary} ${styles.btnSm}`}
-                                  onClick={e => { e.stopPropagation(); handleCreateProject(u.id); }}
-                                >
-                                  + Create Project
+                            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
+                              <div className={styles.clientDetailTitle} style={{ marginBottom: 0 }}>Projects</div>
+                              {addingProject !== u.id ? (
+                                <button className={`${styles.btn} ${styles.btnPrimary} ${styles.btnSm}`}
+                                  onClick={e => { e.stopPropagation(); setAddingProject(u.id); }}>
+                                  + Add Project
                                 </button>
-                              </div>
-                            ) : (
-                              u.projects.map(proj => (
-                                <div key={proj.id} className={styles.projectBox}>
+                              ) : (
+                                <div style={{ display: "flex", gap: 6 }} onClick={e => e.stopPropagation()}>
+                                  <input
+                                    className={styles.fieldInput}
+                                    style={{ padding: "4px 8px", fontSize: "0.82rem", width: 180 }}
+                                    placeholder="Project name..."
+                                    value={newProjectTitle[u.id] || ""}
+                                    onChange={e => setNewProjectTitle(p => ({ ...p, [u.id]: e.target.value }))}
+                                    onKeyDown={e => { if (e.key === "Enter") handleCreateProject(u.id, newProjectTitle[u.id]); }}
+                                    autoFocus
+                                  />
+                                  <button className={`${styles.btn} ${styles.btnPrimary} ${styles.btnSm}`}
+                                    onClick={() => handleCreateProject(u.id, newProjectTitle[u.id])}>Save</button>
+                                  <button className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`}
+                                    onClick={() => setAddingProject(null)}>✕</button>
+                                </div>
+                              )}
+                            </div>
+
+                            {u.projects.length === 0 && addingProject !== u.id && (
+                              <span style={{ fontSize: "0.84rem", color: "#9ca3af" }}>No projects yet. Click "+ Add Project" to create one.</span>
+                            )}
+
+                            {u.projects.map(proj => (
+                              <div key={proj.id} className={styles.projectBox}>
+                                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                                   <div className={styles.projectBoxTitle}>{proj.title}</div>
-                                  {proj.tasks.map(task => (
+                                  <div style={{ display: "flex", gap: 4 }} onClick={e => e.stopPropagation()}>
+                                    <button className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`}
+                                      style={{ fontSize: "0.72rem" }}
+                                      onClick={() => setAddingTask(addingTask === proj.id ? null : proj.id)}>
+                                      + Task
+                                    </button>
+                                    <button className={`${styles.btn} ${styles.btnDanger} ${styles.btnSm}`}
+                                      onClick={() => handleDeleteProject(proj.id)}>Del</button>
+                                  </div>
+                                </div>
+
+                                {proj.tasks.map(task => (
+                                  <div key={task.id} style={{ display: "flex", alignItems: "center", gap: 6 }}>
                                     <label
-                                      key={task.id}
                                       className={styles.taskItem}
+                                      style={{ flex: 1 }}
                                       onClick={e => { e.stopPropagation(); handleToggleTask(task.id, task.completed); }}
                                     >
                                       <input type="checkbox" checked={task.completed} readOnly />
                                       <span className={task.completed ? styles.taskDone : ""}>{task.title}</span>
                                     </label>
-                                  ))}
-                                </div>
-                              ))
-                            )}
+                                    <button
+                                      style={{ background: "none", border: "none", color: "#d1d5db", cursor: "pointer", fontSize: "0.75rem", padding: "0 2px" }}
+                                      onClick={e => { e.stopPropagation(); handleDeleteTask(task.id); }}
+                                      title="Remove task"
+                                    >✕</button>
+                                  </div>
+                                ))}
+
+                                {addingTask === proj.id && (
+                                  <div style={{ display: "flex", gap: 6, marginTop: 6 }} onClick={e => e.stopPropagation()}>
+                                    <input
+                                      className={styles.fieldInput}
+                                      style={{ padding: "4px 8px", fontSize: "0.82rem", flex: 1 }}
+                                      placeholder="Task name..."
+                                      value={newTaskTitle[proj.id] || ""}
+                                      onChange={e => setNewTaskTitle(p => ({ ...p, [proj.id]: e.target.value }))}
+                                      onKeyDown={e => { if (e.key === "Enter") handleAddTask(proj.id); }}
+                                      autoFocus
+                                    />
+                                    <button className={`${styles.btn} ${styles.btnPrimary} ${styles.btnSm}`}
+                                      onClick={() => handleAddTask(proj.id)}>Add</button>
+                                    <button className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`}
+                                      onClick={() => setAddingTask(null)}>✕</button>
+                                  </div>
+                                )}
+                              </div>
+                            ))}
                           </div>
                         </td>
                       </tr>
@@ -735,6 +878,258 @@ function ClientsView({ toast }: { toast: (m: string) => void }) {
                   </>
                 );
               })}
+            </tbody>
+          </table>
+        )}
+      </div>
+    </>
+  );
+}
+
+/* ── Invoices View ──────────────────────────────── */
+const INV_STATUSES = ["DRAFT", "SENT", "PAID", "OVERDUE"] as const;
+const INV_STATUS_LABELS: Record<string, string> = {
+  DRAFT: "Draft", SENT: "Sent", PAID: "Paid", OVERDUE: "Overdue",
+};
+const INV_STATUS_COLORS: Record<string, string> = {
+  DRAFT: "#9ca3af", SENT: "#3b82f6", PAID: "#22c55e", OVERDUE: "#ef4444",
+};
+const CURRENCIES = ["USD", "EUR", "MXN", "GBP"] as const;
+
+function InvoicesView({ toast }: { toast: (m: string) => void }) {
+  const [invoices, setInvoices] = useState<Invoice[]>([]);
+  const [users, setUsers] = useState<{ id: string; name: string | null; email: string | null }[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [showForm, setShowForm] = useState(false);
+  const [statusFilter, setStatusFilter] = useState("ALL");
+  const [form, setForm] = useState({
+    clientName: "", clientEmail: "", title: "", amount: "",
+    currency: "USD", status: "DRAFT", dueDate: "", notes: "", userId: "",
+  });
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState("");
+  const [expanded, setExpanded] = useState<string | null>(null);
+
+  const fetchAll = useCallback(() => {
+    setLoading(true);
+    Promise.all([
+      fetch("/api/admin/invoices", { credentials: "include" }).then(r => r.json()).catch(() => ({ invoices: [] })),
+      fetch("/api/admin/users", { credentials: "include" }).then(r => r.json()).catch(() => ({ users: [] })),
+    ]).then(([inv, usr]) => {
+      setInvoices(inv.invoices || []);
+      setUsers(usr.users || []);
+      setLoading(false);
+    });
+  }, []);
+
+  useEffect(() => { fetchAll(); }, [fetchAll]);
+
+  const handleUserSelect = (userId: string) => {
+    const u = users.find(x => x.id === userId);
+    setForm(f => ({
+      ...f,
+      userId,
+      clientName: u?.name || f.clientName,
+      clientEmail: u?.email || f.clientEmail,
+    }));
+  };
+
+  const handleCreate = async () => {
+    if (!form.clientName || !form.title) { setFormError("Client name and title are required"); return; }
+    setSaving(true); setFormError("");
+    const res = await fetch("/api/admin/invoices", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify({ ...form, userId: form.userId || null }),
+    });
+    setSaving(false);
+    if (!res.ok) { setFormError("Failed to save. Try again."); return; }
+    setForm({ clientName: "", clientEmail: "", title: "", amount: "", currency: "USD", status: "DRAFT", dueDate: "", notes: "", userId: "" });
+    setShowForm(false);
+    fetchAll();
+    toast("Invoice created");
+  };
+
+  const handleStatus = async (id: string, status: string) => {
+    await fetch(`/api/admin/invoices/${id}`, {
+      method: "PATCH", headers: { "Content-Type": "application/json" },
+      credentials: "include", body: JSON.stringify({ status }),
+    });
+    fetchAll(); toast(`Invoice → ${INV_STATUS_LABELS[status]}`);
+  };
+
+  const handleDelete = async (id: string) => {
+    if (!confirm("Delete this invoice?")) return;
+    await fetch(`/api/admin/invoices/${id}`, { method: "DELETE", credentials: "include" });
+    fetchAll(); toast("Invoice deleted");
+  };
+
+  const statusCounts = INV_STATUSES.reduce(
+    (acc, s) => ({ ...acc, [s]: invoices.filter(i => i.status === s).length }),
+    {} as Record<string, number>
+  );
+  const totalRevenue = invoices.filter(i => i.status === "PAID").reduce((a, i) => a + parseFloat(i.amount || "0"), 0);
+  const filtered = statusFilter === "ALL" ? invoices : invoices.filter(i => i.status === statusFilter);
+
+  const fmtMoney = (amount: string, currency: string) => {
+    const n = parseFloat(amount || "0");
+    return isNaN(n) ? "—" : new Intl.NumberFormat("en-US", { style: "currency", currency: currency || "USD" }).format(n);
+  };
+
+  return (
+    <>
+      <div className={styles.statsGrid}>
+        <div className={styles.statCard}>
+          <div className={styles.statLabel}>Total Invoices</div>
+          <div className={`${styles.statValue} ${styles.statAccent}`}>{invoices.length}</div>
+        </div>
+        {INV_STATUSES.map(s => (
+          <div key={s} className={styles.statCard}
+            style={{ cursor: "pointer", borderColor: statusFilter === s ? INV_STATUS_COLORS[s] : undefined }}
+            onClick={() => setStatusFilter(statusFilter === s ? "ALL" : s)}>
+            <div className={styles.statLabel}>{INV_STATUS_LABELS[s]}</div>
+            <div className={styles.statValue} style={{ color: statusFilter === s ? INV_STATUS_COLORS[s] : undefined }}>
+              {statusCounts[s] || 0}
+            </div>
+          </div>
+        ))}
+        <div className={styles.statCard}>
+          <div className={styles.statLabel}>Revenue Collected</div>
+          <div className={`${styles.statValue} ${styles.statAccent}`}>${totalRevenue.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</div>
+        </div>
+      </div>
+
+      {showForm && (
+        <div className={styles.formPanel}>
+          <div className={styles.formPanelTitle}>New Invoice</div>
+          <div className={styles.formRow}>
+            <div className={styles.field}>
+              <label className={styles.fieldLabel}>Link to existing client</label>
+              <select className={styles.fieldInput} value={form.userId} onChange={e => handleUserSelect(e.target.value)}>
+                <option value="">— Standalone invoice —</option>
+                {users.map(u => <option key={u.id} value={u.id}>{u.name} ({u.email})</option>)}
+              </select>
+            </div>
+            <div className={styles.field}>
+              <label className={styles.fieldLabel}>Client Name *</label>
+              <input className={styles.fieldInput} placeholder="Jane Smith" value={form.clientName}
+                onChange={e => setForm(f => ({ ...f, clientName: e.target.value }))} />
+            </div>
+            <div className={styles.field}>
+              <label className={styles.fieldLabel}>Client Email</label>
+              <input className={styles.fieldInput} type="email" placeholder="jane@company.com" value={form.clientEmail}
+                onChange={e => setForm(f => ({ ...f, clientEmail: e.target.value }))} />
+            </div>
+            <div className={`${styles.field} ${styles.fieldFull}`}>
+              <label className={styles.fieldLabel}>Invoice Title / Description *</label>
+              <input className={styles.fieldInput} placeholder="e.g. Web App Development — Phase 1" value={form.title}
+                onChange={e => setForm(f => ({ ...f, title: e.target.value }))} />
+            </div>
+            <div className={styles.field}>
+              <label className={styles.fieldLabel}>Amount</label>
+              <input className={styles.fieldInput} type="number" min="0" step="0.01" placeholder="0.00" value={form.amount}
+                onChange={e => setForm(f => ({ ...f, amount: e.target.value }))} />
+            </div>
+            <div className={styles.field}>
+              <label className={styles.fieldLabel}>Currency</label>
+              <select className={styles.fieldInput} value={form.currency} onChange={e => setForm(f => ({ ...f, currency: e.target.value }))}>
+                {CURRENCIES.map(c => <option key={c} value={c}>{c}</option>)}
+              </select>
+            </div>
+            <div className={styles.field}>
+              <label className={styles.fieldLabel}>Status</label>
+              <select className={styles.fieldInput} value={form.status} onChange={e => setForm(f => ({ ...f, status: e.target.value }))}>
+                {INV_STATUSES.map(s => <option key={s} value={s}>{INV_STATUS_LABELS[s]}</option>)}
+              </select>
+            </div>
+            <div className={styles.field}>
+              <label className={styles.fieldLabel}>Due Date</label>
+              <input className={styles.fieldInput} type="date" value={form.dueDate}
+                onChange={e => setForm(f => ({ ...f, dueDate: e.target.value }))} />
+            </div>
+            <div className={`${styles.field} ${styles.fieldFull}`}>
+              <label className={styles.fieldLabel}>Notes</label>
+              <textarea className={styles.fieldTextarea} placeholder="Payment terms, scope details..." value={form.notes}
+                onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} rows={2} />
+            </div>
+          </div>
+          {formError && <p className={styles.formPanelError}>{formError}</p>}
+          <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
+            <button className={`${styles.btn} ${styles.btnPrimary} ${styles.btnSm}`} onClick={handleCreate} disabled={saving}>
+              {saving ? "Saving..." : "Create Invoice"}
+            </button>
+            <button className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`} onClick={() => { setShowForm(false); setFormError(""); }}>Cancel</button>
+          </div>
+        </div>
+      )}
+
+      <div className={styles.tableWrap}>
+        <div className={styles.tableHeader}>
+          <span className={styles.tableTitle}>Invoices ({filtered.length})</span>
+          <div style={{ display: "flex", gap: 8 }}>
+            <select className={styles.filterSelect} value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
+              <option value="ALL">All statuses</option>
+              {INV_STATUSES.map(s => <option key={s} value={s}>{INV_STATUS_LABELS[s]}</option>)}
+            </select>
+            <button className={`${styles.btn} ${styles.btnPrimary} ${styles.btnSm}`} onClick={() => setShowForm(v => !v)}>
+              {showForm ? "Cancel" : "+ New Invoice"}
+            </button>
+          </div>
+        </div>
+
+        {loading ? (
+          <div className={styles.empty}>Loading invoices...</div>
+        ) : filtered.length === 0 ? (
+          <div className={styles.empty}>No invoices yet. Create your first one above.</div>
+        ) : (
+          <table>
+            <thead>
+              <tr><th>Client</th><th>Invoice</th><th>Amount</th><th>Due Date</th><th>Date</th><th>Status</th><th></th></tr>
+            </thead>
+            <tbody>
+              {filtered.map(inv => (
+                <>
+                  <tr
+                    key={inv.id}
+                    className={`${styles.trClickable} ${expanded === inv.id ? styles.trExpanded : ""}`}
+                    onClick={() => setExpanded(expanded === inv.id ? null : inv.id)}
+                  >
+                    <td>
+                      <div className={styles.leadName}>{inv.clientName}</div>
+                      <div className={styles.leadSub}>{inv.clientEmail || "—"}</div>
+                    </td>
+                    <td><div className={styles.leadName}>{inv.title}</div></td>
+                    <td>
+                      <div style={{ fontWeight: 600, fontSize: "0.95rem" }}>{fmtMoney(inv.amount, inv.currency)}</div>
+                      <div className={styles.leadSub}>{inv.currency}</div>
+                    </td>
+                    <td className={styles.muted}>{inv.dueDate || "—"}</td>
+                    <td className={styles.muted}>{new Date(inv.createdAt).toLocaleDateString("en", { month: "short", day: "2-digit", year: "numeric" })}</td>
+                    <td onClick={e => e.stopPropagation()}>
+                      <select
+                        className={styles.stageSelect}
+                        value={inv.status}
+                        style={{ borderColor: INV_STATUS_COLORS[inv.status], color: INV_STATUS_COLORS[inv.status] }}
+                        onChange={e => handleStatus(inv.id, e.target.value)}
+                      >
+                        {INV_STATUSES.map(s => <option key={s} value={s}>{INV_STATUS_LABELS[s]}</option>)}
+                      </select>
+                    </td>
+                    <td onClick={e => e.stopPropagation()}>
+                      <button className={`${styles.btn} ${styles.btnDanger} ${styles.btnSm}`} onClick={() => handleDelete(inv.id)}>✕</button>
+                    </td>
+                  </tr>
+                  {expanded === inv.id && inv.notes && (
+                    <tr key={`${inv.id}-exp`} className={styles.expandRow}>
+                      <td colSpan={7}>
+                        <div className={styles.expandBody}>
+                          <strong>Notes</strong>{inv.notes}
+                        </div>
+                      </td>
+                    </tr>
+                  )}
+                </>
+              ))}
             </tbody>
           </table>
         )}
@@ -894,13 +1289,14 @@ function RequestsView({ toast }: { toast: (m: string) => void }) {
 }
 
 /* ── Admin Dashboard (main) ─────────────────────── */
-type View = "analytics" | "leads" | "portfolio" | "clients" | "requests";
+type View = "analytics" | "leads" | "portfolio" | "clients" | "requests" | "invoices";
 
 const NAV: { view: View; label: string; section: string }[] = [
   { view: "analytics", label: "Analytics",         section: "Dashboard" },
   { view: "leads",     label: "Leads CRM",         section: "CRM" },
   { view: "clients",   label: "Clients",            section: "CRM" },
   { view: "requests",  label: "Project Requests",  section: "CRM" },
+  { view: "invoices",  label: "Invoices",           section: "Billing" },
   { view: "portfolio", label: "Portfolio",          section: "Content" },
 ];
 
@@ -909,6 +1305,7 @@ const TAB_TITLES: Record<View, string> = {
   leads:     "Leads CRM",
   clients:   "Clients",
   requests:  "Project Requests",
+  invoices:  "Invoices",
   portfolio: "Portfolio",
 };
 
@@ -979,6 +1376,7 @@ export default function AdminDashboard() {
           {view === "portfolio" && <PortfolioView toast={showToast} />}
           {view === "clients"   && <ClientsView toast={showToast} />}
           {view === "requests"  && <RequestsView toast={showToast} />}
+          {view === "invoices"  && <InvoicesView toast={showToast} />}
         </div>
       </main>
 

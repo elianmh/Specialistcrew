@@ -105,6 +105,26 @@ export const projectRequestsRelations = relations(projectRequestsTable, ({ one }
 export type ProjectRequest = typeof projectRequestsTable.$inferSelect;
 export const insertProjectRequestSchema = createInsertSchema(projectRequestsTable).omit({ createdAt: true });
 
+// Invoices — admin-created, can be linked to a portal user or standalone
+// status: 'DRAFT' | 'SENT' | 'PAID' | 'OVERDUE'
+export const invoicesTable = pgTable("invoices", {
+  id: text("id").primaryKey(),
+  userId: text("user_id").references(() => usersTable.id, { onDelete: "set null" }),
+  clientName: text("client_name").notNull(),
+  clientEmail: text("client_email").default(""),
+  title: text("title").notNull(),
+  amount: text("amount").notNull().default("0"),
+  currency: text("currency").notNull().default("USD"),
+  status: text("status").notNull().default("DRAFT"),
+  dueDate: text("due_date").default(""),
+  notes: text("notes").default(""),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const invoicesRelations = relations(invoicesTable, ({ one }) => ({
+  user: one(usersTable, { fields: [invoicesTable.userId], references: [usersTable.id] }),
+}));
+
 // Portfolio items — admin-managed showcase of Replit projects or external work
 export const portfolioTable = pgTable("portfolio", {
   id: text("id").primaryKey(),

@@ -34,10 +34,12 @@ router.post("/request-project", async (req, res) => {
   const { title, type, description, budget, timeline } = req.body;
 
   if (!title || typeof title !== "string" || title.trim().length === 0) {
-    return res.status(400).json({ error: "Project name is required" });
+    res.status(400).json({ error: "Project name is required" });
+    return;
   }
   if (!description || typeof description !== "string" || description.trim().length < 10) {
-    return res.status(400).json({ error: "Please describe your project (at least 10 characters)" });
+    res.status(400).json({ error: "Please describe your project (at least 10 characters)" });
+    return;
   }
 
   try {
