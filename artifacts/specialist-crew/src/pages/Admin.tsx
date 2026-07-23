@@ -1,9 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useLocation } from "wouter";
 import { useAuth } from "../context/AuthContext";
 import styles from "../styles/admin.module.css";
-import AdminPipeline from "../components/AdminPipeline";
 
+/* ── Types ─────────────────────────────────────── */
 type Task = { id: string; title: string; completed: boolean };
 type Project = { id: string; title: string; tasks: Task[] };
 type UserRecord = {
@@ -14,125 +14,290 @@ type UserRecord = {
   chats: { id: string }[];
   projects: Project[];
 };
-
 type Lead = {
-  id: string;
-  name: string;
-  email: string | null;
-  phone: string | null;
-  service: string | null;
-  notes: string | null;
-  budget: string | null;
-  timeframe: string | null;
-  stage: string;
-  source: string;
-  createdAt: string;
+  id: string; name: string; email: string | null; phone: string | null;
+  service: string | null; notes: string | null; budget: string | null;
+  timeframe: string | null; stage: string; source: string; createdAt: string;
 };
-
 type PortfolioItem = {
-  id: string;
-  title: string;
-  description: string;
-  url: string;
-  category: string;
-  tags: string;
-  featured: boolean;
-  active: boolean;
-  sortOrder: string;
+  id: string; title: string; description: string; url: string;
+  category: string; tags: string; featured: boolean; active: boolean; sortOrder: string;
 };
 
-type AdminData = { users: UserRecord[] };
-
+/* ── Constants ──────────────────────────────────── */
 const STAGES = ["NEW", "CONTACTED", "QUALIFIED", "WON", "LOST"] as const;
 const STAGE_LABELS: Record<string, string> = {
-  NEW: "Nuevo",
-  CONTACTED: "Contactado",
-  QUALIFIED: "Calificado",
-  WON: "Ganado",
-  LOST: "Perdido",
+  NEW: "New", CONTACTED: "Contacted", QUALIFIED: "Qualified", WON: "Won", LOST: "Lost",
 };
-const TIMEFRAME_LABELS: Record<string, string> = {
-  ASAP: "Lo antes posible",
-  "1_MONTH": "1 mes",
-  "3_MONTHS": "1-3 meses",
-  "6_MONTHS": "3-6 meses",
-  FLEXIBLE: "Flexible",
+const STAGE_PILL: Record<string, string> = {
+  NEW: styles.pillNew, CONTACTED: styles.pillContacted,
+  QUALIFIED: styles.pillQualified, WON: styles.pillWon, LOST: styles.pillLost,
+};
+const STAGE_SELECT: Record<string, string> = {
+  NEW: styles.stageSelectNEW, CONTACTED: styles.stageSelectCONTACTED,
+  QUALIFIED: styles.stageSelectQUALIFIED, WON: styles.stageSelectWON, LOST: styles.stageSelectLOST,
+};
+const TF_LABELS: Record<string, string> = {
+  ASAP: "ASAP", "1_MONTH": "1 mo", "3_MONTHS": "1–3 mo",
+  "6_MONTHS": "3–6 mo", FLEXIBLE: "Flexible",
 };
 
-function AdminUserCard({ user, onRefresh }: { user: UserRecord; onRefresh: () => void }) {
-  const [loading, setLoading] = useState(false);
+/* ── Toast ──────────────────────────────────────── */
+function useToast() {
+  const [msg, setMsg] = useState("");
+  const show = useCallback((m: string) => {
+    setMsg(m);
+    setTimeout(() => setMsg(""), 3000);
+  }, []);
+  return { msg, show };
+}
 
-  const handleCreateProject = async () => {
-    setLoading(true);
-    await fetch("/api/admin/projects", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      credentials: "include",
-      body: JSON.stringify({ userId: user.id, title: "Standard Project Template" }),
-    });
-    setLoading(false);
-    onRefresh();
-  };
+/* ── Analytics View ─────────────────────────────── */
+function AnalyticsView() {
+  const [leads, setLeads] = useState<Lead[]>([]);
+  const [users, setUsers] = useState<UserRecord[]>([]);
+  const [portfolio, setPortfolio] = useState<PortfolioItem[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const handleToggle = async (taskId: string, current: boolean) => {
-    await fetch(`/api/admin/tasks/${taskId}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      credentials: "include",
-      body: JSON.stringify({ completed: !current }),
+  useEffect(() => {
+    Promise.all([
+      fetch("/api/admin/leads", { credentials: "include" }).then(r => r.json()).catch(() => ({ leads: [] })),
+      fetch("/api/admin/users", { credentials: "include" }).then(r => r.json()).catch(() => ({ users: [] })),
+      fetch("/api/portfolio/admin", { credentials: "include" }).then(r => r.json()).catch(() => ({ items: [] })),
+    ]).then(([l, u, p]) => {
+      setLeads(l.leads || []);
+      setUsers(u.users || []);
+      setPortfolio(p.items || []);
+      setLoading(false);
     });
-    onRefresh();
-  };
+  }, []);
+
+  const stageCounts = STAGES.reduce((acc, s) => ({ ...acc, [s]: leads.filter(l => l.stage === s).length }), {} as Record<string, number>);
+  const totalLeads = leads.length;
+  const maxCount = Math.max(...Object.values(stageCounts), 1);
+  const recentLeads = [...leads].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).slice(0, 8);
+
+  if (loading) return <div className={styles.empty}>Loading analytics...</div>;
 
   return (
-    <div className={styles.userCard}>
-      <div className={styles.userCardHeader}>
-        <div className={styles.userAvatar}>{user.name ? user.name.charAt(0).toUpperCase() : "?"}</div>
-        <div className={styles.userInfo}>
-          <h3>{user.name || "Anonymous User"}</h3>
-          <p className={styles.userEmail}>{user.email || "No email"}</p>
+    <>
+      <div className={styles.statsGrid}>
+        <div className={styles.statCard}>
+          <div className={styles.statLabel}>Total Leads</div>
+          <div className={`${styles.statValue} ${styles.statAccent}`}>{totalLeads}</div>
+        </div>
+        <div className={styles.statCard}>
+          <div className={styles.statLabel}>New Leads</div>
+          <div className={styles.statValue}>{stageCounts.NEW || 0}</div>
+        </div>
+        <div className={styles.statCard}>
+          <div className={styles.statLabel}>Won Clients</div>
+          <div className={styles.statValue}>{stageCounts.WON || 0}</div>
+        </div>
+        <div className={styles.statCard}>
+          <div className={styles.statLabel}>Portal Users</div>
+          <div className={styles.statValue}>{users.length}</div>
+        </div>
+        <div className={styles.statCard}>
+          <div className={styles.statLabel}>Portfolio Items</div>
+          <div className={styles.statValue}>{portfolio.length}</div>
+        </div>
+        <div className={styles.statCard}>
+          <div className={styles.statLabel}>Ideas Generated</div>
+          <div className={styles.statValue}>{users.reduce((a, u) => a + u.chats.length, 0)}</div>
         </div>
       </div>
-      <div className={styles.userStats}>
-        <div className={styles.badge}><span>💡 Ideas:</span> <strong>{user.chats.length}</strong></div>
-        <div className={styles.badge}><span>📁 Projects:</span> <strong>{user.projects.length}</strong></div>
-      </div>
-      <div className={styles.projectsSection}>
-        {user.projects.length === 0 ? (
-          <button className={styles.createProjectBtn} onClick={handleCreateProject} disabled={loading}>
-            {loading ? "Initializing..." : "+ Create Project"}
-          </button>
-        ) : (
-          <div className={styles.projectList}>
-            {user.projects.map((proj) => (
-              <div key={proj.id} className={styles.projectBox}>
-                <div className={styles.projectHeader}>
-                  <h4>{proj.title || "Unnamed Project"}</h4>
-                  <span className={styles.statusDot}></span>
+
+      <div className={styles.analyticsGrid}>
+        <div className={styles.tableWrap}>
+          <div className={styles.tableHeader}>
+            <span className={styles.tableTitle}>Lead Pipeline</span>
+          </div>
+          <div className={styles.pipelineBars}>
+            {STAGES.map(s => (
+              <div key={s} className={styles.pipelineRow}>
+                <span className={styles.pipelineLabel}>{STAGE_LABELS[s]}</span>
+                <div className={styles.pipelineBarWrap}>
+                  <div className={styles.pipelineBar} style={{ width: `${Math.round((stageCounts[s] || 0) / maxCount * 100)}%` }} />
                 </div>
-                <div className={styles.taskList}>
-                  {proj.tasks.map((task) => (
-                    <label key={task.id} className={styles.taskItem}>
-                      <input
-                        type="checkbox"
-                        className={styles.taskCheckbox}
-                        checked={task.completed}
-                        onChange={() => handleToggle(task.id, task.completed)}
-                      />
-                      <span className={task.completed ? styles.taskDone : ""}>{task.title}</span>
-                    </label>
-                  ))}
-                </div>
+                <span className={styles.pipelineCount}>{stageCounts[s] || 0}</span>
               </div>
             ))}
           </div>
-        )}
+        </div>
+
+        <div className={styles.tableWrap}>
+          <div className={styles.tableHeader}>
+            <span className={styles.tableTitle}>Recent Activity</span>
+          </div>
+          {recentLeads.length === 0 ? (
+            <div className={styles.empty}><div className={styles.emptyIco}>🎯</div>No leads yet.</div>
+          ) : (
+            <table>
+              <thead>
+                <tr><th>Name</th><th>Service</th><th>Stage</th><th>Date</th></tr>
+              </thead>
+              <tbody>
+                {recentLeads.map(l => (
+                  <tr key={l.id}>
+                    <td><div className={styles.leadName}>{l.name}</div><div className={styles.leadSub}>{l.email || "—"}</div></td>
+                    <td><span className={styles.leadService}>{l.service || "—"}</span></td>
+                    <td><span className={`${styles.pill} ${STAGE_PILL[l.stage] || ""}`}>{STAGE_LABELS[l.stage] || l.stage}</span></td>
+                    <td className={styles.muted}>{new Date(l.createdAt).toLocaleDateString("en", { month: "short", day: "2-digit" })}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
       </div>
-    </div>
+    </>
   );
 }
 
-function PortfolioView() {
+/* ── Leads View ─────────────────────────────────── */
+function LeadsView({ toast }: { toast: (m: string) => void }) {
+  const [leads, setLeads] = useState<Lead[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState("");
+  const [stageFilter, setStageFilter] = useState("ALL");
+  const [expanded, setExpanded] = useState<string | null>(null);
+
+  const fetchLeads = useCallback(() => {
+    setLoading(true);
+    fetch("/api/admin/leads", { credentials: "include" })
+      .then(r => r.json())
+      .then(d => { setLeads(d.leads || []); setLoading(false); })
+      .catch(() => setLoading(false));
+  }, []);
+
+  useEffect(() => { fetchLeads(); }, [fetchLeads]);
+
+  const handleStage = async (id: string, stage: string) => {
+    await fetch(`/api/admin/leads/${id}`, {
+      method: "PATCH", headers: { "Content-Type": "application/json" },
+      credentials: "include", body: JSON.stringify({ stage }),
+    });
+    fetchLeads();
+    toast(`Stage updated to ${STAGE_LABELS[stage]}`);
+  };
+
+  const handleDelete = async (id: string) => {
+    if (!confirm("Delete this lead?")) return;
+    await fetch(`/api/admin/leads/${id}`, { method: "DELETE", credentials: "include" });
+    fetchLeads();
+    toast("Lead deleted");
+  };
+
+  const stageCounts = STAGES.reduce((acc, s) => ({ ...acc, [s]: leads.filter(l => l.stage === s).length }), {} as Record<string, number>);
+
+  const filtered = leads.filter(l => {
+    const matchStage = stageFilter === "ALL" || l.stage === stageFilter;
+    const q = search.toLowerCase();
+    return matchStage && (!q || l.name.toLowerCase().includes(q) || (l.email || "").toLowerCase().includes(q) || (l.service || "").toLowerCase().includes(q));
+  });
+
+  return (
+    <>
+      <div className={styles.statsGrid}>
+        {STAGES.map(s => (
+          <div
+            key={s}
+            className={styles.statCard}
+            style={{ cursor: "pointer", borderColor: stageFilter === s ? "var(--orange,#f84125)" : undefined }}
+            onClick={() => setStageFilter(stageFilter === s ? "ALL" : s)}
+          >
+            <div className={styles.statLabel}>{STAGE_LABELS[s]}</div>
+            <div className={`${styles.statValue} ${stageFilter === s ? styles.statAccent : ""}`}>{stageCounts[s] || 0}</div>
+          </div>
+        ))}
+      </div>
+
+      <div className={styles.tableWrap}>
+        <div className={styles.tableHeader}>
+          <span className={styles.tableTitle}>Leads ({filtered.length})</span>
+          <div style={{ display: "flex", gap: 8 }}>
+            <input
+              className={styles.searchBar}
+              placeholder="Search name, email, service..."
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+            />
+            <select className={styles.filterSelect} value={stageFilter} onChange={e => setStageFilter(e.target.value)}>
+              <option value="ALL">All stages</option>
+              {STAGES.map(s => <option key={s} value={s}>{STAGE_LABELS[s]}</option>)}
+            </select>
+            <button className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`} onClick={fetchLeads}>↻</button>
+          </div>
+        </div>
+
+        {loading ? (
+          <div className={styles.empty}>Loading leads...</div>
+        ) : filtered.length === 0 ? (
+          <div className={styles.empty}><div className={styles.emptyIco}>🎯</div>No leads match the filter.</div>
+        ) : (
+          <table>
+            <thead>
+              <tr>
+                <th>Name</th><th>Contact</th><th>Service</th>
+                <th>Budget</th><th>Timeline</th><th>Date</th><th>Stage</th><th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.map(lead => (
+                <>
+                  <tr
+                    key={lead.id}
+                    className={`${styles.trClickable} ${expanded === lead.id ? styles.trExpanded : ""}`}
+                    onClick={() => setExpanded(expanded === lead.id ? null : lead.id)}
+                  >
+                    <td>
+                      <div className={styles.leadName}>{lead.name}</div>
+                      {lead.source === "ADVERTISING" && <span className={`${styles.pill} ${styles.pillNew}`} style={{ fontSize: "0.6rem" }}>Web</span>}
+                    </td>
+                    <td>
+                      <div className={styles.leadSub}>{lead.email || "—"}</div>
+                      <div className={styles.leadSub}>{lead.phone || "—"}</div>
+                    </td>
+                    <td><span className={styles.leadService}>{lead.service || "—"}</span></td>
+                    <td className={styles.muted}>{lead.budget || "—"}</td>
+                    <td className={styles.muted}>{lead.timeframe ? (TF_LABELS[lead.timeframe] || lead.timeframe) : "—"}</td>
+                    <td className={styles.muted}>{new Date(lead.createdAt).toLocaleDateString("en", { month: "short", day: "2-digit" })}</td>
+                    <td onClick={e => e.stopPropagation()}>
+                      <select
+                        className={`${styles.stageSelect} ${STAGE_SELECT[lead.stage] || ""}`}
+                        value={lead.stage}
+                        onChange={e => handleStage(lead.id, e.target.value)}
+                      >
+                        {STAGES.map(s => <option key={s} value={s}>{STAGE_LABELS[s]}</option>)}
+                      </select>
+                    </td>
+                    <td onClick={e => e.stopPropagation()}>
+                      <button className={`${styles.btn} ${styles.btnDanger} ${styles.btnSm}`} onClick={() => handleDelete(lead.id)}>✕</button>
+                    </td>
+                  </tr>
+                  {expanded === lead.id && (
+                    <tr key={`${lead.id}-exp`} className={styles.expandRow}>
+                      <td colSpan={8}>
+                        <div className={styles.expandBody}>
+                          <strong>Notes / Situation</strong>
+                          {lead.notes || "No notes provided."}
+                        </div>
+                      </td>
+                    </tr>
+                  )}
+                </>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+    </>
+  );
+}
+
+/* ── Portfolio View ─────────────────────────────── */
+function PortfolioView({ toast }: { toast: (m: string) => void }) {
   const [items, setItems] = useState<PortfolioItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
@@ -140,15 +305,15 @@ function PortfolioView() {
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
 
-  const fetchItems = () => {
+  const fetchItems = useCallback(() => {
     setLoading(true);
     fetch("/api/portfolio/admin", { credentials: "include" })
       .then(r => r.json())
       .then(d => { setItems(d.items || []); setLoading(false); })
       .catch(() => setLoading(false));
-  };
+  }, []);
 
-  useEffect(() => { fetchItems(); }, []);
+  useEffect(() => { fetchItems(); }, [fetchItems]);
 
   const handleAdd = async () => {
     if (!form.title.trim()) { setFormError("Title is required."); return; }
@@ -156,395 +321,392 @@ function PortfolioView() {
     setSaving(true); setFormError("");
     try {
       const res = await fetch("/api/portfolio/admin", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify(form),
+        method: "POST", headers: { "Content-Type": "application/json" },
+        credentials: "include", body: JSON.stringify(form),
       });
       if (!res.ok) throw new Error();
       setForm({ title: "", url: "", description: "", category: "", tags: "", featured: false });
       setShowForm(false);
       fetchItems();
+      toast("Project added successfully");
     } catch { setFormError("Failed to save. Try again."); }
     finally { setSaving(false); }
   };
 
   const handleToggle = async (id: string, field: "active" | "featured", val: boolean) => {
     await fetch(`/api/portfolio/admin/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      credentials: "include",
-      body: JSON.stringify({ [field]: !val }),
+      method: "PATCH", headers: { "Content-Type": "application/json" },
+      credentials: "include", body: JSON.stringify({ [field]: !val }),
     });
     fetchItems();
+    toast(`${field === "featured" ? "Featured" : "Visibility"} updated`);
   };
 
   const handleDelete = async (id: string) => {
     if (!confirm("Delete this project?")) return;
     await fetch(`/api/portfolio/admin/${id}`, { method: "DELETE", credentials: "include" });
     fetchItems();
+    toast("Project deleted");
+  };
+
+  const getSafeHostname = (url: string) => {
+    try { return new URL(url).hostname; } catch { return url; }
   };
 
   return (
-    <div className={styles.leadsView}>
-      <header className={styles.topbar}>
-        <h1>Portfolio</h1>
-        <div className={styles.topbarActions}>
-          <span className={styles.leadsTotal}>{items.length} projects</span>
-          <button className={styles.btnPrimary} onClick={() => setShowForm(v => !v)}>
+    <>
+      {showForm && (
+        <div className={styles.formPanel}>
+          <div className={styles.formPanelTitle}>Add New Project</div>
+          <div className={styles.formRow}>
+            <div className={styles.field}>
+              <label className={styles.fieldLabel}>Title *</label>
+              <input className={styles.fieldInput} placeholder="Project name" value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} />
+            </div>
+            <div className={styles.field}>
+              <label className={styles.fieldLabel}>URL *</label>
+              <input className={styles.fieldInput} placeholder="https://..." value={form.url} onChange={e => setForm(f => ({ ...f, url: e.target.value }))} />
+            </div>
+            <div className={styles.field}>
+              <label className={styles.fieldLabel}>Category</label>
+              <input className={styles.fieldInput} placeholder="Web App, AI, Mobile..." value={form.category} onChange={e => setForm(f => ({ ...f, category: e.target.value }))} />
+            </div>
+            <div className={styles.field}>
+              <label className={styles.fieldLabel}>Tags (comma separated)</label>
+              <input className={styles.fieldInput} placeholder="React, GSAP, Stripe" value={form.tags} onChange={e => setForm(f => ({ ...f, tags: e.target.value }))} />
+            </div>
+            <div className={`${styles.field} ${styles.fieldFull}`}>
+              <label className={styles.fieldLabel}>Description</label>
+              <textarea className={styles.fieldTextarea} placeholder="Short description..." value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} rows={2} />
+            </div>
+            <div className={styles.field}>
+              <label className={`${styles.checkRow} ${styles.fieldLabel}`} style={{ marginTop: 8 }}>
+                <input type="checkbox" checked={form.featured} onChange={e => setForm(f => ({ ...f, featured: e.target.checked }))} />
+                <span style={{ fontWeight: 500, fontSize: "0.82rem", color: "#374151" }}>Mark as Featured</span>
+              </label>
+            </div>
+          </div>
+          {formError && <p className={styles.formPanelError}>{formError}</p>}
+          <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
+            <button className={`${styles.btn} ${styles.btnPrimary} ${styles.btnSm}`} onClick={handleAdd} disabled={saving}>{saving ? "Saving..." : "Save Project"}</button>
+            <button className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`} onClick={() => setShowForm(false)}>Cancel</button>
+          </div>
+        </div>
+      )}
+
+      <div className={styles.tableWrap}>
+        <div className={styles.tableHeader}>
+          <span className={styles.tableTitle}>Portfolio Projects ({items.length})</span>
+          <button className={`${styles.btn} ${styles.btnPrimary} ${styles.btnSm}`} onClick={() => setShowForm(v => !v)}>
             {showForm ? "Cancel" : "+ Add Project"}
           </button>
         </div>
-      </header>
-
-      <div className={styles.leadsContent}>
-        {showForm && (
-          <div className={styles.portfolioForm}>
-            <h3 className={styles.portfolioFormTitle}>Add New Project</h3>
-            <div className={styles.portfolioFormGrid}>
-              <input className={styles.funnelInputDark} placeholder="Project title *" value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} />
-              <input className={styles.funnelInputDark} placeholder="URL (https://...) *" value={form.url} onChange={e => setForm(f => ({ ...f, url: e.target.value }))} />
-              <input className={styles.funnelInputDark} placeholder="Category (e.g. Web App, AI, Mobile)" value={form.category} onChange={e => setForm(f => ({ ...f, category: e.target.value }))} />
-              <input className={styles.funnelInputDark} placeholder="Tags (comma separated: React, GSAP, Stripe)" value={form.tags} onChange={e => setForm(f => ({ ...f, tags: e.target.value }))} />
-              <textarea className={`${styles.funnelInputDark} ${styles.portfolioTextarea}`} placeholder="Short description (optional)" value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} rows={3} />
-              <label className={styles.portfolioToggleRow}>
-                <input type="checkbox" checked={form.featured} onChange={e => setForm(f => ({ ...f, featured: e.target.checked }))} />
-                <span>Mark as Featured</span>
-              </label>
-            </div>
-            {formError && <p className={styles.portfolioFormError}>{formError}</p>}
-            <button className={styles.btnPrimary} onClick={handleAdd} disabled={saving}>
-              {saving ? "Saving..." : "Save Project"}
-            </button>
-          </div>
-        )}
 
         {loading ? (
-          <div className={styles.emptyState}>Loading projects...</div>
+          <div className={styles.empty}>Loading projects...</div>
         ) : items.length === 0 ? (
-          <div className={styles.emptyState}>No projects yet. Add your first one above.</div>
+          <div className={styles.empty}><div className={styles.emptyIco}>🗂️</div>No projects yet. Add your first one above.</div>
         ) : (
-          <div className={styles.portfolioList}>
-            {items.map(item => (
-              <div key={item.id} className={`${styles.portfolioItem} ${!item.active ? styles.portfolioItemInactive : ""}`}>
-                <div className={styles.portfolioItemLeft}>
-                  <div className={styles.portfolioItemHeader}>
-                    <span className={styles.portfolioItemTitle}>{item.title}</span>
-                    {item.featured && <span className={styles.portfolioFeaturedBadge}>★ Featured</span>}
-                    {!item.active && <span className={styles.portfolioHiddenBadge}>Hidden</span>}
-                  </div>
-                  {item.category && <span className={styles.portfolioItemCat}>{item.category}</span>}
-                  {item.description && <p className={styles.portfolioItemDesc}>{item.description}</p>}
-                  {item.tags && <p className={styles.portfolioItemTags}>{item.tags}</p>}
-                  <a href={item.url} target="_blank" rel="noopener noreferrer" className={styles.portfolioItemUrl}>{item.url}</a>
-                </div>
-                <div className={styles.portfolioItemActions}>
-                  <button className={styles.portfolioActionBtn} onClick={() => handleToggle(item.id, "featured", item.featured)}>
-                    {item.featured ? "Unfeature" : "Feature"}
-                  </button>
-                  <button className={styles.portfolioActionBtn} onClick={() => handleToggle(item.id, "active", item.active)}>
-                    {item.active ? "Hide" : "Show"}
-                  </button>
-                  <button className={`${styles.portfolioActionBtn} ${styles.portfolioActionDanger}`} onClick={() => handleDelete(item.id)}>
-                    Delete
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
+          <table>
+            <thead>
+              <tr><th>Title</th><th>Category</th><th>URL</th><th>Tags</th><th>Featured</th><th>Status</th><th>Actions</th></tr>
+            </thead>
+            <tbody>
+              {items.map(item => (
+                <tr key={item.id}>
+                  <td><div className={styles.leadName}>{item.title}</div>{item.description && <div className={styles.leadSub}>{item.description.slice(0, 60)}{item.description.length > 60 ? "…" : ""}</div>}</td>
+                  <td className={styles.muted}>{item.category || "—"}</td>
+                  <td>
+                    <a href={item.url} target="_blank" rel="noopener noreferrer" className={styles.urlLink}>
+                      {getSafeHostname(item.url)}
+                    </a>
+                  </td>
+                  <td>
+                    {item.tags ? (
+                      <div className={styles.tagList}>
+                        {item.tags.split(",").map(t => t.trim()).filter(Boolean).slice(0, 3).map(t => (
+                          <span key={t} className={styles.tag}>{t}</span>
+                        ))}
+                      </div>
+                    ) : <span className={styles.muted}>—</span>}
+                  </td>
+                  <td>
+                    <span className={`${styles.pill} ${item.featured ? styles.pillFeatured : styles.pillHidden}`}>
+                      {item.featured ? "★ Featured" : "No"}
+                    </span>
+                  </td>
+                  <td>
+                    <span className={`${styles.pill} ${item.active ? styles.pillActive : styles.pillHidden}`}>
+                      {item.active ? "Active" : "Hidden"}
+                    </span>
+                  </td>
+                  <td>
+                    <div className={styles.actionGroup}>
+                      <button className={styles.btnIcon} onClick={() => handleToggle(item.id, "featured", item.featured)} title="Toggle featured">★</button>
+                      <button className={styles.btnIcon} onClick={() => handleToggle(item.id, "active", item.active)} title="Toggle visibility">{item.active ? "👁" : "🚫"}</button>
+                      <button className={`${styles.btn} ${styles.btnDanger} ${styles.btnSm}`} onClick={() => handleDelete(item.id)}>Del</button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         )}
       </div>
-    </div>
+    </>
   );
 }
 
-function LeadsView() {
-  const [leads, setLeads] = useState<Lead[]>([]);
+/* ── Clients View ───────────────────────────────── */
+function ClientsView({ toast }: { toast: (m: string) => void }) {
+  const [users, setUsers] = useState<UserRecord[]>([]);
   const [loading, setLoading] = useState(true);
+  const [expanded, setExpanded] = useState<string | null>(null);
   const [search, setSearch] = useState("");
-  const [stageFilter, setStageFilter] = useState("ALL");
-  const [expandedLead, setExpandedLead] = useState<string | null>(null);
 
-  const fetchLeads = () => {
+  const fetchUsers = useCallback(() => {
     setLoading(true);
-    fetch("/api/admin/leads", { credentials: "include" })
+    fetch("/api/admin/users", { credentials: "include" })
       .then(r => r.json())
-      .then(data => { setLeads(data.leads || []); setLoading(false); })
+      .then(d => { setUsers(d.users || []); setLoading(false); })
       .catch(() => setLoading(false));
-  };
+  }, []);
 
-  useEffect(() => { fetchLeads(); }, []);
+  useEffect(() => { fetchUsers(); }, [fetchUsers]);
 
-  const handleStageChange = async (id: string, stage: string) => {
-    await fetch(`/api/admin/leads/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      credentials: "include",
-      body: JSON.stringify({ stage }),
+  const handleCreateProject = async (userId: string) => {
+    const res = await fetch("/api/admin/projects", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      credentials: "include", body: JSON.stringify({ userId, title: "New Project" }),
     });
-    fetchLeads();
+    if (res.ok) { fetchUsers(); toast("Project created"); }
   };
 
-  const handleDelete = async (id: string) => {
-    if (!confirm("¿Eliminar este lead?")) return;
-    await fetch(`/api/admin/leads/${id}`, { method: "DELETE", credentials: "include" });
-    fetchLeads();
+  const handleToggleTask = async (taskId: string, current: boolean) => {
+    await fetch(`/api/admin/tasks/${taskId}`, {
+      method: "PATCH", headers: { "Content-Type": "application/json" },
+      credentials: "include", body: JSON.stringify({ completed: !current }),
+    });
+    fetchUsers();
   };
 
-  const filtered = leads.filter(l => {
-    const matchStage = stageFilter === "ALL" || l.stage === stageFilter;
+  const filtered = users.filter(u => {
     const q = search.toLowerCase();
-    const matchSearch = !q || l.name.toLowerCase().includes(q) || (l.email || "").toLowerCase().includes(q) || (l.service || "").toLowerCase().includes(q);
-    return matchStage && matchSearch;
+    return !q || (u.name || "").toLowerCase().includes(q) || (u.email || "").toLowerCase().includes(q);
   });
 
-  const counts = STAGES.reduce((acc, s) => ({ ...acc, [s]: leads.filter(l => l.stage === s).length }), {} as Record<string, number>);
-
   return (
-    <div className={styles.leadsView}>
-      <header className={styles.topbar}>
-        <h1>Leads CRM</h1>
-        <div className={styles.topbarActions}>
-          <span className={styles.leadsTotal}>{leads.length} leads totales</span>
-          <button className={styles.btnSecondary} onClick={fetchLeads}>↻ Refresh</button>
+    <>
+      <div className={styles.statsGrid}>
+        <div className={styles.statCard}>
+          <div className={styles.statLabel}>Total Users</div>
+          <div className={styles.statValue}>{users.length}</div>
         </div>
-      </header>
-
-      <div className={styles.leadsContent}>
-        <div className={styles.leadsStatRow}>
-          {STAGES.map(s => (
-            <div
-              key={s}
-              className={`${styles.leadsStat} ${stageFilter === s ? styles.leadsStatActive : ""}`}
-              onClick={() => setStageFilter(stageFilter === s ? "ALL" : s)}
-            >
-              <div className={styles.leadsStatNum}>{counts[s] || 0}</div>
-              <div className={styles.leadsStatLabel}>{STAGE_LABELS[s]}</div>
-            </div>
-          ))}
+        <div className={styles.statCard}>
+          <div className={styles.statLabel}>Active Projects</div>
+          <div className={styles.statValue}>{users.reduce((a, u) => a + u.projects.length, 0)}</div>
         </div>
+        <div className={styles.statCard}>
+          <div className={styles.statLabel}>Ideas Generated</div>
+          <div className={styles.statValue}>{users.reduce((a, u) => a + u.chats.length, 0)}</div>
+        </div>
+      </div>
 
-        <div className={styles.leadsFilters}>
+      <div className={styles.tableWrap}>
+        <div className={styles.tableHeader}>
+          <span className={styles.tableTitle}>Clients & Users ({filtered.length})</span>
           <input
-            className={styles.searchInput}
-            placeholder="Buscar por nombre, correo o servicio..."
+            className={styles.searchBar}
+            placeholder="Search name or email..."
             value={search}
             onChange={e => setSearch(e.target.value)}
           />
-          <select
-            className={styles.stageFilterSelect}
-            value={stageFilter}
-            onChange={e => setStageFilter(e.target.value)}
-          >
-            <option value="ALL">Todas las etapas</option>
-            {STAGES.map(s => <option key={s} value={s}>{STAGE_LABELS[s]}</option>)}
-          </select>
         </div>
 
         {loading ? (
-          <div className={styles.emptyState}>Cargando leads...</div>
+          <div className={styles.empty}>Loading clients...</div>
         ) : filtered.length === 0 ? (
-          <div className={styles.emptyState}>No hay leads que coincidan.</div>
+          <div className={styles.empty}><div className={styles.emptyIco}>👥</div>No clients yet.</div>
         ) : (
-          <div className={styles.leadsTable}>
-            <table>
-              <thead>
-                <tr>
-                  <th>Nombre</th>
-                  <th>Contacto</th>
-                  <th>Servicio</th>
-                  <th>Presupuesto</th>
-                  <th>Tiempo</th>
-                  <th>Etapa</th>
-                  <th>Fecha</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.map(lead => (
+          <table>
+            <thead>
+              <tr><th>User</th><th>Role</th><th>Projects</th><th>Ideas</th><th>Progress</th><th></th></tr>
+            </thead>
+            <tbody>
+              {filtered.map(u => {
+                const totalTasks = u.projects.reduce((a, p) => a + p.tasks.length, 0);
+                const doneTasks = u.projects.reduce((a, p) => a + p.tasks.filter(t => t.completed).length, 0);
+                const pct = totalTasks === 0 ? 0 : Math.round(doneTasks / totalTasks * 100);
+                return (
                   <>
                     <tr
-                      key={lead.id}
-                      className={`${styles.leadRow} ${expandedLead === lead.id ? styles.leadRowExpanded : ""}`}
-                      onClick={() => setExpandedLead(expandedLead === lead.id ? null : lead.id)}
+                      key={u.id}
+                      className={`${styles.trClickable} ${expanded === u.id ? styles.trExpanded : ""}`}
+                      onClick={() => setExpanded(expanded === u.id ? null : u.id)}
                     >
                       <td>
-                        <div className={styles.leadName}>{lead.name}</div>
-                        {lead.source === "ADVERTISING" && (
-                          <span className={styles.leadSourceBadge}>Web</span>
-                        )}
+                        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                          <div className={styles.avatar}>{(u.name || "?").charAt(0).toUpperCase()}</div>
+                          <div>
+                            <div className={styles.leadName}>{u.name || "Anonymous"}</div>
+                            <div className={styles.leadSub}>{u.email || "—"}</div>
+                          </div>
+                        </div>
                       </td>
                       <td>
-                        <div className={styles.leadContact}>{lead.email || "—"}</div>
-                        <div className={styles.leadContactSub}>{lead.phone || "—"}</div>
+                        <span className={`${styles.pill} ${u.role === "ADMIN" ? styles.pillAdmin : styles.pillClient}`}>
+                          {u.role}
+                        </span>
                       </td>
+                      <td className={styles.muted}>{u.projects.length}</td>
+                      <td className={styles.muted}>{u.chats.length}</td>
                       <td>
-                        <span className={styles.leadService}>{lead.service || "—"}</span>
+                        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                          <div className={styles.progressBar}>
+                            <div className={styles.progressFill} style={{ width: `${pct}%` }} />
+                          </div>
+                          <span className={styles.muted} style={{ fontSize: "0.76rem", whiteSpace: "nowrap" }}>{pct}%</span>
+                        </div>
                       </td>
-                      <td className={styles.leadMuted}>{lead.budget || "—"}</td>
-                      <td className={styles.leadMuted}>
-                        {lead.timeframe ? (TIMEFRAME_LABELS[lead.timeframe] || lead.timeframe) : "—"}
-                      </td>
-                      <td onClick={e => e.stopPropagation()}>
-                        <select
-                          className={`${styles.stageSelect} ${styles[`stage${lead.stage}`]}`}
-                          value={lead.stage}
-                          onChange={e => handleStageChange(lead.id, e.target.value)}
-                        >
-                          {STAGES.map(s => <option key={s} value={s}>{STAGE_LABELS[s]}</option>)}
-                        </select>
-                      </td>
-                      <td className={styles.leadMuted}>
-                        {new Date(lead.createdAt).toLocaleDateString("es", { day: "2-digit", month: "short" })}
-                      </td>
-                      <td onClick={e => e.stopPropagation()}>
-                        <button className={styles.leadDeleteBtn} onClick={() => handleDelete(lead.id)}>✕</button>
-                      </td>
+                      <td className={styles.muted}>{doneTasks}/{totalTasks} tasks</td>
                     </tr>
-                    {expandedLead === lead.id && (
-                      <tr key={`${lead.id}-exp`} className={styles.leadExpandRow}>
-                        <td colSpan={8}>
-                          <div className={styles.leadExpandBody}>
-                            <strong>Situación / Necesidad:</strong>
-                            <p>{lead.notes || "Sin descripción."}</p>
+
+                    {expanded === u.id && (
+                      <tr key={`${u.id}-detail`}>
+                        <td colSpan={6} style={{ padding: 0 }}>
+                          <div className={styles.clientDetail}>
+                            <div className={styles.clientDetailTitle}>Projects</div>
+                            {u.projects.length === 0 ? (
+                              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                                <span style={{ fontSize: "0.84rem", color: "#9ca3af" }}>No projects yet.</span>
+                                <button
+                                  className={`${styles.btn} ${styles.btnPrimary} ${styles.btnSm}`}
+                                  onClick={e => { e.stopPropagation(); handleCreateProject(u.id); }}
+                                >
+                                  + Create Project
+                                </button>
+                              </div>
+                            ) : (
+                              u.projects.map(proj => (
+                                <div key={proj.id} className={styles.projectBox}>
+                                  <div className={styles.projectBoxTitle}>{proj.title}</div>
+                                  {proj.tasks.map(task => (
+                                    <label
+                                      key={task.id}
+                                      className={styles.taskItem}
+                                      onClick={e => { e.stopPropagation(); handleToggleTask(task.id, task.completed); }}
+                                    >
+                                      <input type="checkbox" checked={task.completed} readOnly />
+                                      <span className={task.completed ? styles.taskDone : ""}>{task.title}</span>
+                                    </label>
+                                  ))}
+                                </div>
+                              ))
+                            )}
                           </div>
                         </td>
                       </tr>
                     )}
                   </>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                );
+              })}
+            </tbody>
+          </table>
         )}
       </div>
-    </div>
+    </>
   );
 }
 
-export default function AdminDashboard() {
-  const { user, loading } = useAuth();
-  const [, setLocation] = useLocation();
-  const [data, setData] = useState<AdminData | null>(null);
-  const [view, setView] = useState<"dashboard" | "pipeline" | "leads" | "portfolio">("dashboard");
+/* ── Admin Dashboard (main) ─────────────────────── */
+type View = "analytics" | "leads" | "portfolio" | "clients";
 
-  const fetchData = () => {
-    fetch("/api/admin/users", { credentials: "include" })
-      .then(r => r.json())
-      .then(setData)
-      .catch(() => setData({ users: [] }));
-  };
+const NAV: { view: View; ico: string; label: string; section: string }[] = [
+  { view: "analytics", ico: "📊", label: "Analytics", section: "Dashboard" },
+  { view: "leads",     ico: "🎯", label: "Leads CRM", section: "CRM" },
+  { view: "clients",   ico: "👥", label: "Clients",   section: "CRM" },
+  { view: "portfolio", ico: "🗂️", label: "Portfolio", section: "Content" },
+];
+
+const TAB_TITLES: Record<View, string> = {
+  analytics: "Analytics",
+  leads:     "Leads CRM",
+  clients:   "Clients",
+  portfolio: "Portfolio",
+};
+
+export default function AdminDashboard() {
+  const { user, loading, signOut } = useAuth();
+  const [, setLocation] = useLocation();
+  const [view, setView] = useState<View>("analytics");
+  const { msg: toastMsg, show: showToast } = useToast();
 
   useEffect(() => {
     if (!loading && !user) setLocation("/login");
   }, [user, loading]);
 
-  useEffect(() => {
-    if (user) fetchData();
-  }, [user]);
+  const handleSignOut = async () => {
+    await signOut();
+    setLocation("/login");
+  };
 
   if (loading || !user) return null;
 
-  const users = data?.users || [];
-  const totalClients = users.length;
-  const totalProjects = users.reduce((acc, u) => acc + u.projects.length, 0);
-  const totalIdeas = users.reduce((acc, u) => acc + u.chats.length, 0);
+  const sections = [...new Set(NAV.map(n => n.section))];
 
   return (
     <div className={styles.adminLayout}>
+      {/* ── Sidebar ── */}
       <aside className={styles.sidebar}>
-        <div className={styles.brand}>
+        <div className={styles.sidebarLogo}>
           <div className={styles.logoBadge}>SC</div>
-          <span>Command Center</span>
+          Command Center
         </div>
-        <nav className={styles.nav}>
-          <a
-            href="#"
-            onClick={e => { e.preventDefault(); setView("dashboard"); }}
-            className={`${styles.navItem} ${view === "dashboard" ? styles.active : ""}`}
-          >
-            📊 Dashboard
-          </a>
-          <a
-            href="#"
-            onClick={e => { e.preventDefault(); setView("leads"); }}
-            className={`${styles.navItem} ${view === "leads" ? styles.active : ""}`}
-          >
-            🎯 Leads CRM
-          </a>
-          <a
-            href="#"
-            onClick={e => { e.preventDefault(); setView("portfolio"); }}
-            className={`${styles.navItem} ${view === "portfolio" ? styles.active : ""}`}
-          >
-            🗂️ Portfolio
-          </a>
-          <a
-            href="#"
-            onClick={e => { e.preventDefault(); setView("pipeline"); }}
-            className={`${styles.navItem} ${view === "pipeline" ? styles.active : ""}`}
-          >
-            👥 Clients
-          </a>
-          <a href="#" className={styles.navItem}>⚙️ Settings</a>
-        </nav>
-        <div className={styles.adminProfile}>
-          <div className={styles.avatar}>A</div>
-          <div className={styles.adminInfo}>
-            <span className={styles.adminName}>Admin</span>
-            <span className={styles.adminRole}>Superuser</span>
+
+        {sections.map(section => (
+          <div key={section}>
+            <div className={styles.sidebarSection}>{section}</div>
+            {NAV.filter(n => n.section === section).map(n => (
+              <button
+                key={n.view}
+                className={`${styles.navItem} ${view === n.view ? styles.active : ""}`}
+                onClick={() => setView(n.view)}
+              >
+                <span className={styles.navIco}>{n.ico}</span>
+                {n.label}
+              </button>
+            ))}
           </div>
+        ))}
+
+        <div className={styles.sidebarFooter}>
+          <div className={styles.sidebarUser}>{user.name || user.email}</div>
+          <div className={styles.sidebarRole}>Administrator</div>
+          <button className={styles.btnLogout} onClick={handleSignOut}>Sign Out</button>
         </div>
       </aside>
 
-      <main className={styles.mainContent}>
-        {view === "leads" ? (
-          <LeadsView />
-        ) : view === "portfolio" ? (
-          <PortfolioView />
-        ) : view === "pipeline" ? (
-          <AdminPipeline />
-        ) : (
-          <>
-            <header className={styles.topbar}>
-              <h1>Dashboard Overview</h1>
-              <div className={styles.topbarActions}>
-                <button className={styles.btnSecondary}>Export Report</button>
-                <button className={styles.btnPrimary} onClick={() => setView("leads")}>+ New Lead</button>
-              </div>
-            </header>
+      {/* ── Main ── */}
+      <main className={styles.main}>
+        <div className={styles.topbar}>
+          <span className={styles.topbarTitle}>{TAB_TITLES[view]}</span>
+          <div className={styles.topbarActions}>
+            <a href="/" target="_blank" rel="noopener noreferrer" className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`}>
+              View Site →
+            </a>
+          </div>
+        </div>
 
-            <div className={styles.statsGrid}>
-              <div className={styles.statCard}>
-                <h3>Total Clients</h3>
-                <div className={styles.statValue}>{totalClients}</div>
-              </div>
-              <div className={styles.statCard}>
-                <h3>Active Projects</h3>
-                <div className={styles.statValue}>{totalProjects}</div>
-              </div>
-              <div className={styles.statCard}>
-                <h3>Ideas Generated</h3>
-                <div className={styles.statValue}>{totalIdeas}</div>
-              </div>
-            </div>
-
-            <section className={styles.clientsSection}>
-              <div className={styles.sectionHeader}>
-                <h2>Client Roster</h2>
-                <input type="text" placeholder="Search clients..." className={styles.searchInput} />
-              </div>
-              <div className={styles.usersGrid}>
-                {users.length === 0 ? (
-                  <div className={styles.emptyState}>No clients registered yet.</div>
-                ) : (
-                  users.map(u => <AdminUserCard key={u.id} user={u} onRefresh={fetchData} />)
-                )}
-              </div>
-            </section>
-          </>
-        )}
+        <div className={styles.content}>
+          {view === "analytics" && <AnalyticsView />}
+          {view === "leads"     && <LeadsView toast={showToast} />}
+          {view === "portfolio" && <PortfolioView toast={showToast} />}
+          {view === "clients"   && <ClientsView toast={showToast} />}
+        </div>
       </main>
+
+      {/* ── Toast ── */}
+      {toastMsg && <div className={styles.toast}>{toastMsg}</div>}
     </div>
   );
 }
