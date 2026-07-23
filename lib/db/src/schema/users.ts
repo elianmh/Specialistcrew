@@ -77,6 +77,9 @@ export const leadsTable = pgTable("leads", {
   source: text("source").notNull().default("MANUAL"),
   stage: text("stage").notNull().default("NEW"),
   notes: text("notes").default(""),
+  service: text("service").default(""),
+  budget: text("budget").default(""),
+  timeframe: text("timeframe").default(""),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });

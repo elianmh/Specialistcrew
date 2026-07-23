@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, useState, useEffect } from "react";
 import { Link } from "wouter";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -10,6 +10,17 @@ import footerLogo from "../assets/footer-logo.png";
 if (typeof window !== "undefined") {
   gsap.registerPlugin(ScrollTrigger, useGSAP);
 }
+
+const CYCLE_WORDS = [
+  "WEB DESIGN", "AI DEV", "VOICE AGENTS", "META ADS",
+  "SEO", "CRM SETUP", "AUTOMATION", "CODING", "GROWTH",
+];
+
+const TICKER_SERVICES = [
+  "AI Development", "Claude AI", "ChatGPT Automation", "Gemini Integration",
+  "Meta Ads", "Voice Agents", "Business AI", "Web Design",
+  "SEO Strategy", "CRM Setup", "Coding", "Google Ads", "TikTok Ads",
+];
 
 const MARKETING_SERVICES = [
   {
@@ -26,8 +37,185 @@ const MARKETING_SERVICES = [
   },
 ];
 
+function LeadFunnel({ preselectedService }: { preselectedService: string }) {
+  const [step, setStep] = useState(1);
+  const [form, setForm] = useState({
+    name: "", email: "", phone: "",
+    notes: "", budget: "", timeframe: "",
+  });
+  const [error, setError] = useState("");
+  const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+
+  const handleNext = () => {
+    if (!form.name.trim()) { setError("Tu nombre es requerido."); return; }
+    if (!form.email.trim()) { setError("Tu correo es requerido."); return; }
+    if (!form.phone.trim()) { setError("Tu teléfono es requerido."); return; }
+    setError("");
+    setStep(2);
+  };
+
+  const handleSubmit = async () => {
+    setSubmitting(true);
+    setError("");
+    try {
+      const res = await fetch("/api/leads", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...form, service: preselectedService || "" }),
+      });
+      if (!res.ok) throw new Error();
+      setSubmitted(true);
+    } catch {
+      setError("Hubo un error al enviar. Intenta de nuevo.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  if (submitted) {
+    return (
+      <div className={styles.funnelSuccess}>
+        <div className={styles.funnelSuccessIcon}>✓</div>
+        <h3 className={styles.funnelSuccessTitle}>¡Mensaje recibido!</h3>
+        <p className={styles.funnelSuccessText}>Te contactaremos pronto para ayudarte a crecer.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className={styles.funnelCard}>
+      <div className={styles.funnelStepsRow}>
+        <div className={`${styles.funnelStepDot} ${step >= 1 ? styles.funnelStepActive : ""}`}>1</div>
+        <div className={`${styles.funnelStepLine} ${step >= 2 ? styles.funnelStepLineFilled : ""}`} />
+        <div className={`${styles.funnelStepDot} ${step >= 2 ? styles.funnelStepActive : ""}`}>2</div>
+      </div>
+
+      {preselectedService && (
+        <div className={styles.funnelServiceTag}>
+          <span className={styles.funnelServiceDot}>✦</span>
+          {preselectedService}
+        </div>
+      )}
+
+      {step === 1 ? (
+        <div className={styles.funnelBody}>
+          <h3 className={styles.funnelStepTitle}>Tu información</h3>
+          <p className={styles.funnelStepSub}>Cuéntanos quién eres para poder contactarte.</p>
+          <div className={styles.funnelFields}>
+            <input
+              className={styles.funnelInput}
+              placeholder="Nombre completo *"
+              value={form.name}
+              onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
+            />
+            <input
+              className={styles.funnelInput}
+              placeholder="Correo electrónico *"
+              type="email"
+              value={form.email}
+              onChange={e => setForm(f => ({ ...f, email: e.target.value }))}
+            />
+            <input
+              className={styles.funnelInput}
+              placeholder="Teléfono *"
+              type="tel"
+              value={form.phone}
+              onChange={e => setForm(f => ({ ...f, phone: e.target.value }))}
+            />
+          </div>
+          {error && <p className={styles.funnelError}>{error}</p>}
+          <button className={styles.funnelBtn} onClick={handleNext}>
+            Siguiente →
+          </button>
+        </div>
+      ) : (
+        <div className={styles.funnelBody}>
+          <h3 className={styles.funnelStepTitle}>Cuéntanos tu situación</h3>
+          <p className={styles.funnelStepSub}>¿Qué tienes en mente? Cuéntanos todo.</p>
+          <div className={styles.funnelFields}>
+            <textarea
+              className={styles.funnelTextarea}
+              placeholder="¿Qué necesitas? Describe tu negocio, tus metas, tu situación actual..."
+              rows={5}
+              value={form.notes}
+              onChange={e => setForm(f => ({ ...f, notes: e.target.value }))}
+            />
+            <input
+              className={styles.funnelInput}
+              placeholder="Presupuesto aproximado (opcional)"
+              value={form.budget}
+              onChange={e => setForm(f => ({ ...f, budget: e.target.value }))}
+            />
+            <select
+              className={styles.funnelSelect}
+              value={form.timeframe}
+              onChange={e => setForm(f => ({ ...f, timeframe: e.target.value }))}
+            >
+              <option value="">¿En qué tiempo lo necesitas? (opcional)</option>
+              <option value="ASAP">Lo antes posible</option>
+              <option value="1_MONTH">En 1 mes</option>
+              <option value="3_MONTHS">En 1-3 meses</option>
+              <option value="6_MONTHS">En 3-6 meses</option>
+              <option value="FLEXIBLE">Soy flexible</option>
+            </select>
+          </div>
+          {error && <p className={styles.funnelError}>{error}</p>}
+          <div className={styles.funnelBtnRow}>
+            <button className={styles.funnelBtnBack} onClick={() => setStep(1)}>← Atrás</button>
+            <button className={styles.funnelBtn} onClick={handleSubmit} disabled={submitting}>
+              {submitting ? "Enviando..." : "Enviar mensaje →"}
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function Home() {
   const container = useRef<HTMLDivElement>(null);
+  const maskAdvRef = useRef<HTMLSpanElement>(null);
+  const solidAdvRef = useRef<HTMLSpanElement>(null);
+  const [selectedService, setSelectedService] = useState("");
+
+  useEffect(() => {
+    const words = CYCLE_WORDS;
+    let wordIdx = 0;
+    let charIdx = 0;
+    let deleting = false;
+    let timeout: ReturnType<typeof setTimeout>;
+
+    const tick = () => {
+      const word = words[wordIdx];
+      if (!deleting) {
+        charIdx++;
+        const text = word.slice(0, charIdx);
+        if (maskAdvRef.current) maskAdvRef.current.textContent = text;
+        if (solidAdvRef.current) solidAdvRef.current.textContent = text;
+        if (charIdx === word.length) {
+          deleting = true;
+          timeout = setTimeout(tick, 2200);
+          return;
+        }
+      } else {
+        charIdx--;
+        const text = word.slice(0, charIdx) || "\u00A0";
+        if (maskAdvRef.current) maskAdvRef.current.textContent = text;
+        if (solidAdvRef.current) solidAdvRef.current.textContent = text;
+        if (charIdx === 0) {
+          deleting = false;
+          wordIdx = (wordIdx + 1) % words.length;
+          timeout = setTimeout(tick, 350);
+          return;
+        }
+      }
+      timeout = setTimeout(tick, deleting ? 48 : 82);
+    };
+
+    timeout = setTimeout(tick, 1200);
+    return () => clearTimeout(timeout);
+  }, []);
 
   useGSAP(() => {
     const maskSpans = gsap.utils.toArray(`.${styles.maskLayer} .heroTitle span`);
@@ -63,6 +251,14 @@ export default function Home() {
     });
   }, { scope: container });
 
+  const handleServiceClick = (service: string) => {
+    setSelectedService(service);
+    const funnel = document.getElementById("funnel");
+    if (funnel) funnel.scrollIntoView({ behavior: "smooth" });
+  };
+
+  const doubled = [...TICKER_SERVICES, ...TICKER_SERVICES];
+
   return (
     <main className={styles.container} ref={container}>
       <header className={styles.header}>
@@ -77,6 +273,22 @@ export default function Home() {
           <button className={styles.menuBtn}>Menu</button>
         </div>
       </header>
+
+      <div className={styles.tickerBar}>
+        <div className={styles.tickerTrack}>
+          {doubled.map((service, i) => (
+            <button
+              key={i}
+              className={styles.tickerItem}
+              onClick={() => handleServiceClick(service)}
+              aria-label={`Ir al formulario: ${service}`}
+            >
+              <span className={styles.tickerDot}>✦</span>
+              {service}
+            </button>
+          ))}
+        </div>
+      </div>
 
       <section className={`${styles.hero} hero`}>
         <div className={styles.videoMaskWrapper}>
@@ -95,7 +307,7 @@ export default function Home() {
                 <span>We engineer</span>
                 <span className={styles.whiteText}>Unfair</span>
                 <span>Digital</span>
-                <span>Advantages.</span>
+                <span ref={maskAdvRef}>Advantages.</span>
               </h1>
             </div>
           </div>
@@ -106,7 +318,7 @@ export default function Home() {
                 <span className={styles.transparentText}>We engineer</span>
                 <span className={styles.accent}>Unfair</span>
                 <span className={styles.transparentText}>Digital</span>
-                <span className={styles.transparentText}>Advantages.</span>
+                <span ref={solidAdvRef} className={styles.transparentText}>Advantages.</span>
               </h1>
             </div>
           </div>
@@ -170,11 +382,48 @@ export default function Home() {
 
         <div className={styles.marketingGrid}>
           {MARKETING_SERVICES.map((service) => (
-            <div key={service.title} className={styles.marketingCard}>
+            <div
+              key={service.title}
+              className={styles.marketingCard}
+              onClick={() => handleServiceClick(service.title)}
+              role="button"
+              tabIndex={0}
+              style={{ cursor: "pointer" }}
+            >
               <h3 className={styles.marketingCardTitle}>{service.title}</h3>
               <p className={styles.marketingCardDesc}>{service.desc}</p>
+              <span className={styles.marketingCardCta}>Get started →</span>
             </div>
           ))}
+        </div>
+      </section>
+
+      <section id="funnel" className={styles.funnelSection}>
+        <div className={styles.funnelInner}>
+          <div className={styles.funnelLeft}>
+            <span className={styles.funnelEyebrow}>Start here</span>
+            <h2 className={styles.funnelTitle}>
+              Let's engineer your<br />
+              <span className={styles.funnelTitleAccent}>unfair advantage.</span>
+            </h2>
+            <p className={styles.funnelDesc}>
+              Fill out the form and we'll reach out to understand exactly how we can help your business grow — whether it's web, AI, ads, or all of the above.
+            </p>
+            <div className={styles.funnelServices}>
+              {TICKER_SERVICES.slice(0, 6).map((s) => (
+                <button
+                  key={s}
+                  className={`${styles.funnelServiceBtn} ${selectedService === s ? styles.funnelServiceBtnActive : ""}`}
+                  onClick={() => setSelectedService(s)}
+                >
+                  {s}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className={styles.funnelRight}>
+            <LeadFunnel preselectedService={selectedService} key={selectedService} />
+          </div>
         </div>
       </section>
 
@@ -224,7 +473,7 @@ export default function Home() {
                 <Link href="/portal">Client Portal</Link>
                 <a href="#services">Services</a>
                 <a href="#story">Our Story</a>
-                <a href="#portfolio">Work</a>
+                <a href="#funnel">Get Started</a>
               </div>
               <div className={styles.footerCol}>
                 <h4>Legal</h4>

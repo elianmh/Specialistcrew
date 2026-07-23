@@ -15,8 +15,36 @@ type UserRecord = {
   projects: Project[];
 };
 
-type AdminData = {
-  users: UserRecord[];
+type Lead = {
+  id: string;
+  name: string;
+  email: string | null;
+  phone: string | null;
+  service: string | null;
+  notes: string | null;
+  budget: string | null;
+  timeframe: string | null;
+  stage: string;
+  source: string;
+  createdAt: string;
+};
+
+type AdminData = { users: UserRecord[] };
+
+const STAGES = ["NEW", "CONTACTED", "QUALIFIED", "WON", "LOST"] as const;
+const STAGE_LABELS: Record<string, string> = {
+  NEW: "Nuevo",
+  CONTACTED: "Contactado",
+  QUALIFIED: "Calificado",
+  WON: "Ganado",
+  LOST: "Perdido",
+};
+const TIMEFRAME_LABELS: Record<string, string> = {
+  ASAP: "Lo antes posible",
+  "1_MONTH": "1 mes",
+  "3_MONTHS": "1-3 meses",
+  "6_MONTHS": "3-6 meses",
+  FLEXIBLE: "Flexible",
 };
 
 function AdminUserCard({ user, onRefresh }: { user: UserRecord; onRefresh: () => void }) {
@@ -53,23 +81,13 @@ function AdminUserCard({ user, onRefresh }: { user: UserRecord; onRefresh: () =>
           <p className={styles.userEmail}>{user.email || "No email"}</p>
         </div>
       </div>
-
       <div className={styles.userStats}>
-        <div className={styles.badge}>
-          <span>💡 Ideas:</span> <strong>{user.chats.length}</strong>
-        </div>
-        <div className={styles.badge}>
-          <span>📁 Projects:</span> <strong>{user.projects.length}</strong>
-        </div>
+        <div className={styles.badge}><span>💡 Ideas:</span> <strong>{user.chats.length}</strong></div>
+        <div className={styles.badge}><span>📁 Projects:</span> <strong>{user.projects.length}</strong></div>
       </div>
-
       <div className={styles.projectsSection}>
         {user.projects.length === 0 ? (
-          <button
-            className={styles.createProjectBtn}
-            onClick={handleCreateProject}
-            disabled={loading}
-          >
+          <button className={styles.createProjectBtn} onClick={handleCreateProject} disabled={loading}>
             {loading ? "Initializing..." : "+ Create Project"}
           </button>
         ) : (
@@ -102,15 +120,179 @@ function AdminUserCard({ user, onRefresh }: { user: UserRecord; onRefresh: () =>
   );
 }
 
+function LeadsView() {
+  const [leads, setLeads] = useState<Lead[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState("");
+  const [stageFilter, setStageFilter] = useState("ALL");
+  const [expandedLead, setExpandedLead] = useState<string | null>(null);
+
+  const fetchLeads = () => {
+    setLoading(true);
+    fetch("/api/admin/leads", { credentials: "include" })
+      .then(r => r.json())
+      .then(data => { setLeads(data.leads || []); setLoading(false); })
+      .catch(() => setLoading(false));
+  };
+
+  useEffect(() => { fetchLeads(); }, []);
+
+  const handleStageChange = async (id: string, stage: string) => {
+    await fetch(`/api/admin/leads/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify({ stage }),
+    });
+    fetchLeads();
+  };
+
+  const handleDelete = async (id: string) => {
+    if (!confirm("¿Eliminar este lead?")) return;
+    await fetch(`/api/admin/leads/${id}`, { method: "DELETE", credentials: "include" });
+    fetchLeads();
+  };
+
+  const filtered = leads.filter(l => {
+    const matchStage = stageFilter === "ALL" || l.stage === stageFilter;
+    const q = search.toLowerCase();
+    const matchSearch = !q || l.name.toLowerCase().includes(q) || (l.email || "").toLowerCase().includes(q) || (l.service || "").toLowerCase().includes(q);
+    return matchStage && matchSearch;
+  });
+
+  const counts = STAGES.reduce((acc, s) => ({ ...acc, [s]: leads.filter(l => l.stage === s).length }), {} as Record<string, number>);
+
+  return (
+    <div className={styles.leadsView}>
+      <header className={styles.topbar}>
+        <h1>Leads CRM</h1>
+        <div className={styles.topbarActions}>
+          <span className={styles.leadsTotal}>{leads.length} leads totales</span>
+          <button className={styles.btnSecondary} onClick={fetchLeads}>↻ Refresh</button>
+        </div>
+      </header>
+
+      <div className={styles.leadsContent}>
+        <div className={styles.leadsStatRow}>
+          {STAGES.map(s => (
+            <div
+              key={s}
+              className={`${styles.leadsStat} ${stageFilter === s ? styles.leadsStatActive : ""}`}
+              onClick={() => setStageFilter(stageFilter === s ? "ALL" : s)}
+            >
+              <div className={styles.leadsStatNum}>{counts[s] || 0}</div>
+              <div className={styles.leadsStatLabel}>{STAGE_LABELS[s]}</div>
+            </div>
+          ))}
+        </div>
+
+        <div className={styles.leadsFilters}>
+          <input
+            className={styles.searchInput}
+            placeholder="Buscar por nombre, correo o servicio..."
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+          />
+          <select
+            className={styles.stageFilterSelect}
+            value={stageFilter}
+            onChange={e => setStageFilter(e.target.value)}
+          >
+            <option value="ALL">Todas las etapas</option>
+            {STAGES.map(s => <option key={s} value={s}>{STAGE_LABELS[s]}</option>)}
+          </select>
+        </div>
+
+        {loading ? (
+          <div className={styles.emptyState}>Cargando leads...</div>
+        ) : filtered.length === 0 ? (
+          <div className={styles.emptyState}>No hay leads que coincidan.</div>
+        ) : (
+          <div className={styles.leadsTable}>
+            <table>
+              <thead>
+                <tr>
+                  <th>Nombre</th>
+                  <th>Contacto</th>
+                  <th>Servicio</th>
+                  <th>Presupuesto</th>
+                  <th>Tiempo</th>
+                  <th>Etapa</th>
+                  <th>Fecha</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.map(lead => (
+                  <>
+                    <tr
+                      key={lead.id}
+                      className={`${styles.leadRow} ${expandedLead === lead.id ? styles.leadRowExpanded : ""}`}
+                      onClick={() => setExpandedLead(expandedLead === lead.id ? null : lead.id)}
+                    >
+                      <td>
+                        <div className={styles.leadName}>{lead.name}</div>
+                        {lead.source === "ADVERTISING" && (
+                          <span className={styles.leadSourceBadge}>Web</span>
+                        )}
+                      </td>
+                      <td>
+                        <div className={styles.leadContact}>{lead.email || "—"}</div>
+                        <div className={styles.leadContactSub}>{lead.phone || "—"}</div>
+                      </td>
+                      <td>
+                        <span className={styles.leadService}>{lead.service || "—"}</span>
+                      </td>
+                      <td className={styles.leadMuted}>{lead.budget || "—"}</td>
+                      <td className={styles.leadMuted}>
+                        {lead.timeframe ? (TIMEFRAME_LABELS[lead.timeframe] || lead.timeframe) : "—"}
+                      </td>
+                      <td onClick={e => e.stopPropagation()}>
+                        <select
+                          className={`${styles.stageSelect} ${styles[`stage${lead.stage}`]}`}
+                          value={lead.stage}
+                          onChange={e => handleStageChange(lead.id, e.target.value)}
+                        >
+                          {STAGES.map(s => <option key={s} value={s}>{STAGE_LABELS[s]}</option>)}
+                        </select>
+                      </td>
+                      <td className={styles.leadMuted}>
+                        {new Date(lead.createdAt).toLocaleDateString("es", { day: "2-digit", month: "short" })}
+                      </td>
+                      <td onClick={e => e.stopPropagation()}>
+                        <button className={styles.leadDeleteBtn} onClick={() => handleDelete(lead.id)}>✕</button>
+                      </td>
+                    </tr>
+                    {expandedLead === lead.id && (
+                      <tr key={`${lead.id}-exp`} className={styles.leadExpandRow}>
+                        <td colSpan={8}>
+                          <div className={styles.leadExpandBody}>
+                            <strong>Situación / Necesidad:</strong>
+                            <p>{lead.notes || "Sin descripción."}</p>
+                          </div>
+                        </td>
+                      </tr>
+                    )}
+                  </>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export default function AdminDashboard() {
   const { user, loading } = useAuth();
   const [, setLocation] = useLocation();
   const [data, setData] = useState<AdminData | null>(null);
-  const [view, setView] = useState<"dashboard" | "pipeline">("dashboard");
+  const [view, setView] = useState<"dashboard" | "pipeline" | "leads">("dashboard");
 
   const fetchData = () => {
     fetch("/api/admin/users", { credentials: "include" })
-      .then((r) => r.json())
+      .then(r => r.json())
       .then(setData)
       .catch(() => setData({ users: [] }));
   };
@@ -140,20 +322,26 @@ export default function AdminDashboard() {
         <nav className={styles.nav}>
           <a
             href="#"
-            onClick={(e) => { e.preventDefault(); setView("dashboard"); }}
+            onClick={e => { e.preventDefault(); setView("dashboard"); }}
             className={`${styles.navItem} ${view === "dashboard" ? styles.active : ""}`}
           >
-            Dashboard
+            📊 Dashboard
           </a>
           <a
             href="#"
-            onClick={(e) => { e.preventDefault(); setView("pipeline"); }}
+            onClick={e => { e.preventDefault(); setView("leads"); }}
+            className={`${styles.navItem} ${view === "leads" ? styles.active : ""}`}
+          >
+            🎯 Leads CRM
+          </a>
+          <a
+            href="#"
+            onClick={e => { e.preventDefault(); setView("pipeline"); }}
             className={`${styles.navItem} ${view === "pipeline" ? styles.active : ""}`}
           >
-            Clients
+            👥 Clients
           </a>
-          <a href="#" className={styles.navItem}>Projects</a>
-          <a href="#" className={styles.navItem}>Settings</a>
+          <a href="#" className={styles.navItem}>⚙️ Settings</a>
         </nav>
         <div className={styles.adminProfile}>
           <div className={styles.avatar}>A</div>
@@ -165,7 +353,9 @@ export default function AdminDashboard() {
       </aside>
 
       <main className={styles.mainContent}>
-        {view === "pipeline" ? (
+        {view === "leads" ? (
+          <LeadsView />
+        ) : view === "pipeline" ? (
           <AdminPipeline />
         ) : (
           <>
@@ -173,7 +363,7 @@ export default function AdminDashboard() {
               <h1>Dashboard Overview</h1>
               <div className={styles.topbarActions}>
                 <button className={styles.btnSecondary}>Export Report</button>
-                <button className={styles.btnPrimary} onClick={() => setView("pipeline")}>+ New Client</button>
+                <button className={styles.btnPrimary} onClick={() => setView("leads")}>+ New Lead</button>
               </div>
             </header>
 
@@ -197,14 +387,11 @@ export default function AdminDashboard() {
                 <h2>Client Roster</h2>
                 <input type="text" placeholder="Search clients..." className={styles.searchInput} />
               </div>
-
               <div className={styles.usersGrid}>
                 {users.length === 0 ? (
                   <div className={styles.emptyState}>No clients registered yet.</div>
                 ) : (
-                  users.map((u) => (
-                    <AdminUserCard key={u.id} user={u} onRefresh={fetchData} />
-                  ))
+                  users.map(u => <AdminUserCard key={u.id} user={u} onRefresh={fetchData} />)
                 )}
               </div>
             </section>

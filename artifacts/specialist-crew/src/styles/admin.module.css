@@ -394,23 +394,199 @@
 }
 
 @media (max-width: 768px) {
-  .adminLayout {
-    flex-direction: column;
-  }
-  .sidebar {
-    width: 100%;
-    height: auto;
-    border-right: none;
-    border-bottom: 1px solid rgba(255,255,255,0.05);
-  }
-  .nav {
-    display: none;
-  }
-  .statsGrid {
-    grid-template-columns: 1fr;
-    padding: 20px;
-  }
-  .clientsSection {
-    padding: 0 20px 40px;
-  }
+  .adminLayout { flex-direction: column; }
+  .sidebar { width: 100%; height: auto; border-right: none; border-bottom: 1px solid rgba(255,255,255,0.05); }
+  .nav { display: none; }
+  .statsGrid { grid-template-columns: 1fr; padding: 20px; }
+  .clientsSection { padding: 0 20px 40px; }
 }
+
+/* ── Leads CRM ── */
+.leadsView { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+.leadsTotal {
+  font-size: 0.8rem;
+  color: #555;
+  font-weight: 500;
+}
+
+.leadsContent {
+  flex: 1;
+  overflow-y: auto;
+  padding: 28px 32px 40px;
+}
+
+.leadsStatRow {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.leadsStat {
+  background: #111;
+  border: 1px solid rgba(255,255,255,0.05);
+  border-radius: 10px;
+  padding: 16px;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-align: center;
+}
+
+.leadsStat:hover { border-color: rgba(255,255,255,0.12); }
+
+.leadsStatActive {
+  border-color: var(--orange);
+  background: rgba(248,65,37,0.08);
+}
+
+.leadsStatNum {
+  font-size: 1.8rem;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  color: #ededed;
+}
+
+.leadsStatLabel {
+  font-size: 0.7rem;
+  color: #555;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-top: 4px;
+  font-weight: 600;
+}
+
+.leadsFilters {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.stageFilterSelect {
+  background: #111;
+  border: 1px solid rgba(255,255,255,0.07);
+  border-radius: 8px;
+  padding: 10px 16px;
+  color: #ededed;
+  font-size: 0.88rem;
+  outline: none;
+  cursor: pointer;
+}
+
+.stageFilterSelect:focus { border-color: rgba(255,255,255,0.15); }
+
+.leadsTable {
+  background: #111;
+  border: 1px solid rgba(255,255,255,0.05);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.leadsTable table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.leadsTable thead th {
+  padding: 11px 14px;
+  text-align: left;
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: #555;
+  border-bottom: 1px solid rgba(255,255,255,0.05);
+  background: #0d0d0d;
+  font-weight: 600;
+}
+
+.leadsTable tbody td {
+  padding: 12px 14px;
+  font-size: 0.84rem;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+  vertical-align: middle;
+  color: #ccc;
+}
+
+.leadsTable tbody tr:last-child td { border-bottom: none; }
+
+.leadRow { cursor: pointer; transition: background 0.15s; }
+.leadRow:hover { background: rgba(255,255,255,0.02); }
+.leadRowExpanded { background: rgba(248,65,37,0.04); }
+
+.leadExpandRow td { padding: 0; }
+.leadExpandBody {
+  padding: 14px 16px;
+  font-size: 0.85rem;
+  color: #888;
+  border-top: 1px solid rgba(255,255,255,0.04);
+}
+.leadExpandBody strong { color: #ccc; display: block; margin-bottom: 6px; }
+.leadExpandBody p { line-height: 1.6; }
+
+.leadName {
+  font-weight: 600;
+  color: #ededed;
+  font-size: 0.88rem;
+}
+
+.leadSourceBadge {
+  display: inline-block;
+  margin-top: 3px;
+  padding: 1px 7px;
+  background: rgba(248,65,37,0.12);
+  border: 1px solid rgba(248,65,37,0.25);
+  border-radius: 9999px;
+  font-size: 0.62rem;
+  font-weight: 600;
+  color: var(--orange);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.leadContact { font-size: 0.84rem; color: #aaa; }
+.leadContactSub { font-size: 0.76rem; color: #555; margin-top: 2px; }
+
+.leadService {
+  display: inline-block;
+  padding: 3px 10px;
+  background: rgba(255,255,255,0.04);
+  border-radius: 6px;
+  font-size: 0.78rem;
+  color: #aaa;
+  border: 1px solid rgba(255,255,255,0.07);
+}
+
+.leadMuted { color: #555; font-size: 0.82rem; }
+
+.stageSelect {
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #aaa;
+  cursor: pointer;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.stageSelect:focus { border-color: var(--orange); }
+
+.stageNEW { color: #aaa; }
+.stageCONTACTED { color: #60a5fa; border-color: rgba(96,165,250,0.25); background: rgba(96,165,250,0.06); }
+.stageQUALIFIED { color: #facc15; border-color: rgba(250,204,21,0.25); background: rgba(250,204,21,0.06); }
+.stageWON { color: #4ade80; border-color: rgba(74,222,128,0.25); background: rgba(74,222,128,0.06); }
+.stageLOST { color: #f87171; border-color: rgba(248,113,113,0.25); background: rgba(248,113,113,0.06); }
+
+.leadDeleteBtn {
+  background: none;
+  border: none;
+  color: #333;
+  font-size: 0.85rem;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 4px;
+  transition: all 0.15s;
+}
+.leadDeleteBtn:hover { background: rgba(248,113,113,0.12); color: #f87171; }

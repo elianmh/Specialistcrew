@@ -7,7 +7,7 @@ import { randomUUID } from "crypto";
 const router = Router();
 
 router.post("/", async (req, res) => {
-  const { name, email, phone, company, notes } = req.body;
+  const { name, email, phone, notes, service, budget, timeframe } = req.body;
   if (!name || typeof name !== "string" || !name.trim()) {
     res.status(400).json({ error: "El nombre es requerido" });
     return;
@@ -20,8 +20,11 @@ router.post("/", async (req, res) => {
       name: name.trim(),
       email: email || null,
       phone: phone || null,
-      company: company || null,
+      company: null,
       notes: notes || "",
+      service: service || "",
+      budget: budget || "",
+      timeframe: timeframe || "",
       source: "ADVERTISING",
       stage: "NEW",
     });
