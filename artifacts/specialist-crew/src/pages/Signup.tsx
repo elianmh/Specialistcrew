@@ -63,7 +63,7 @@ export default function SignupPage() {
           <div className={styles.inputGroup}>
             <input
               type="email"
-              placeholder="mainscl@specialistcrewllc.com"
+              placeholder="you@example.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
