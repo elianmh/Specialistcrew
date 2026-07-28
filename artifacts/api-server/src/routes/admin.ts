@@ -1,6 +1,6 @@
 import { Router } from "express";
-import { db, usersTable, projectsTable, tasksTable, projectRequestsTable, invoicesTable, faqQuestionsTable, faqItemsTable } from "@workspace/db";
-import { eq, asc } from "drizzle-orm";
+import { db, usersTable, projectsTable, tasksTable, projectRequestsTable, invoicesTable, faqQuestionsTable, faqItemsTable, visitorSessionsTable, visitorEventsTable } from "@workspace/db";
+import { eq, asc, desc } from "drizzle-orm";
 import { randomUUID } from "crypto";
 import bcrypt from "bcryptjs";
 import { requireAuth, requireAdmin } from "../middleware/auth";
@@ -354,6 +354,129 @@ router.delete("/faq/:id", async (req, res) => {
     res.json({ ok: true });
   } catch (err) {
     req.log.error({ err }, "admin faq delete error");
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
+/* ── Visitor Analytics ── */
+
+router.get("/analytics", async (req, res) => {
+  try {
+    const [sessions, events] = await Promise.all([
+      db.query.visitorSessionsTable.findMany({
+        orderBy: [desc(visitorSessionsTable.lastSeen)],
+      }),
+      db.query.visitorEventsTable.findMany({
+        orderBy: [desc(visitorEventsTable.createdAt)],
+        limit: 2000,
+      }),
+    ]);
+
+    const now   = Date.now();
+    const ms7   = 7  * 24 * 60 * 60 * 1000;
+    const ms30  = 30 * 24 * 60 * 60 * 1000;
+    const todayStart = new Date(); todayStart.setHours(0, 0, 0, 0);
+
+    const stats = {
+      uniqueVisitors:   sessions.length,
+      visitorsLast7:    sessions.filter(s => s.lastSeen.getTime() > now - ms7).length,
+      visitorsLast30:   sessions.filter(s => s.lastSeen.getTime() > now - ms30).length,
+      visitorsToday:    sessions.filter(s => s.lastSeen >= todayStart).length,
+      totalPageViews:   sessions.reduce((a, s) => a + s.pageViews, 0),
+      totalEvents:      sessions.reduce((a, s) => a + s.totalEvents, 0),
+      identified:       sessions.filter(s => s.userEmail).length,
+    };
+
+    // Top pages
+    const pageBucket: Record<string, number> = {};
+    events.filter(e => e.event === "page_view").forEach(e => {
+      pageBucket[e.page] = (pageBucket[e.page] || 0) + 1;
+    });
+    const topPages = Object.entries(pageBucket)
+      .sort(([, a], [, b]) => b - a).slice(0, 8)
+      .map(([page, count]) => ({ page, count }));
+
+    // Top events (by type)
+    const evtBucket: Record<string, number> = {};
+    events.forEach(e => { evtBucket[e.event] = (evtBucket[e.event] || 0) + 1; });
+    const topEvents = Object.entries(evtBucket)
+      .sort(([, a], [, b]) => b - a).slice(0, 10)
+      .map(([event, count]) => ({ event, count }));
+
+    // Traffic sources (referrer domain)
+    const refBucket: Record<string, number> = {};
+    sessions.filter(s => s.referrer).forEach(s => {
+      try {
+        const host = new URL(s.referrer!).hostname.replace(/^www\./, "");
+        refBucket[host] = (refBucket[host] || 0) + 1;
+      } catch { refBucket[s.referrer!] = (refBucket[s.referrer!] || 0) + 1; }
+    });
+    // Direct traffic
+    const direct = sessions.filter(s => !s.referrer).length;
+    if (direct > 0) refBucket["Direct / None"] = direct;
+    const topSources = Object.entries(refBucket)
+      .sort(([, a], [, b]) => b - a).slice(0, 8)
+      .map(([source, count]) => ({ source, count }));
+
+    // UTM campaigns
+    const utmBucket: Record<string, number> = {};
+    sessions.filter(s => s.utmSource).forEach(s => {
+      const key = [s.utmSource, s.utmMedium, s.utmCampaign].filter(Boolean).join(" / ");
+      utmBucket[key] = (utmBucket[key] || 0) + 1;
+    });
+    const topUtm = Object.entries(utmBucket)
+      .sort(([, a], [, b]) => b - a).slice(0, 6)
+      .map(([campaign, count]) => ({ campaign, count }));
+
+    // Device breakdown
+    const deviceBucket: Record<string, number> = {};
+    sessions.forEach(s => {
+      const d = s.device || "unknown";
+      deviceBucket[d] = (deviceBucket[d] || 0) + 1;
+    });
+
+    // Recent events feed (last 30)
+    const recentFeed = events.slice(0, 30).map(e => ({
+      event:     e.event,
+      page:      e.page,
+      visitorId: e.visitorId,
+      createdAt: e.createdAt,
+    }));
+
+    res.json({ stats, topPages, topEvents, topSources, topUtm, deviceBucket, recentFeed });
+  } catch (err) {
+    req.log.error({ err }, "analytics overview error");
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
+router.get("/analytics/visitors", async (req, res) => {
+  try {
+    const visitors = await db.query.visitorSessionsTable.findMany({
+      orderBy: [desc(visitorSessionsTable.lastSeen)],
+    });
+    res.json({ visitors });
+  } catch (err) {
+    req.log.error({ err }, "analytics visitors error");
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
+router.get("/analytics/visitor/:visitorId", async (req, res) => {
+  const { visitorId } = req.params;
+  try {
+    const [session, events] = await Promise.all([
+      db.query.visitorSessionsTable.findFirst({
+        where: eq(visitorSessionsTable.visitorId, visitorId),
+      }),
+      db.query.visitorEventsTable.findMany({
+        where: eq(visitorEventsTable.visitorId, visitorId),
+        orderBy: [desc(visitorEventsTable.createdAt)],
+      }),
+    ]);
+    res.json({ session, events });
+  } catch (err) {
+    req.log.error({ err }, "analytics visitor detail error");
     res.status(500).json({ error: "Server error" });
   }
 });

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link } from "wouter";
+import { trackEvent } from "../hooks/useTrack";
 import styles from "../styles/page.module.css";
 import contactStyles from "../styles/contact.module.css";
 
@@ -61,6 +62,7 @@ function LeadFunnel({ selectedServices }: { selectedServices: string[] }) {
       });
       if (!res.ok) throw new Error();
       setSubmitted(true);
+      trackEvent("form_submit", { form: "contact", services: selectedServices }, form.email, form.name);
     } catch {
       setError("Something went wrong. Please try again.");
     } finally {

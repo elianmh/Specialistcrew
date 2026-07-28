@@ -7,6 +7,7 @@ import leadsRouter from "./leads";
 import publicLeadsRouter from "./public-leads";
 import portfolioRouter from "./portfolio";
 import faqRouter from "./faq";
+import trackRouter from "./track";
 
 const router: IRouter = Router();
 
@@ -18,5 +19,6 @@ router.use("/admin", adminRouter);
 router.use("/leads", publicLeadsRouter);
 router.use("/portfolio", portfolioRouter);
 router.use("/faq", faqRouter);
+router.use("/track", trackRouter);
 
 export default router;

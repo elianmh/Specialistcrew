@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { Link } from "wouter";
+import { trackEvent } from "../hooks/useTrack";
 import styles from "../styles/faq.module.css";
 import SCLogo from "../components/SCLogo";
 
@@ -288,6 +289,7 @@ function AskQuestionForm({ t }: { t: FormUI }) {
       });
       if (!res.ok) throw new Error();
       setSubmitted(true);
+      trackEvent("faq_question_submit", { question: form.question.slice(0, 80) }, form.email, form.name);
     } catch {
       setError(t.errGeneric);
     } finally {

@@ -9,22 +9,26 @@ import Admin from "./pages/Admin";
 import Contact from "./pages/Contact";
 import FAQ from "./pages/FAQ";
 import NotFound from "./pages/not-found";
+import PageTracker from "./components/PageTracker";
 import "./styles/globals.css";
 
 const queryClient = new QueryClient();
 
 function Router() {
   return (
-    <Switch>
-      <Route path="/" component={Home} />
-      <Route path="/login" component={Login} />
-      <Route path="/signup" component={Signup} />
-      <Route path="/portal" component={Portal} />
-      <Route path="/admin" component={Admin} />
-      <Route path="/contact" component={Contact} />
-      <Route path="/faq" component={FAQ} />
-      <Route component={NotFound} />
-    </Switch>
+    <>
+      <PageTracker />
+      <Switch>
+        <Route path="/" component={Home} />
+        <Route path="/login" component={Login} />
+        <Route path="/signup" component={Signup} />
+        <Route path="/portal" component={Portal} />
+        <Route path="/admin" component={Admin} />
+        <Route path="/contact" component={Contact} />
+        <Route path="/faq" component={FAQ} />
+        <Route component={NotFound} />
+      </Switch>
+    </>
   );
 }
 

@@ -57,104 +57,493 @@ function useToast() {
   return { msg, show };
 }
 
+/* ── Analytics types ─────────────────────────────── */
+type AnalyticsStats = {
+  uniqueVisitors: number; visitorsLast7: number; visitorsLast30: number;
+  visitorsToday: number; totalPageViews: number; totalEvents: number; identified: number;
+};
+type TopPage    = { page: string; count: number };
+type TopSource  = { source: string; count: number };
+type TopEvent   = { event: string; count: number };
+type TopUtm     = { campaign: string; count: number };
+type FeedEvent  = { event: string; page: string; visitorId: string; createdAt: string };
+type VisitorRow = {
+  id: string; visitorId: string; ip: string | null; userAgent: string | null;
+  device: string | null; referrer: string | null; utmSource: string | null;
+  utmMedium: string | null; utmCampaign: string | null; userEmail: string | null;
+  userName: string | null; firstSeen: string; lastSeen: string;
+  pageViews: number; totalEvents: number;
+};
+type VisitorEvent = {
+  id: string; visitorId: string; event: string; page: string;
+  props: string; createdAt: string;
+};
+
+function shortVid(vid: string) { return vid.slice(0, 8) + "…"; }
+function fmtDate(d: string)    { return new Date(d).toLocaleString("en", { month: "short", day: "2-digit", hour: "2-digit", minute: "2-digit" }); }
+function fmtDay(d: string)     { return new Date(d).toLocaleDateString("en", { month: "short", day: "2-digit" }); }
+
+function BarList({ rows, max, labelKey, valueKey, accent }: {
+  rows: Record<string, unknown>[];
+  max: number; labelKey: string; valueKey: string; accent?: string;
+}) {
+  return (
+    <div className={styles.pipelineBars}>
+      {rows.map((r, i) => {
+        const label = String(r[labelKey] || "—");
+        const val   = Number(r[valueKey] || 0);
+        return (
+          <div key={i} className={styles.pipelineRow}>
+            <span className={styles.pipelineLabel} title={label} style={{ maxWidth: 160, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+              {label}
+            </span>
+            <div className={styles.pipelineBarWrap}>
+              <div className={styles.pipelineBar} style={{ width: `${Math.round(val / max * 100)}%`, background: accent }} />
+            </div>
+            <span className={styles.pipelineCount}>{val}</span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 /* ── Analytics View ─────────────────────────────── */
 function AnalyticsView() {
-  const [leads, setLeads] = useState<Lead[]>([]);
-  const [users, setUsers] = useState<UserRecord[]>([]);
-  const [portfolio, setPortfolio] = useState<PortfolioItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [tab, setTab] = useState<"overview" | "visitors">("overview");
 
-  useEffect(() => {
+  /* overview data */
+  const [stats,    setStats]    = useState<AnalyticsStats | null>(null);
+  const [topPages, setTopPages] = useState<TopPage[]>([]);
+  const [topSrcs,  setTopSrcs]  = useState<TopSource[]>([]);
+  const [topEvts,  setTopEvts]  = useState<TopEvent[]>([]);
+  const [topUtm,   setTopUtm]   = useState<TopUtm[]>([]);
+  const [devBkt,   setDevBkt]   = useState<Record<string, number>>({});
+  const [feed,     setFeed]     = useState<FeedEvent[]>([]);
+  const [oLoading, setOLoading] = useState(true);
+
+  /* lead CRM data (kept from old overview) */
+  const [leads,    setLeads]    = useState<Lead[]>([]);
+  const [users,    setUsers]    = useState<UserRecord[]>([]);
+
+  /* visitors tab */
+  const [visitors,  setVisitors]  = useState<VisitorRow[]>([]);
+  const [vSearch,   setVSearch]   = useState("");
+  const [vLoading,  setVLoading]  = useState(false);
+  const [vFilter,   setVFilter]   = useState<"all" | "identified" | "mobile" | "desktop">("all");
+
+  /* visitor detail */
+  const [detail,    setDetail]    = useState<VisitorRow | null>(null);
+  const [detEvents, setDetEvents] = useState<VisitorEvent[]>([]);
+  const [detLoading,setDetLoading]= useState(false);
+
+  const fetchOverview = useCallback(() => {
+    setOLoading(true);
     Promise.all([
-      fetch("/api/admin/leads", { credentials: "include" }).then(r => r.json()).catch(() => ({ leads: [] })),
-      fetch("/api/admin/users", { credentials: "include" }).then(r => r.json()).catch(() => ({ users: [] })),
-      fetch("/api/portfolio/admin", { credentials: "include" }).then(r => r.json()).catch(() => ({ items: [] })),
-    ]).then(([l, u, p]) => {
-      setLeads(l.leads || []);
-      setUsers(u.users || []);
-      setPortfolio(p.items || []);
-      setLoading(false);
+      fetch("/api/admin/analytics", { credentials: "include" }).then(r => r.json()).catch(() => ({})),
+      fetch("/api/admin/leads",     { credentials: "include" }).then(r => r.json()).catch(() => ({ leads: [] })),
+      fetch("/api/admin/users",     { credentials: "include" }).then(r => r.json()).catch(() => ({ users: [] })),
+    ]).then(([a, l, u]) => {
+      setStats(a.stats    || null);
+      setTopPages(a.topPages  || []);
+      setTopSrcs(a.topSources || []);
+      setTopEvts(a.topEvents  || []);
+      setTopUtm(a.topUtm     || []);
+      setDevBkt(a.deviceBucket || {});
+      setFeed(a.recentFeed   || []);
+      setLeads(l.leads  || []);
+      setUsers(u.users  || []);
+      setOLoading(false);
     });
   }, []);
 
+  const fetchVisitors = useCallback(() => {
+    setVLoading(true);
+    fetch("/api/admin/analytics/visitors", { credentials: "include" })
+      .then(r => r.json())
+      .then(d => { setVisitors(d.visitors || []); setVLoading(false); })
+      .catch(() => setVLoading(false));
+  }, []);
+
+  const openDetail = (v: VisitorRow) => {
+    setDetail(v);
+    setDetLoading(true);
+    fetch(`/api/admin/analytics/visitor/${encodeURIComponent(v.visitorId)}`, { credentials: "include" })
+      .then(r => r.json())
+      .then(d => { setDetEvents(d.events || []); setDetLoading(false); })
+      .catch(() => setDetLoading(false));
+  };
+
+  useEffect(() => { fetchOverview(); }, [fetchOverview]);
+  useEffect(() => { if (tab === "visitors" && visitors.length === 0) fetchVisitors(); }, [tab]);
+
+  /* derived */
   const stageCounts = STAGES.reduce((acc, s) => ({ ...acc, [s]: leads.filter(l => l.stage === s).length }), {} as Record<string, number>);
-  const totalLeads = leads.length;
-  const maxCount = Math.max(...Object.values(stageCounts), 1);
-  const recentLeads = [...leads].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).slice(0, 8);
+  const maxStage    = Math.max(...Object.values(stageCounts), 1);
+  const recentLeads = [...leads].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).slice(0, 6);
 
-  if (loading) return <div className={styles.empty}>Loading analytics...</div>;
+  const maxPage = Math.max(...topPages.map(p => p.count), 1);
+  const maxSrc  = Math.max(...topSrcs.map(s => s.count), 1);
+  const maxEvt  = Math.max(...topEvts.map(e => e.count), 1);
 
-  return (
-    <>
-      <div className={styles.statsGrid}>
-        <div className={styles.statCard}>
-          <div className={styles.statLabel}>Total Leads</div>
-          <div className={`${styles.statValue} ${styles.statAccent}`}>{totalLeads}</div>
-        </div>
-        <div className={styles.statCard}>
-          <div className={styles.statLabel}>New Leads</div>
-          <div className={styles.statValue}>{stageCounts.NEW || 0}</div>
-        </div>
-        <div className={styles.statCard}>
-          <div className={styles.statLabel}>Won Clients</div>
-          <div className={styles.statValue}>{stageCounts.WON || 0}</div>
-        </div>
-        <div className={styles.statCard}>
-          <div className={styles.statLabel}>Portal Users</div>
-          <div className={styles.statValue}>{users.length}</div>
-        </div>
-        <div className={styles.statCard}>
-          <div className={styles.statLabel}>Portfolio Items</div>
-          <div className={styles.statValue}>{portfolio.length}</div>
-        </div>
-        <div className={styles.statCard}>
-          <div className={styles.statLabel}>Ideas Generated</div>
-          <div className={styles.statValue}>{users.reduce((a, u) => a + u.chats.length, 0)}</div>
-        </div>
-      </div>
+  const filteredV = visitors.filter(v => {
+    const q = vSearch.toLowerCase();
+    const matchSearch = !q || [v.visitorId, v.userEmail, v.userName, v.device, v.referrer]
+      .some(x => x?.toLowerCase().includes(q));
+    const matchFilter =
+      vFilter === "all"        ? true :
+      vFilter === "identified" ? !!v.userEmail :
+      vFilter === "mobile"     ? v.device === "mobile" :
+      vFilter === "desktop"    ? v.device === "desktop" : true;
+    return matchSearch && matchFilter;
+  });
 
-      <div className={styles.analyticsGrid}>
-        <div className={styles.tableWrap}>
+  const devTotal = Object.values(devBkt).reduce((a, b) => a + b, 0) || 1;
+
+  const EVENT_COLORS: Record<string, string> = {
+    page_view:          "#6366f1",
+    cta_click:          "#f84125",
+    form_submit:        "#22c55e",
+    faq_question_submit:"#f59e0b",
+    service_select:     "#8b5cf6",
+  };
+
+  /* ─ Detail view ─ */
+  if (detail) {
+    return (
+      <>
+        <div style={{ marginBottom: 16 }}>
+          <button className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`} onClick={() => setDetail(null)}>
+            ← Back to visitors
+          </button>
+        </div>
+
+        {/* Visitor info card */}
+        <div className={styles.tableWrap} style={{ marginBottom: 16 }}>
           <div className={styles.tableHeader}>
-            <span className={styles.tableTitle}>Lead Pipeline</span>
+            <span className={styles.tableTitle}>
+              Visitor {shortVid(detail.visitorId)}
+              {detail.userEmail && <span className={`${styles.pill} ${styles.pillActive}`} style={{ marginLeft: 8, fontSize: "0.65rem" }}>Identified</span>}
+            </span>
+            <button className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`} onClick={() => openDetail(detail)}>↻ Refresh</button>
           </div>
-          <div className={styles.pipelineBars}>
-            {STAGES.map(s => (
-              <div key={s} className={styles.pipelineRow}>
-                <span className={styles.pipelineLabel}>{STAGE_LABELS[s]}</span>
-                <div className={styles.pipelineBarWrap}>
-                  <div className={styles.pipelineBar} style={{ width: `${Math.round((stageCounts[s] || 0) / maxCount * 100)}%` }} />
-                </div>
-                <span className={styles.pipelineCount}>{stageCounts[s] || 0}</span>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(160px, 1fr))", gap: 12, padding: "12px 16px" }}>
+            {[
+              { label: "Visitor ID",   value: detail.visitorId.slice(0, 16) + "…" },
+              { label: "Device",       value: detail.device || "unknown" },
+              { label: "IP",           value: detail.ip || "—" },
+              { label: "Identified as",value: detail.userEmail ? `${detail.userName || ""} <${detail.userEmail}>` : "Anonymous" },
+              { label: "First seen",   value: fmtDate(detail.firstSeen) },
+              { label: "Last seen",    value: fmtDate(detail.lastSeen) },
+              { label: "Page views",   value: String(detail.pageViews) },
+              { label: "Total events", value: String(detail.totalEvents) },
+              { label: "Referrer",     value: detail.referrer || "Direct" },
+              { label: "UTM source",   value: detail.utmSource || "—" },
+              { label: "UTM medium",   value: detail.utmMedium || "—" },
+              { label: "UTM campaign", value: detail.utmCampaign || "—" },
+            ].map(({ label, value }) => (
+              <div key={label} style={{ background: "#111", borderRadius: 8, padding: "10px 12px" }}>
+                <div style={{ fontSize: "0.65rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.08em", color: "rgba(255,255,255,0.4)", marginBottom: 4 }}>{label}</div>
+                <div style={{ fontSize: "0.82rem", color: "#e5e7eb", wordBreak: "break-all" }}>{value}</div>
               </div>
             ))}
           </div>
         </div>
 
+        {/* Event timeline */}
         <div className={styles.tableWrap}>
           <div className={styles.tableHeader}>
-            <span className={styles.tableTitle}>Recent Activity</span>
+            <span className={styles.tableTitle}>Event Timeline ({detEvents.length})</span>
           </div>
-          {recentLeads.length === 0 ? (
-            <div className={styles.empty}>No leads yet.</div>
+          {detLoading ? <div className={styles.empty}>Loading…</div> : detEvents.length === 0 ? (
+            <div className={styles.empty}>No events recorded yet.</div>
           ) : (
+            <div style={{ padding: "8px 16px 16px" }}>
+              {detEvents.map(ev => {
+                let propsObj: Record<string, unknown> = {};
+                try { propsObj = JSON.parse(ev.props || "{}"); } catch {}
+                const color = EVENT_COLORS[ev.event] || "#6b7280";
+                return (
+                  <div key={ev.id} style={{ display: "flex", gap: 12, alignItems: "flex-start", padding: "8px 0", borderBottom: "1px solid rgba(255,255,255,0.05)" }}>
+                    <div style={{ width: 8, height: 8, borderRadius: "50%", background: color, marginTop: 6, flexShrink: 0 }} />
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                        <span style={{ fontSize: "0.78rem", fontWeight: 600, color, fontFamily: "monospace" }}>{ev.event}</span>
+                        <span style={{ fontSize: "0.75rem", color: "rgba(255,255,255,0.5)" }}>{ev.page}</span>
+                        <span style={{ fontSize: "0.7rem", color: "rgba(255,255,255,0.3)", marginLeft: "auto" }}>{fmtDate(ev.createdAt)}</span>
+                      </div>
+                      {Object.keys(propsObj).length > 0 && (
+                        <div style={{ fontSize: "0.72rem", color: "rgba(255,255,255,0.4)", marginTop: 2, fontFamily: "monospace" }}>
+                          {JSON.stringify(propsObj)}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </>
+    );
+  }
+
+  /* ─ Tab bar ─ */
+  const TabBar = (
+    <div style={{ display: "flex", gap: 6, marginBottom: 20 }}>
+      {(["overview", "visitors"] as const).map(t => (
+        <button key={t} className={`${styles.btn} ${tab === t ? styles.btnPrimary : styles.btnSecondary} ${styles.btnSm}`}
+          onClick={() => setTab(t)}>
+          {t === "overview" ? "Overview" : `Visitors${visitors.length ? ` (${visitors.length})` : ""}`}
+        </button>
+      ))}
+      <button className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`}
+        onClick={() => { fetchOverview(); if (tab === "visitors") fetchVisitors(); }}
+        style={{ marginLeft: "auto" }}>↻ Refresh</button>
+    </div>
+  );
+
+  /* ─ Overview tab ─ */
+  if (tab === "overview") {
+    if (oLoading) return <>{TabBar}<div className={styles.empty}>Loading analytics…</div></>;
+    return (
+      <>
+        {TabBar}
+
+        {/* Visitor stats */}
+        <div style={{ marginBottom: 8, fontSize: "0.7rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.1em", color: "rgba(255,255,255,0.35)" }}>
+          Visitor Tracking
+        </div>
+        <div className={styles.statsGrid} style={{ marginBottom: 24 }}>
+          {[
+            { label: "Unique Visitors",  val: stats?.uniqueVisitors  ?? 0, accent: true },
+            { label: "Today",            val: stats?.visitorsToday   ?? 0 },
+            { label: "Last 7 days",      val: stats?.visitorsLast7   ?? 0 },
+            { label: "Page Views",       val: stats?.totalPageViews  ?? 0 },
+            { label: "Total Events",     val: stats?.totalEvents     ?? 0 },
+            { label: "Identified",       val: stats?.identified      ?? 0 },
+          ].map(({ label, val, accent }) => (
+            <div key={label} className={styles.statCard}>
+              <div className={styles.statLabel}>{label}</div>
+              <div className={`${styles.statValue} ${accent ? styles.statAccent : ""}`}>{val}</div>
+            </div>
+          ))}
+        </div>
+
+        {/* Charts row */}
+        <div className={styles.analyticsGrid} style={{ marginBottom: 24 }}>
+          {/* Top Pages */}
+          <div className={styles.tableWrap}>
+            <div className={styles.tableHeader}><span className={styles.tableTitle}>Top Pages</span></div>
+            {topPages.length === 0
+              ? <div className={styles.empty}>No page views yet.</div>
+              : <BarList rows={topPages as Record<string, unknown>[]} max={maxPage} labelKey="page" valueKey="count" accent="#6366f1" />}
+          </div>
+          {/* Traffic Sources */}
+          <div className={styles.tableWrap}>
+            <div className={styles.tableHeader}><span className={styles.tableTitle}>Traffic Sources</span></div>
+            {topSrcs.length === 0
+              ? <div className={styles.empty}>No referrer data yet.</div>
+              : <BarList rows={topSrcs as Record<string, unknown>[]} max={maxSrc} labelKey="source" valueKey="count" accent="#f84125" />}
+          </div>
+        </div>
+
+        <div className={styles.analyticsGrid} style={{ marginBottom: 24 }}>
+          {/* Event breakdown */}
+          <div className={styles.tableWrap}>
+            <div className={styles.tableHeader}><span className={styles.tableTitle}>Events by Type</span></div>
+            {topEvts.length === 0
+              ? <div className={styles.empty}>No events yet.</div>
+              : <BarList rows={topEvts as Record<string, unknown>[]} max={maxEvt} labelKey="event" valueKey="count" accent="#8b5cf6" />}
+          </div>
+          {/* Device + UTM */}
+          <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+            <div className={styles.tableWrap}>
+              <div className={styles.tableHeader}><span className={styles.tableTitle}>Devices</span></div>
+              <div style={{ padding: "10px 16px", display: "flex", gap: 16, flexWrap: "wrap" }}>
+                {Object.entries(devBkt).map(([d, n]) => (
+                  <div key={d} style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                    <span style={{ width: 10, height: 10, borderRadius: "50%", background: d === "mobile" ? "#f84125" : d === "tablet" ? "#f59e0b" : "#6366f1", display: "inline-block" }} />
+                    <span style={{ fontSize: "0.8rem", color: "#e5e7eb", textTransform: "capitalize" }}>{d}</span>
+                    <span style={{ fontSize: "0.8rem", color: "rgba(255,255,255,0.4)" }}>{n} ({Math.round(n / devTotal * 100)}%)</span>
+                  </div>
+                ))}
+                {Object.keys(devBkt).length === 0 && <span className={styles.muted} style={{ fontSize: "0.8rem" }}>No data yet.</span>}
+              </div>
+            </div>
+            {topUtm.length > 0 && (
+              <div className={styles.tableWrap}>
+                <div className={styles.tableHeader}><span className={styles.tableTitle}>UTM Campaigns</span></div>
+                {topUtm.map(u => (
+                  <div key={u.campaign} style={{ display: "flex", justifyContent: "space-between", padding: "6px 16px", borderBottom: "1px solid rgba(255,255,255,0.05)", fontSize: "0.8rem" }}>
+                    <span style={{ color: "#e5e7eb" }}>{u.campaign}</span>
+                    <span className={styles.muted}>{u.count}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Recent events feed */}
+        <div className={styles.tableWrap} style={{ marginBottom: 24 }}>
+          <div className={styles.tableHeader}><span className={styles.tableTitle}>Recent Events</span></div>
+          {feed.length === 0 ? <div className={styles.empty}>No events yet. Start browsing the site to populate this.</div> : (
             <table>
-              <thead>
-                <tr><th>Name</th><th>Service</th><th>Stage</th><th>Date</th></tr>
-              </thead>
+              <thead><tr><th>Event</th><th>Page</th><th>Visitor</th><th>Time</th></tr></thead>
               <tbody>
-                {recentLeads.map(l => (
-                  <tr key={l.id}>
-                    <td><div className={styles.leadName}>{l.name}</div><div className={styles.leadSub}>{l.email || "—"}</div></td>
-                    <td><span className={styles.leadService}>{l.service || "—"}</span></td>
-                    <td><span className={`${styles.pill} ${STAGE_PILL[l.stage] || ""}`}>{STAGE_LABELS[l.stage] || l.stage}</span></td>
-                    <td className={styles.muted}>{new Date(l.createdAt).toLocaleDateString("en", { month: "short", day: "2-digit" })}</td>
+                {feed.map((ev, i) => (
+                  <tr key={i}>
+                    <td><span style={{ fontFamily: "monospace", fontSize: "0.78rem", color: EVENT_COLORS[ev.event] || "#6b7280" }}>{ev.event}</span></td>
+                    <td className={styles.muted} style={{ fontSize: "0.78rem" }}>{ev.page}</td>
+                    <td>
+                      <button className={styles.muted} style={{ background: "none", border: "none", cursor: "pointer", fontSize: "0.75rem", padding: 0, textDecoration: "underline" }}
+                        onClick={() => { const v = visitors.find(x => x.visitorId === ev.visitorId); if (v) { openDetail(v); } else { fetchVisitors(); } }}>
+                        {shortVid(ev.visitorId)}
+                      </button>
+                    </td>
+                    <td className={styles.muted} style={{ fontSize: "0.75rem" }}>{fmtDate(ev.createdAt)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           )}
         </div>
+
+        {/* Lead CRM section */}
+        <div style={{ marginBottom: 8, fontSize: "0.7rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.1em", color: "rgba(255,255,255,0.35)" }}>
+          CRM Summary
+        </div>
+        <div className={styles.statsGrid} style={{ marginBottom: 24 }}>
+          {[
+            { label: "Total Leads", val: leads.length, accent: true },
+            { label: "New Leads",   val: stageCounts.NEW || 0 },
+            { label: "Won Clients", val: stageCounts.WON || 0 },
+            { label: "Portal Users",val: users.length },
+          ].map(({ label, val, accent }) => (
+            <div key={label} className={styles.statCard}>
+              <div className={styles.statLabel}>{label}</div>
+              <div className={`${styles.statValue} ${accent ? styles.statAccent : ""}`}>{val}</div>
+            </div>
+          ))}
+        </div>
+
+        <div className={styles.analyticsGrid}>
+          <div className={styles.tableWrap}>
+            <div className={styles.tableHeader}><span className={styles.tableTitle}>Lead Pipeline</span></div>
+            <div className={styles.pipelineBars}>
+              {STAGES.map(s => (
+                <div key={s} className={styles.pipelineRow}>
+                  <span className={styles.pipelineLabel}>{STAGE_LABELS[s]}</span>
+                  <div className={styles.pipelineBarWrap}>
+                    <div className={styles.pipelineBar} style={{ width: `${Math.round((stageCounts[s] || 0) / maxStage * 100)}%` }} />
+                  </div>
+                  <span className={styles.pipelineCount}>{stageCounts[s] || 0}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className={styles.tableWrap}>
+            <div className={styles.tableHeader}><span className={styles.tableTitle}>Recent Leads</span></div>
+            {recentLeads.length === 0 ? <div className={styles.empty}>No leads yet.</div> : (
+              <table>
+                <thead><tr><th>Name</th><th>Service</th><th>Stage</th><th>Date</th></tr></thead>
+                <tbody>
+                  {recentLeads.map(l => (
+                    <tr key={l.id}>
+                      <td><div className={styles.leadName}>{l.name}</div><div className={styles.leadSub}>{l.email || "—"}</div></td>
+                      <td><span className={styles.leadService}>{l.service || "—"}</span></td>
+                      <td><span className={`${styles.pill} ${STAGE_PILL[l.stage] || ""}`}>{STAGE_LABELS[l.stage] || l.stage}</span></td>
+                      <td className={styles.muted}>{fmtDay(l.createdAt)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+        </div>
+      </>
+    );
+  }
+
+  /* ─ Visitors tab ─ */
+  return (
+    <>
+      {TabBar}
+      <div className={styles.tableWrap}>
+        <div className={styles.tableHeader}>
+          <span className={styles.tableTitle}>All Visitors ({filteredV.length})</span>
+          <div style={{ display: "flex", gap: 8 }}>
+            <input
+              style={{ background: "#1a1a1a", border: "1px solid #333", borderRadius: 6, color: "#fff", padding: "5px 10px", fontSize: "0.8rem", outline: "none" }}
+              placeholder="Search email, ID, device…"
+              value={vSearch}
+              onChange={e => setVSearch(e.target.value)}
+            />
+            <select
+              style={{ background: "#1a1a1a", border: "1px solid #333", borderRadius: 6, color: "#fff", padding: "5px 8px", fontSize: "0.8rem", outline: "none" }}
+              value={vFilter}
+              onChange={e => setVFilter(e.target.value as typeof vFilter)}
+            >
+              <option value="all">All</option>
+              <option value="identified">Identified</option>
+              <option value="mobile">Mobile</option>
+              <option value="desktop">Desktop</option>
+            </select>
+            <button className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`} onClick={fetchVisitors}>↻</button>
+          </div>
+        </div>
+        {vLoading ? <div className={styles.empty}>Loading visitors…</div>
+          : filteredV.length === 0 ? <div className={styles.empty}>No visitors match this filter.</div>
+          : (
+            <table>
+              <thead>
+                <tr>
+                  <th>Visitor</th>
+                  <th>Device</th>
+                  <th>Source</th>
+                  <th>First seen</th>
+                  <th>Last seen</th>
+                  <th style={{ textAlign: "right" }}>Pages / Events</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredV.map(v => (
+                  <tr key={v.id} style={{ cursor: "pointer" }} onClick={() => openDetail(v)}>
+                    <td>
+                      <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                        <div className={styles.avatar} style={{ width: 26, height: 26, fontSize: "0.65rem" }}>
+                          {v.userEmail ? (v.userName || v.userEmail).charAt(0).toUpperCase() : "?"}
+                        </div>
+                        <div>
+                          {v.userEmail
+                            ? <div className={styles.leadName} style={{ fontSize: "0.82rem" }}>{v.userName || v.userEmail}</div>
+                            : <div className={styles.muted} style={{ fontSize: "0.78rem", fontFamily: "monospace" }}>{shortVid(v.visitorId)}</div>}
+                          {v.userEmail && <div className={styles.leadSub}>{v.userEmail}</div>}
+                        </div>
+                      </div>
+                    </td>
+                    <td>
+                      <span style={{ fontSize: "0.75rem", textTransform: "capitalize", color: v.device === "mobile" ? "#f84125" : v.device === "tablet" ? "#f59e0b" : "#6366f1" }}>
+                        {v.device || "—"}
+                      </span>
+                    </td>
+                    <td className={styles.muted} style={{ fontSize: "0.75rem", maxWidth: 140, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                      {v.utmSource
+                        ? `${v.utmSource}${v.utmMedium ? " / " + v.utmMedium : ""}`
+                        : v.referrer ? (() => { try { return new URL(v.referrer).hostname.replace(/^www\./, ""); } catch { return v.referrer; } })()
+                        : "Direct"}
+                    </td>
+                    <td className={styles.muted} style={{ fontSize: "0.75rem" }}>{fmtDay(v.firstSeen)}</td>
+                    <td className={styles.muted} style={{ fontSize: "0.75rem" }}>{fmtDay(v.lastSeen)}</td>
+                    <td style={{ textAlign: "right" }}>
+                      <span className={styles.muted} style={{ fontSize: "0.75rem" }}>{v.pageViews}p / {v.totalEvents}e</span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
       </div>
     </>
   );

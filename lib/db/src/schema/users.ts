@@ -1,4 +1,4 @@
-import { pgTable, text, timestamp, boolean } from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, boolean, integer } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
@@ -173,6 +173,40 @@ export const faqQuestionsTable = pgTable("faq_questions", {
 
 export type FaqQuestion = typeof faqQuestionsTable.$inferSelect;
 export const insertFaqQuestionSchema = createInsertSchema(faqQuestionsTable).omit({ createdAt: true, answeredAt: true });
+
+// ── Visitor tracking (first-party analytics) ─────────────────────────────────
+// One row per unique device (visitorId = localStorage UUID "sc_vid").
+// userId / userEmail are set when the visitor submits a form and is identified.
+export const visitorSessionsTable = pgTable("visitor_sessions", {
+  id:          text("id").primaryKey(),
+  visitorId:   text("visitor_id").notNull().unique(),
+  ip:          text("ip"),
+  userAgent:   text("user_agent"),
+  device:      text("device"),             // mobile | tablet | desktop
+  referrer:    text("referrer"),
+  utmSource:   text("utm_source"),
+  utmMedium:   text("utm_medium"),
+  utmCampaign: text("utm_campaign"),
+  userEmail:   text("user_email"),         // populated when visitor identifies
+  userName:    text("user_name"),
+  firstSeen:   timestamp("first_seen").defaultNow().notNull(),
+  lastSeen:    timestamp("last_seen").defaultNow().notNull(),
+  pageViews:   integer("page_views").notNull().default(0),
+  totalEvents: integer("total_events").notNull().default(0),
+});
+
+// One row per tracked action (page_view, cta_click, form_submit, …).
+export const visitorEventsTable = pgTable("visitor_events", {
+  id:        text("id").primaryKey(),
+  visitorId: text("visitor_id").notNull(),
+  event:     text("event").notNull(),
+  page:      text("page").notNull().default("/"),
+  props:     text("props").default("{}"),  // JSON string
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export type VisitorSession = typeof visitorSessionsTable.$inferSelect;
+export type VisitorEvent   = typeof visitorEventsTable.$inferSelect;
 
 export const insertUserSchema = createInsertSchema(usersTable).omit({ createdAt: true });
 export const insertProjectSchema = createInsertSchema(projectsTable).omit({ createdAt: true });

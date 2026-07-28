@@ -1,5 +1,6 @@
 import { useRef, useState, useEffect } from "react";
 import { Link } from "wouter";
+import { trackEvent } from "../hooks/useTrack";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
@@ -244,7 +245,10 @@ export default function Home() {
   const [selectedServices, setSelectedServices] = useState<string[]>([]);
   const toggleService = (s: string) =>
     setSelectedServices(prev => prev.includes(s) ? prev.filter(x => x !== s) : [...prev, s]);
-  const scrollToFunnel = () => document.getElementById("funnel")?.scrollIntoView({ behavior: "smooth" });
+  const scrollToFunnel = () => {
+    trackEvent("cta_click", { label: "Request a Project", location: "hero" });
+    document.getElementById("funnel")?.scrollIntoView({ behavior: "smooth" });
+  };
   const [menuOpen, setMenuOpen] = useState(false);
   const [portfolioItems, setPortfolioItems] = useState<PortfolioItem[]>([]);
 
@@ -369,6 +373,7 @@ export default function Home() {
 
   const handleServiceClick = (service: string) => {
     toggleService(service);
+    trackEvent("service_select", { service });
     const funnel = document.getElementById("funnel");
     if (funnel) funnel.scrollIntoView({ behavior: "smooth" });
   };
