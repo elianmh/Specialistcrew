@@ -90,85 +90,31 @@ const FAQ_SECTIONS = [
   },
 ];
 
-// ── Contact capture + question form ────────────────────────────────────────
+// ── Ask question form ───────────────────────────────────────────────────────
 
-type ContactInfo = { name: string; email: string; phone: string };
-
-function ContactStep({ onNext }: { onNext: (info: ContactInfo) => void }) {
-  const [form, setForm] = useState<ContactInfo>({ name: "", email: "", phone: "" });
-  const [error, setError] = useState("");
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!form.name.trim()) { setError("Tu nombre es requerido."); return; }
-    if (!form.email.trim()) { setError("Tu email es requerido."); return; }
-    setError("");
-    onNext(form);
-  };
-
-  return (
-    <div className={styles.captureCard}>
-      <div className={styles.captureHeader}>
-        <span className={styles.captureIcon}>💬</span>
-        <div>
-          <h2 className={styles.captureTitle}>¿Tienes preguntas?</h2>
-          <p className={styles.captureSub}>
-            Encuentra tu respuesta aquí abajo. Si no está, déjanos tu pregunta y te respondemos personalmente.
-          </p>
-        </div>
-      </div>
-      <form className={styles.captureForm} onSubmit={handleSubmit} autoComplete="on">
-        <input
-          className={styles.captureInput}
-          placeholder="Tu nombre *"
-          name="name"
-          autoComplete="name"
-          value={form.name}
-          onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
-        />
-        <input
-          className={styles.captureInput}
-          placeholder="Tu email *"
-          type="email"
-          name="email"
-          autoComplete="email"
-          value={form.email}
-          onChange={e => setForm(f => ({ ...f, email: e.target.value }))}
-        />
-        <input
-          className={styles.captureInput}
-          placeholder="Teléfono (opcional)"
-          type="tel"
-          name="tel"
-          autoComplete="tel"
-          value={form.phone}
-          onChange={e => setForm(f => ({ ...f, phone: e.target.value }))}
-        />
-        {error && <p className={styles.captureError}>{error}</p>}
-        <button type="submit" className={styles.captureBtn}>
-          Ver preguntas frecuentes →
-        </button>
-      </form>
-    </div>
-  );
-}
-
-function AskQuestionForm({ contact }: { contact: ContactInfo }) {
-  const [question, setQuestion] = useState("");
+function AskQuestionForm() {
+  const [form, setForm] = useState({ name: "", email: "", phone: "", question: "" });
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState("");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!question.trim()) { setError("Escribe tu pregunta."); return; }
+    if (!form.name.trim()) { setError("Tu nombre es requerido."); return; }
+    if (!form.email.trim()) { setError("Tu email es requerido."); return; }
+    if (!form.question.trim()) { setError("Escribe tu pregunta."); return; }
     setSubmitting(true);
     setError("");
     try {
       const res = await fetch("/api/faq/questions", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...contact, question: question.trim() }),
+        body: JSON.stringify({
+          name: form.name.trim(),
+          email: form.email.trim(),
+          phone: form.phone.trim(),
+          question: form.question.trim(),
+        }),
       });
       if (!res.ok) throw new Error();
       setSubmitted(true);
@@ -185,7 +131,7 @@ function AskQuestionForm({ contact }: { contact: ContactInfo }) {
         <span className={styles.askSuccessIcon}>✓</span>
         <h3 className={styles.askSuccessTitle}>¡Pregunta enviada!</h3>
         <p className={styles.askSuccessSub}>
-          Recibimos tu pregunta, {contact.name}. Te responderemos a <strong>{contact.email}</strong> en menos de 24 horas.
+          Recibimos tu pregunta, {form.name}. Te responderemos a <strong>{form.email}</strong> en menos de 24 horas.
         </p>
       </div>
     );
@@ -195,24 +141,49 @@ function AskQuestionForm({ contact }: { contact: ContactInfo }) {
     <div className={styles.askCard}>
       <h3 className={styles.askTitle}>¿No encontraste tu respuesta?</h3>
       <p className={styles.askSub}>
-        Déjanos tu pregunta y te respondemos personalmente. Recibimos tu respuesta en menos de 24 horas.
+        Déjanos tu pregunta y te respondemos personalmente en menos de 24 horas.
       </p>
-      <form className={styles.askForm} onSubmit={handleSubmit}>
+      <form className={styles.askForm} onSubmit={handleSubmit} autoComplete="on">
+        <div className={styles.askRow}>
+          <input
+            className={styles.captureInput}
+            placeholder="Tu nombre *"
+            name="name"
+            autoComplete="name"
+            value={form.name}
+            onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
+          />
+          <input
+            className={styles.captureInput}
+            placeholder="Tu email *"
+            type="email"
+            name="email"
+            autoComplete="email"
+            value={form.email}
+            onChange={e => setForm(f => ({ ...f, email: e.target.value }))}
+          />
+        </div>
+        <input
+          className={styles.captureInput}
+          placeholder="Teléfono (opcional)"
+          type="tel"
+          name="tel"
+          autoComplete="tel"
+          value={form.phone}
+          onChange={e => setForm(f => ({ ...f, phone: e.target.value }))}
+        />
         <textarea
           className={styles.askTextarea}
           placeholder="Escribe tu pregunta aquí..."
           rows={4}
-          value={question}
-          onChange={e => setQuestion(e.target.value)}
+          value={form.question}
+          onChange={e => setForm(f => ({ ...f, question: e.target.value }))}
         />
         {error && <p className={styles.captureError}>{error}</p>}
         <button type="submit" className={styles.askBtn} disabled={submitting}>
           {submitting ? "Enviando..." : "Enviar pregunta →"}
         </button>
       </form>
-      <p className={styles.askMeta}>
-        Se enviará a nombre de <strong>{contact.name}</strong> · {contact.email}
-      </p>
     </div>
   );
 }
@@ -235,8 +206,6 @@ function FaqItem({ q, a }: { q: string; a: string }) {
 // ── Page ────────────────────────────────────────────────────────────────────
 
 export default function FAQ() {
-  const [contact, setContact] = useState<ContactInfo | null>(null);
-
   return (
     <div className={styles.page}>
       {/* Header */}
@@ -257,36 +226,27 @@ export default function FAQ() {
           </p>
         </section>
 
-        {/* Contact capture or FAQ + ask form */}
-        {!contact ? (
-          <section className={styles.captureSection}>
-            <ContactStep onNext={setContact} />
-          </section>
-        ) : (
-          <>
-            {/* FAQ sections */}
-            <section className={styles.faqSections}>
-              {FAQ_SECTIONS.map(section => (
-                <div key={section.category} className={styles.faqSection}>
-                  <h2 className={styles.sectionTitle}>
-                    <span className={styles.sectionIcon}>{section.icon}</span>
-                    {section.category}
-                  </h2>
-                  <div className={styles.faqList}>
-                    {section.items.map(item => (
-                      <FaqItem key={item.q} q={item.q} a={item.a} />
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </section>
+        {/* FAQ sections */}
+        <section className={styles.faqSections}>
+          {FAQ_SECTIONS.map(section => (
+            <div key={section.category} className={styles.faqSection}>
+              <h2 className={styles.sectionTitle}>
+                <span className={styles.sectionIcon}>{section.icon}</span>
+                {section.category}
+              </h2>
+              <div className={styles.faqList}>
+                {section.items.map(item => (
+                  <FaqItem key={item.q} q={item.q} a={item.a} />
+                ))}
+              </div>
+            </div>
+          ))}
+        </section>
 
-            {/* Ask a question */}
-            <section className={styles.askSection}>
-              <AskQuestionForm contact={contact} />
-            </section>
-          </>
-        )}
+        {/* Ask a question */}
+        <section className={styles.askSection}>
+          <AskQuestionForm />
+        </section>
       </main>
 
       {/* Footer */}

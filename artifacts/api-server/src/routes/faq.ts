@@ -1,5 +1,6 @@
 import { Router } from "express";
-import { db, faqQuestionsTable } from "@workspace/db";
+import { db, faqQuestionsTable, usersTable } from "@workspace/db";
+import { eq } from "drizzle-orm";
 import { randomUUID } from "crypto";
 
 // Public, unauthenticated endpoint for FAQ question submissions
@@ -21,11 +22,27 @@ router.post("/questions", async (req, res) => {
   }
 
   try {
+    // Auto-create a user account if one doesn't exist yet for this email.
+    // No password hash — admin must set one before they can log in.
+    const cleanEmail = email.trim().toLowerCase();
+    const existing = await db.query.usersTable.findFirst({
+      where: eq(usersTable.email, cleanEmail),
+    });
+    if (!existing) {
+      await db.insert(usersTable).values({
+        id: randomUUID(),
+        email: cleanEmail,
+        name: name.trim(),
+        passwordHash: null,
+        role: "USER",
+      });
+    }
+
     const id = randomUUID();
     await db.insert(faqQuestionsTable).values({
       id,
       name: name.trim(),
-      email: email.trim(),
+      email: cleanEmail,
       phone: phone || "",
       question: question.trim(),
       status: "PENDING",

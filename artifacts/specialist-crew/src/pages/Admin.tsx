@@ -1288,14 +1288,176 @@ function RequestsView({ toast }: { toast: (m: string) => void }) {
   );
 }
 
+/* ── FAQ View ───────────────────────────────────── */
+type FaqQuestion = {
+  id: string; name: string; email: string; phone: string | null;
+  question: string; answer: string | null; status: string; createdAt: string;
+};
+
+function FaqView({ toast }: { toast: (m: string) => void }) {
+  const [questions, setQuestions] = useState<FaqQuestion[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [filter, setFilter] = useState<"ALL" | "PENDING" | "ANSWERED">("PENDING");
+  const [answering, setAnswering] = useState<string | null>(null);
+  const [answerDraft, setAnswerDraft] = useState<Record<string, string>>({});
+  const [saving, setSaving] = useState<string | null>(null);
+
+  const fetchQuestions = useCallback(() => {
+    setLoading(true);
+    fetch("/api/admin/faq", { credentials: "include" })
+      .then(r => r.json())
+      .then(d => { setQuestions(d.questions || []); setLoading(false); })
+      .catch(() => setLoading(false));
+  }, []);
+
+  useEffect(() => { fetchQuestions(); }, [fetchQuestions]);
+
+  const handleAnswer = async (id: string) => {
+    const answer = answerDraft[id]?.trim();
+    if (!answer) return;
+    setSaving(id);
+    await fetch(`/api/admin/faq/${id}`, {
+      method: "PATCH", headers: { "Content-Type": "application/json" },
+      credentials: "include", body: JSON.stringify({ answer }),
+    });
+    setSaving(null);
+    setAnswering(null);
+    setAnswerDraft(d => ({ ...d, [id]: "" }));
+    fetchQuestions();
+    toast("Answer saved");
+  };
+
+  const handleDelete = async (id: string) => {
+    if (!confirm("Delete this question?")) return;
+    await fetch(`/api/admin/faq/${id}`, { method: "DELETE", credentials: "include" });
+    fetchQuestions();
+    toast("Question deleted");
+  };
+
+  const pending = questions.filter(q => q.status === "PENDING").length;
+  const answered = questions.filter(q => q.status === "ANSWERED").length;
+  const filtered = filter === "ALL" ? questions : questions.filter(q => q.status === filter);
+
+  return (
+    <>
+      <div className={styles.statsGrid}>
+        <div className={styles.statCard} style={{ cursor: "pointer", borderColor: filter === "PENDING" ? "#f84125" : undefined }} onClick={() => setFilter(filter === "PENDING" ? "ALL" : "PENDING")}>
+          <div className={styles.statLabel}>Pending</div>
+          <div className={`${styles.statValue} ${filter === "PENDING" ? styles.statAccent : ""}`}>{pending}</div>
+        </div>
+        <div className={styles.statCard} style={{ cursor: "pointer", borderColor: filter === "ANSWERED" ? "#22c55e" : undefined }} onClick={() => setFilter(filter === "ANSWERED" ? "ALL" : "ANSWERED")}>
+          <div className={styles.statLabel}>Answered</div>
+          <div className={styles.statValue} style={{ color: filter === "ANSWERED" ? "#22c55e" : undefined }}>{answered}</div>
+        </div>
+        <div className={styles.statCard}>
+          <div className={styles.statLabel}>Total</div>
+          <div className={styles.statValue}>{questions.length}</div>
+        </div>
+      </div>
+
+      <div className={styles.tableWrap}>
+        <div className={styles.tableHeader}>
+          <span className={styles.tableTitle}>FAQ Questions ({filtered.length})</span>
+          <div style={{ display: "flex", gap: 8 }}>
+            <select className={styles.filterSelect} value={filter} onChange={e => setFilter(e.target.value as typeof filter)}>
+              <option value="ALL">All</option>
+              <option value="PENDING">Pending</option>
+              <option value="ANSWERED">Answered</option>
+            </select>
+            <button className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`} onClick={fetchQuestions}>↻</button>
+          </div>
+        </div>
+
+        {loading ? (
+          <div className={styles.empty}>Loading questions...</div>
+        ) : filtered.length === 0 ? (
+          <div className={styles.empty}>No questions yet.</div>
+        ) : (
+          <div style={{ display: "flex", flexDirection: "column", gap: 12, padding: "12px 0" }}>
+            {filtered.map(q => (
+              <div key={q.id} style={{ background: "#111", border: `1px solid ${q.status === "PENDING" ? "rgba(248,65,37,0.3)" : "rgba(34,197,94,0.2)"}`, borderRadius: 10, padding: "16px 18px" }}>
+                {/* Header */}
+                <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12, marginBottom: 10 }}>
+                  <div>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 3 }}>
+                      <div className={styles.avatar} style={{ width: 28, height: 28, fontSize: "0.75rem" }}>{(q.name || "?").charAt(0).toUpperCase()}</div>
+                      <span className={styles.leadName}>{q.name}</span>
+                      <span className={`${styles.pill} ${q.status === "PENDING" ? styles.pillNew : styles.pillActive}`} style={{ fontSize: "0.65rem" }}>
+                        {q.status === "PENDING" ? "Pendiente" : "Respondida"}
+                      </span>
+                    </div>
+                    <div className={styles.leadSub}>{q.email}{q.phone ? ` · ${q.phone}` : ""}</div>
+                  </div>
+                  <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
+                    <span className={styles.muted} style={{ fontSize: "0.75rem", whiteSpace: "nowrap" }}>
+                      {new Date(q.createdAt).toLocaleDateString("es", { day: "2-digit", month: "short" })}
+                    </span>
+                    <button className={`${styles.btn} ${styles.btnDanger} ${styles.btnSm}`} onClick={() => handleDelete(q.id)}>✕</button>
+                  </div>
+                </div>
+
+                {/* Question */}
+                <div style={{ background: "rgba(255,255,255,0.04)", borderRadius: 6, padding: "10px 12px", marginBottom: 10, fontSize: "0.9rem", color: "#e5e7eb", lineHeight: 1.5 }}>
+                  {q.question}
+                </div>
+
+                {/* Answer or reply area */}
+                {q.status === "ANSWERED" && q.answer ? (
+                  <div style={{ background: "rgba(34,197,94,0.07)", border: "1px solid rgba(34,197,94,0.2)", borderRadius: 6, padding: "10px 12px" }}>
+                    <div style={{ fontSize: "0.7rem", fontWeight: 700, color: "#22c55e", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 6 }}>Tu respuesta</div>
+                    <div style={{ fontSize: "0.88rem", color: "#d1fae5", lineHeight: 1.6 }}>{q.answer}</div>
+                    <button
+                      className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`}
+                      style={{ marginTop: 8, fontSize: "0.75rem" }}
+                      onClick={() => { setAnswering(q.id); setAnswerDraft(d => ({ ...d, [q.id]: q.answer || "" })); }}
+                    >
+                      Editar respuesta
+                    </button>
+                  </div>
+                ) : answering === q.id ? (
+                  <div>
+                    <textarea
+                      style={{ width: "100%", padding: "10px 12px", background: "rgba(255,255,255,0.05)", border: "1px solid rgba(248,65,37,0.4)", borderRadius: 6, color: "#fff", fontSize: "0.88rem", fontFamily: "inherit", resize: "vertical", outline: "none", boxSizing: "border-box" }}
+                      rows={4}
+                      placeholder="Escribe tu respuesta..."
+                      value={answerDraft[q.id] || ""}
+                      onChange={e => setAnswerDraft(d => ({ ...d, [q.id]: e.target.value }))}
+                      autoFocus
+                    />
+                    <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
+                      <button className={`${styles.btn} ${styles.btnPrimary} ${styles.btnSm}`} onClick={() => handleAnswer(q.id)} disabled={saving === q.id}>
+                        {saving === q.id ? "Guardando..." : "Guardar respuesta"}
+                      </button>
+                      <button className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`} onClick={() => setAnswering(null)}>Cancelar</button>
+                    </div>
+                  </div>
+                ) : (
+                  <button
+                    className={`${styles.btn} ${styles.btnPrimary} ${styles.btnSm}`}
+                    style={{ fontSize: "0.82rem" }}
+                    onClick={() => setAnswering(q.id)}
+                  >
+                    + Responder
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </>
+  );
+}
+
 /* ── Admin Dashboard (main) ─────────────────────── */
-type View = "analytics" | "leads" | "portfolio" | "clients" | "requests" | "invoices";
+type View = "analytics" | "leads" | "portfolio" | "clients" | "requests" | "invoices" | "faq";
 
 const NAV: { view: View; label: string; section: string }[] = [
   { view: "analytics", label: "Analytics",         section: "Dashboard" },
   { view: "leads",     label: "Leads CRM",         section: "CRM" },
   { view: "clients",   label: "Clients",            section: "CRM" },
   { view: "requests",  label: "Project Requests",  section: "CRM" },
+  { view: "faq",       label: "FAQ Questions",      section: "CRM" },
   { view: "invoices",  label: "Invoices",           section: "Billing" },
   { view: "portfolio", label: "Portfolio",          section: "Content" },
 ];
@@ -1305,6 +1467,7 @@ const TAB_TITLES: Record<View, string> = {
   leads:     "Leads CRM",
   clients:   "Clients",
   requests:  "Project Requests",
+  faq:       "FAQ Questions",
   invoices:  "Invoices",
   portfolio: "Portfolio",
 };
@@ -1377,6 +1540,7 @@ export default function AdminDashboard() {
           {view === "clients"   && <ClientsView toast={showToast} />}
           {view === "requests"  && <RequestsView toast={showToast} />}
           {view === "invoices"  && <InvoicesView toast={showToast} />}
+          {view === "faq"       && <FaqView toast={showToast} />}
         </div>
       </main>
 
