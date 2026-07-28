@@ -1,11 +1,11 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link } from "wouter";
 import styles from "../styles/faq.module.css";
 import SCLogo from "../components/SCLogo";
 
-// ── Static FAQ content ──────────────────────────────────────────────────────
+// ── Static FAQ fallback (shown when DB returns no items) ────────────────────
 
-const FAQ_SECTIONS = [
+const STATIC_FAQ_SECTIONS = [
   {
     category: "Meta Ads",
     icon: "📣",
@@ -203,9 +203,44 @@ function FaqItem({ q, a }: { q: string; a: string }) {
   );
 }
 
+// ── Category icons map ───────────────────────────────────────────────────────
+const CATEGORY_ICONS: Record<string, string> = {
+  "Meta Ads": "📣",
+  "Funnel & Conversión": "🎯",
+  "Página Web & Diseño": "💻",
+};
+function categoryIcon(cat: string) {
+  return CATEGORY_ICONS[cat] ?? "💬";
+}
+
 // ── Page ────────────────────────────────────────────────────────────────────
 
+type DbFaqItem = { id: string; category: string; question: string; answer: string };
+
 export default function FAQ() {
+  const [dbSections, setDbSections] = useState<{ category: string; items: { q: string; a: string }[] }[] | null>(null);
+
+  useEffect(() => {
+    fetch("/api/faq/items")
+      .then(r => r.json())
+      .then(data => {
+        const items: DbFaqItem[] = data.items || [];
+        if (items.length === 0) { setDbSections([]); return; }
+        const map: Record<string, { q: string; a: string }[]> = {};
+        items.forEach(item => {
+          if (!map[item.category]) map[item.category] = [];
+          map[item.category].push({ q: item.question, a: item.answer });
+        });
+        setDbSections(Object.entries(map).map(([category, items]) => ({ category, items })));
+      })
+      .catch(() => setDbSections([]));
+  }, []);
+
+  // Use DB items if available, otherwise fall back to static content
+  const sections = dbSections && dbSections.length > 0
+    ? dbSections
+    : STATIC_FAQ_SECTIONS.map(s => ({ category: s.category, items: s.items.map(i => ({ q: i.q, a: i.a })) }));
+
   return (
     <div className={styles.page}>
       {/* Header */}
@@ -228,10 +263,10 @@ export default function FAQ() {
 
         {/* FAQ sections */}
         <section className={styles.faqSections}>
-          {FAQ_SECTIONS.map(section => (
+          {sections.map(section => (
             <div key={section.category} className={styles.faqSection}>
               <h2 className={styles.sectionTitle}>
-                <span className={styles.sectionIcon}>{section.icon}</span>
+                <span className={styles.sectionIcon}>{categoryIcon(section.category)}</span>
                 {section.category}
               </h2>
               <div className={styles.faqList}>

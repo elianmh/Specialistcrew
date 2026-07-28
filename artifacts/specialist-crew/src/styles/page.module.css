@@ -662,6 +662,53 @@
   text-align: center;
 }
 
+.faqBanner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  margin-top: 3rem;
+  padding: 1.5rem 2rem;
+  background: #0a0a0a;
+  border-radius: 14px;
+  width: 100%;
+  max-width: 860px;
+  box-sizing: border-box;
+}
+.faqBannerText {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+.faqBannerTitle {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #fff;
+  line-height: 1.4;
+}
+.faqBannerSub {
+  font-size: 0.8rem;
+  color: rgba(255,255,255,0.45);
+  line-height: 1.4;
+}
+.faqBannerBtn {
+  flex-shrink: 0;
+  padding: 0.7rem 1.4rem;
+  background: #F84125;
+  color: #fff;
+  border-radius: 8px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background 0.2s;
+}
+.faqBannerBtn:hover { background: #d9341c; }
+@media (max-width: 640px) {
+  .faqBanner { flex-direction: column; align-items: flex-start; }
+  .faqBannerBtn { width: 100%; text-align: center; }
+}
+
 .storySection {
   padding: 10rem 5vw;
   background: #fff;

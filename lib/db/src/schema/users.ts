@@ -142,6 +142,21 @@ export const portfolioTable = pgTable("portfolio", {
 export type PortfolioItem = typeof portfolioTable.$inferSelect;
 export const insertPortfolioSchema = createInsertSchema(portfolioTable).omit({ createdAt: true });
 
+// Admin-managed FAQ content items shown on the /faq page
+// category groups items into accordion sections
+export const faqItemsTable = pgTable("faq_items", {
+  id: text("id").primaryKey(),
+  category: text("category").notNull(),
+  question: text("question").notNull(),
+  answer: text("answer").notNull(),
+  sortOrder: text("sort_order").notNull().default("0"),
+  active: boolean("active").notNull().default(true),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export type FaqItem = typeof faqItemsTable.$inferSelect;
+export const insertFaqItemSchema = createInsertSchema(faqItemsTable).omit({ createdAt: true });
+
 // FAQ questions — submitted by public visitors, answered by admin
 // status: 'PENDING' | 'ANSWERED'
 export const faqQuestionsTable = pgTable("faq_questions", {

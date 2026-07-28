@@ -1,6 +1,6 @@
 import { Router } from "express";
-import { db, usersTable, projectsTable, tasksTable, projectRequestsTable, invoicesTable, faqQuestionsTable } from "@workspace/db";
-import { eq } from "drizzle-orm";
+import { db, usersTable, projectsTable, tasksTable, projectRequestsTable, invoicesTable, faqQuestionsTable, faqItemsTable } from "@workspace/db";
+import { eq, asc } from "drizzle-orm";
 import { randomUUID } from "crypto";
 import bcrypt from "bcryptjs";
 import { requireAuth, requireAdmin } from "../middleware/auth";
@@ -248,6 +248,68 @@ router.patch("/requests/:id", async (req, res) => {
     res.json({ ok: true });
   } catch (err) {
     req.log.error({ err }, "update request status error");
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
+/* ── FAQ Items (admin-managed content shown on /faq page) ── */
+
+router.get("/faq/items", async (req, res) => {
+  try {
+    const items = await db.query.faqItemsTable.findMany({
+      orderBy: [asc(faqItemsTable.sortOrder), asc(faqItemsTable.createdAt)],
+    });
+    res.json({ items });
+  } catch (err) {
+    req.log.error({ err }, "admin faq items list error");
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
+router.post("/faq/items", async (req, res) => {
+  const { category, question, answer, sortOrder } = req.body;
+  if (!category?.trim() || !question?.trim() || !answer?.trim()) {
+    res.status(400).json({ error: "category, question and answer are required" });
+    return;
+  }
+  try {
+    const id = randomUUID();
+    await db.insert(faqItemsTable).values({
+      id, category: category.trim(), question: question.trim(),
+      answer: answer.trim(), sortOrder: String(sortOrder ?? "0"), active: true,
+    });
+    res.status(201).json({ ok: true, id });
+  } catch (err) {
+    req.log.error({ err }, "admin faq item create error");
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
+router.patch("/faq/items/:id", async (req, res) => {
+  const { id } = req.params;
+  const { category, question, answer, sortOrder, active } = req.body;
+  try {
+    const update: Record<string, unknown> = {};
+    if (category !== undefined) update.category = category;
+    if (question !== undefined) update.question = question;
+    if (answer !== undefined) update.answer = answer;
+    if (sortOrder !== undefined) update.sortOrder = String(sortOrder);
+    if (active !== undefined) update.active = active;
+    await db.update(faqItemsTable).set(update).where(eq(faqItemsTable.id, id));
+    res.json({ ok: true });
+  } catch (err) {
+    req.log.error({ err }, "admin faq item update error");
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
+router.delete("/faq/items/:id", async (req, res) => {
+  const { id } = req.params;
+  try {
+    await db.delete(faqItemsTable).where(eq(faqItemsTable.id, id));
+    res.json({ ok: true });
+  } catch (err) {
+    req.log.error({ err }, "admin faq item delete error");
     res.status(500).json({ error: "Server error" });
   }
 });

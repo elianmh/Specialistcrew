@@ -1293,21 +1293,30 @@ type FaqQuestion = {
   id: string; name: string; email: string; phone: string | null;
   question: string; answer: string | null; status: string; createdAt: string;
 };
+type FaqItem = {
+  id: string; category: string; question: string; answer: string;
+  sortOrder: string; active: boolean;
+};
+
+const BLANK_ITEM = { category: "", question: "", answer: "", sortOrder: "0" };
 
 function FaqView({ toast }: { toast: (m: string) => void }) {
+  const [tab, setTab] = useState<"questions" | "content">("questions");
+
+  /* ─ Submitted questions ─ */
   const [questions, setQuestions] = useState<FaqQuestion[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [qLoading, setQLoading] = useState(true);
   const [filter, setFilter] = useState<"ALL" | "PENDING" | "ANSWERED">("PENDING");
   const [answering, setAnswering] = useState<string | null>(null);
   const [answerDraft, setAnswerDraft] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState<string | null>(null);
 
   const fetchQuestions = useCallback(() => {
-    setLoading(true);
+    setQLoading(true);
     fetch("/api/admin/faq", { credentials: "include" })
       .then(r => r.json())
-      .then(d => { setQuestions(d.questions || []); setLoading(false); })
-      .catch(() => setLoading(false));
+      .then(d => { setQuestions(d.questions || []); setQLoading(false); })
+      .catch(() => setQLoading(false));
   }, []);
 
   useEffect(() => { fetchQuestions(); }, [fetchQuestions]);
@@ -1320,131 +1329,301 @@ function FaqView({ toast }: { toast: (m: string) => void }) {
       method: "PATCH", headers: { "Content-Type": "application/json" },
       credentials: "include", body: JSON.stringify({ answer }),
     });
-    setSaving(null);
-    setAnswering(null);
+    setSaving(null); setAnswering(null);
     setAnswerDraft(d => ({ ...d, [id]: "" }));
-    fetchQuestions();
-    toast("Answer saved");
+    fetchQuestions(); toast("Respuesta guardada");
   };
 
-  const handleDelete = async (id: string) => {
-    if (!confirm("Delete this question?")) return;
+  const handleDeleteQ = async (id: string) => {
+    if (!confirm("¿Eliminar esta pregunta?")) return;
     await fetch(`/api/admin/faq/${id}`, { method: "DELETE", credentials: "include" });
-    fetchQuestions();
-    toast("Question deleted");
+    fetchQuestions(); toast("Pregunta eliminada");
   };
 
+  /* ─ FAQ content items ─ */
+  const [items, setItems] = useState<FaqItem[]>([]);
+  const [iLoading, setILoading] = useState(true);
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [addForm, setAddForm] = useState(BLANK_ITEM);
+  const [addSaving, setAddSaving] = useState(false);
+  const [addError, setAddError] = useState("");
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editForm, setEditForm] = useState(BLANK_ITEM);
+  const [editSaving, setEditSaving] = useState(false);
+
+  const fetchItems = useCallback(() => {
+    setILoading(true);
+    fetch("/api/admin/faq/items", { credentials: "include" })
+      .then(r => r.json())
+      .then(d => { setItems(d.items || []); setILoading(false); })
+      .catch(() => setILoading(false));
+  }, []);
+
+  useEffect(() => { if (tab === "content") fetchItems(); }, [tab, fetchItems]);
+
+  const handleAddItem = async () => {
+    if (!addForm.category.trim() || !addForm.question.trim() || !addForm.answer.trim()) {
+      setAddError("Categoría, pregunta y respuesta son requeridos."); return;
+    }
+    setAddSaving(true); setAddError("");
+    const res = await fetch("/api/admin/faq/items", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      credentials: "include", body: JSON.stringify(addForm),
+    });
+    setAddSaving(false);
+    if (!res.ok) { setAddError("Error al guardar."); return; }
+    setAddForm(BLANK_ITEM); setShowAddForm(false);
+    fetchItems(); toast("Pregunta agregada al FAQ");
+  };
+
+  const startEdit = (item: FaqItem) => {
+    setEditingId(item.id);
+    setEditForm({ category: item.category, question: item.question, answer: item.answer, sortOrder: item.sortOrder });
+  };
+
+  const handleSaveEdit = async () => {
+    if (!editingId) return;
+    setEditSaving(true);
+    await fetch(`/api/admin/faq/items/${editingId}`, {
+      method: "PATCH", headers: { "Content-Type": "application/json" },
+      credentials: "include", body: JSON.stringify(editForm),
+    });
+    setEditSaving(false); setEditingId(null);
+    fetchItems(); toast("Pregunta actualizada");
+  };
+
+  const handleToggleItem = async (id: string, active: boolean) => {
+    await fetch(`/api/admin/faq/items/${id}`, {
+      method: "PATCH", headers: { "Content-Type": "application/json" },
+      credentials: "include", body: JSON.stringify({ active: !active }),
+    });
+    fetchItems(); toast(active ? "Oculta del FAQ" : "Visible en el FAQ");
+  };
+
+  const handleDeleteItem = async (id: string) => {
+    if (!confirm("¿Eliminar esta entrada del FAQ?")) return;
+    await fetch(`/api/admin/faq/items/${id}`, { method: "DELETE", credentials: "include" });
+    fetchItems(); toast("Entrada eliminada");
+  };
+
+  /* ─ Render ─ */
   const pending = questions.filter(q => q.status === "PENDING").length;
   const answered = questions.filter(q => q.status === "ANSWERED").length;
-  const filtered = filter === "ALL" ? questions : questions.filter(q => q.status === filter);
+  const filteredQ = filter === "ALL" ? questions : questions.filter(q => q.status === filter);
+
+  const inputStyle: React.CSSProperties = { width: "100%", padding: "7px 10px", background: "#1a1a1a", border: "1px solid #333", borderRadius: 6, color: "#fff", fontSize: "0.85rem", fontFamily: "inherit", boxSizing: "border-box" as const, outline: "none" };
+  const taStyle: React.CSSProperties = { ...inputStyle, resize: "vertical" as const };
 
   return (
     <>
-      <div className={styles.statsGrid}>
-        <div className={styles.statCard} style={{ cursor: "pointer", borderColor: filter === "PENDING" ? "#f84125" : undefined }} onClick={() => setFilter(filter === "PENDING" ? "ALL" : "PENDING")}>
-          <div className={styles.statLabel}>Pending</div>
-          <div className={`${styles.statValue} ${filter === "PENDING" ? styles.statAccent : ""}`}>{pending}</div>
-        </div>
-        <div className={styles.statCard} style={{ cursor: "pointer", borderColor: filter === "ANSWERED" ? "#22c55e" : undefined }} onClick={() => setFilter(filter === "ANSWERED" ? "ALL" : "ANSWERED")}>
-          <div className={styles.statLabel}>Answered</div>
-          <div className={styles.statValue} style={{ color: filter === "ANSWERED" ? "#22c55e" : undefined }}>{answered}</div>
-        </div>
-        <div className={styles.statCard}>
-          <div className={styles.statLabel}>Total</div>
-          <div className={styles.statValue}>{questions.length}</div>
-        </div>
+      {/* Tab switcher */}
+      <div style={{ display: "flex", gap: 6, marginBottom: 20 }}>
+        <button
+          className={`${styles.btn} ${tab === "questions" ? styles.btnPrimary : styles.btnSecondary} ${styles.btnSm}`}
+          onClick={() => setTab("questions")}
+        >
+          Preguntas recibidas {pending > 0 && `(${pending} pendientes)`}
+        </button>
+        <button
+          className={`${styles.btn} ${tab === "content" ? styles.btnPrimary : styles.btnSecondary} ${styles.btnSm}`}
+          onClick={() => setTab("content")}
+        >
+          Contenido del FAQ
+        </button>
       </div>
 
-      <div className={styles.tableWrap}>
-        <div className={styles.tableHeader}>
-          <span className={styles.tableTitle}>FAQ Questions ({filtered.length})</span>
-          <div style={{ display: "flex", gap: 8 }}>
-            <select className={styles.filterSelect} value={filter} onChange={e => setFilter(e.target.value as typeof filter)}>
-              <option value="ALL">All</option>
-              <option value="PENDING">Pending</option>
-              <option value="ANSWERED">Answered</option>
-            </select>
-            <button className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`} onClick={fetchQuestions}>↻</button>
-          </div>
-        </div>
-
-        {loading ? (
-          <div className={styles.empty}>Loading questions...</div>
-        ) : filtered.length === 0 ? (
-          <div className={styles.empty}>No questions yet.</div>
-        ) : (
-          <div style={{ display: "flex", flexDirection: "column", gap: 12, padding: "12px 0" }}>
-            {filtered.map(q => (
-              <div key={q.id} style={{ background: "#111", border: `1px solid ${q.status === "PENDING" ? "rgba(248,65,37,0.3)" : "rgba(34,197,94,0.2)"}`, borderRadius: 10, padding: "16px 18px" }}>
-                {/* Header */}
-                <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12, marginBottom: 10 }}>
-                  <div>
-                    <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 3 }}>
-                      <div className={styles.avatar} style={{ width: 28, height: 28, fontSize: "0.75rem" }}>{(q.name || "?").charAt(0).toUpperCase()}</div>
-                      <span className={styles.leadName}>{q.name}</span>
-                      <span className={`${styles.pill} ${q.status === "PENDING" ? styles.pillNew : styles.pillActive}`} style={{ fontSize: "0.65rem" }}>
-                        {q.status === "PENDING" ? "Pendiente" : "Respondida"}
-                      </span>
-                    </div>
-                    <div className={styles.leadSub}>{q.email}{q.phone ? ` · ${q.phone}` : ""}</div>
-                  </div>
-                  <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
-                    <span className={styles.muted} style={{ fontSize: "0.75rem", whiteSpace: "nowrap" }}>
-                      {new Date(q.createdAt).toLocaleDateString("es", { day: "2-digit", month: "short" })}
-                    </span>
-                    <button className={`${styles.btn} ${styles.btnDanger} ${styles.btnSm}`} onClick={() => handleDelete(q.id)}>✕</button>
-                  </div>
-                </div>
-
-                {/* Question */}
-                <div style={{ background: "rgba(255,255,255,0.04)", borderRadius: 6, padding: "10px 12px", marginBottom: 10, fontSize: "0.9rem", color: "#e5e7eb", lineHeight: 1.5 }}>
-                  {q.question}
-                </div>
-
-                {/* Answer or reply area */}
-                {q.status === "ANSWERED" && q.answer ? (
-                  <div style={{ background: "rgba(34,197,94,0.07)", border: "1px solid rgba(34,197,94,0.2)", borderRadius: 6, padding: "10px 12px" }}>
-                    <div style={{ fontSize: "0.7rem", fontWeight: 700, color: "#22c55e", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 6 }}>Tu respuesta</div>
-                    <div style={{ fontSize: "0.88rem", color: "#d1fae5", lineHeight: 1.6 }}>{q.answer}</div>
-                    <button
-                      className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`}
-                      style={{ marginTop: 8, fontSize: "0.75rem" }}
-                      onClick={() => { setAnswering(q.id); setAnswerDraft(d => ({ ...d, [q.id]: q.answer || "" })); }}
-                    >
-                      Editar respuesta
-                    </button>
-                  </div>
-                ) : answering === q.id ? (
-                  <div>
-                    <textarea
-                      style={{ width: "100%", padding: "10px 12px", background: "rgba(255,255,255,0.05)", border: "1px solid rgba(248,65,37,0.4)", borderRadius: 6, color: "#fff", fontSize: "0.88rem", fontFamily: "inherit", resize: "vertical", outline: "none", boxSizing: "border-box" }}
-                      rows={4}
-                      placeholder="Escribe tu respuesta..."
-                      value={answerDraft[q.id] || ""}
-                      onChange={e => setAnswerDraft(d => ({ ...d, [q.id]: e.target.value }))}
-                      autoFocus
-                    />
-                    <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
-                      <button className={`${styles.btn} ${styles.btnPrimary} ${styles.btnSm}`} onClick={() => handleAnswer(q.id)} disabled={saving === q.id}>
-                        {saving === q.id ? "Guardando..." : "Guardar respuesta"}
-                      </button>
-                      <button className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`} onClick={() => setAnswering(null)}>Cancelar</button>
-                    </div>
-                  </div>
-                ) : (
-                  <button
-                    className={`${styles.btn} ${styles.btnPrimary} ${styles.btnSm}`}
-                    style={{ fontSize: "0.82rem" }}
-                    onClick={() => setAnswering(q.id)}
-                  >
-                    + Responder
-                  </button>
-                )}
+      {/* ── Tab: submitted questions ── */}
+      {tab === "questions" && (
+        <>
+          <div className={styles.statsGrid}>
+            {[
+              { label: "Pendientes", val: pending, key: "PENDING" as const, color: "#f84125" },
+              { label: "Respondidas", val: answered, key: "ANSWERED" as const, color: "#22c55e" },
+              { label: "Total", val: questions.length, key: "ALL" as const, color: undefined },
+            ].map(s => (
+              <div key={s.key} className={styles.statCard}
+                style={{ cursor: "pointer", borderColor: filter === s.key ? s.color : undefined }}
+                onClick={() => setFilter(s.key)}
+              >
+                <div className={styles.statLabel}>{s.label}</div>
+                <div className={styles.statValue} style={{ color: filter === s.key ? s.color : undefined }}>{s.val}</div>
               </div>
             ))}
           </div>
-        )}
-      </div>
+
+          <div className={styles.tableWrap}>
+            <div className={styles.tableHeader}>
+              <span className={styles.tableTitle}>Preguntas del público ({filteredQ.length})</span>
+              <div style={{ display: "flex", gap: 8 }}>
+                <select className={styles.filterSelect} value={filter} onChange={e => setFilter(e.target.value as typeof filter)}>
+                  <option value="ALL">Todas</option>
+                  <option value="PENDING">Pendientes</option>
+                  <option value="ANSWERED">Respondidas</option>
+                </select>
+                <button className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`} onClick={fetchQuestions}>↻</button>
+              </div>
+            </div>
+
+            {qLoading ? <div className={styles.empty}>Cargando...</div>
+              : filteredQ.length === 0 ? <div className={styles.empty}>No hay preguntas.</div>
+              : (
+                <div style={{ display: "flex", flexDirection: "column", gap: 12, padding: "12px 0" }}>
+                  {filteredQ.map(q => (
+                    <div key={q.id} style={{ background: "#111", border: `1px solid ${q.status === "PENDING" ? "rgba(248,65,37,0.3)" : "rgba(34,197,94,0.2)"}`, borderRadius: 10, padding: "16px 18px" }}>
+                      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12, marginBottom: 10 }}>
+                        <div>
+                          <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 3 }}>
+                            <div className={styles.avatar} style={{ width: 28, height: 28, fontSize: "0.75rem" }}>{(q.name || "?").charAt(0).toUpperCase()}</div>
+                            <span className={styles.leadName}>{q.name}</span>
+                            <span className={`${styles.pill} ${q.status === "PENDING" ? styles.pillNew : styles.pillActive}`} style={{ fontSize: "0.65rem" }}>
+                              {q.status === "PENDING" ? "Pendiente" : "Respondida"}
+                            </span>
+                          </div>
+                          <div className={styles.leadSub}>{q.email}{q.phone ? ` · ${q.phone}` : ""}</div>
+                        </div>
+                        <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
+                          <span className={styles.muted} style={{ fontSize: "0.75rem", whiteSpace: "nowrap" }}>
+                            {new Date(q.createdAt).toLocaleDateString("es", { day: "2-digit", month: "short" })}
+                          </span>
+                          <button className={`${styles.btn} ${styles.btnDanger} ${styles.btnSm}`} onClick={() => handleDeleteQ(q.id)}>✕</button>
+                        </div>
+                      </div>
+                      <div style={{ background: "rgba(255,255,255,0.04)", borderRadius: 6, padding: "10px 12px", marginBottom: 10, fontSize: "0.9rem", color: "#e5e7eb", lineHeight: 1.5 }}>
+                        {q.question}
+                      </div>
+                      {q.status === "ANSWERED" && q.answer ? (
+                        <div style={{ background: "rgba(34,197,94,0.07)", border: "1px solid rgba(34,197,94,0.2)", borderRadius: 6, padding: "10px 12px" }}>
+                          <div style={{ fontSize: "0.7rem", fontWeight: 700, color: "#22c55e", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 6 }}>Tu respuesta</div>
+                          <div style={{ fontSize: "0.88rem", color: "#d1fae5", lineHeight: 1.6 }}>{q.answer}</div>
+                          <button className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`} style={{ marginTop: 8, fontSize: "0.75rem" }}
+                            onClick={() => { setAnswering(q.id); setAnswerDraft(d => ({ ...d, [q.id]: q.answer || "" })); }}>
+                            Editar
+                          </button>
+                        </div>
+                      ) : answering === q.id ? (
+                        <div>
+                          <textarea style={{ ...taStyle, border: "1px solid rgba(248,65,37,0.4)" }} rows={4}
+                            placeholder="Escribe tu respuesta..." value={answerDraft[q.id] || ""}
+                            onChange={e => setAnswerDraft(d => ({ ...d, [q.id]: e.target.value }))} autoFocus />
+                          <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
+                            <button className={`${styles.btn} ${styles.btnPrimary} ${styles.btnSm}`} onClick={() => handleAnswer(q.id)} disabled={saving === q.id}>
+                              {saving === q.id ? "Guardando..." : "Guardar respuesta"}
+                            </button>
+                            <button className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`} onClick={() => setAnswering(null)}>Cancelar</button>
+                          </div>
+                        </div>
+                      ) : (
+                        <button className={`${styles.btn} ${styles.btnPrimary} ${styles.btnSm}`} style={{ fontSize: "0.82rem" }} onClick={() => setAnswering(q.id)}>
+                          + Responder
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+          </div>
+        </>
+      )}
+
+      {/* ── Tab: FAQ content management ── */}
+      {tab === "content" && (
+        <>
+          {showAddForm && (
+            <div className={styles.formPanel}>
+              <div className={styles.formPanelTitle}>Nueva entrada al FAQ</div>
+              <div className={styles.formRow}>
+                <div className={styles.field}>
+                  <label className={styles.fieldLabel}>Categoría *</label>
+                  <input style={inputStyle} placeholder="ej. Meta Ads" value={addForm.category}
+                    onChange={e => setAddForm(f => ({ ...f, category: e.target.value }))} />
+                </div>
+                <div className={styles.field}>
+                  <label className={styles.fieldLabel}>Orden (número)</label>
+                  <input style={inputStyle} type="number" placeholder="0" value={addForm.sortOrder}
+                    onChange={e => setAddForm(f => ({ ...f, sortOrder: e.target.value }))} />
+                </div>
+                <div className={`${styles.field} ${styles.fieldFull}`}>
+                  <label className={styles.fieldLabel}>Pregunta *</label>
+                  <input style={inputStyle} placeholder="¿Cuánto cuesta...?" value={addForm.question}
+                    onChange={e => setAddForm(f => ({ ...f, question: e.target.value }))} />
+                </div>
+                <div className={`${styles.field} ${styles.fieldFull}`}>
+                  <label className={styles.fieldLabel}>Respuesta *</label>
+                  <textarea style={taStyle} rows={4} placeholder="La respuesta completa..." value={addForm.answer}
+                    onChange={e => setAddForm(f => ({ ...f, answer: e.target.value }))} />
+                </div>
+              </div>
+              {addError && <p className={styles.formPanelError}>{addError}</p>}
+              <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
+                <button className={`${styles.btn} ${styles.btnPrimary} ${styles.btnSm}`} onClick={handleAddItem} disabled={addSaving}>
+                  {addSaving ? "Guardando..." : "Agregar al FAQ"}
+                </button>
+                <button className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`} onClick={() => { setShowAddForm(false); setAddError(""); }}>Cancelar</button>
+              </div>
+            </div>
+          )}
+
+          <div className={styles.tableWrap}>
+            <div className={styles.tableHeader}>
+              <span className={styles.tableTitle}>Contenido del FAQ ({items.length})</span>
+              <div style={{ display: "flex", gap: 8 }}>
+                <button className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`} onClick={fetchItems}>↻</button>
+                <button className={`${styles.btn} ${styles.btnPrimary} ${styles.btnSm}`} onClick={() => setShowAddForm(v => !v)}>
+                  {showAddForm ? "Cancelar" : "+ Nueva entrada"}
+                </button>
+              </div>
+            </div>
+
+            {iLoading ? <div className={styles.empty}>Cargando...</div>
+              : items.length === 0 ? <div className={styles.empty}>No hay entradas. El FAQ muestra el contenido estático por defecto. Agrega entradas aquí para reemplazarlo.</div>
+              : (
+                <div style={{ display: "flex", flexDirection: "column", gap: 10, padding: "12px 0" }}>
+                  {items.map(item => (
+                    <div key={item.id} style={{ background: "#111", border: `1px solid ${item.active ? "rgba(255,255,255,0.1)" : "rgba(255,255,255,0.04)"}`, borderRadius: 10, padding: "14px 16px", opacity: item.active ? 1 : 0.5 }}>
+                      {editingId === item.id ? (
+                        <div>
+                          <div style={{ display: "grid", gridTemplateColumns: "1fr 80px", gap: 8, marginBottom: 8 }}>
+                            <input style={inputStyle} placeholder="Categoría" value={editForm.category}
+                              onChange={e => setEditForm(f => ({ ...f, category: e.target.value }))} />
+                            <input style={inputStyle} type="number" placeholder="Orden" value={editForm.sortOrder}
+                              onChange={e => setEditForm(f => ({ ...f, sortOrder: e.target.value }))} />
+                          </div>
+                          <input style={{ ...inputStyle, marginBottom: 8 }} placeholder="Pregunta" value={editForm.question}
+                            onChange={e => setEditForm(f => ({ ...f, question: e.target.value }))} />
+                          <textarea style={{ ...taStyle, marginBottom: 8 }} rows={3} placeholder="Respuesta" value={editForm.answer}
+                            onChange={e => setEditForm(f => ({ ...f, answer: e.target.value }))} />
+                          <div style={{ display: "flex", gap: 8 }}>
+                            <button className={`${styles.btn} ${styles.btnPrimary} ${styles.btnSm}`} onClick={handleSaveEdit} disabled={editSaving}>
+                              {editSaving ? "Guardando..." : "Guardar cambios"}
+                            </button>
+                            <button className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`} onClick={() => setEditingId(null)}>Cancelar</button>
+                          </div>
+                        </div>
+                      ) : (
+                        <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
+                              <span className={styles.leadService}>{item.category}</span>
+                              {!item.active && <span className={`${styles.pill} ${styles.pillHidden}`} style={{ fontSize: "0.62rem" }}>Oculta</span>}
+                              <span className={styles.muted} style={{ fontSize: "0.72rem" }}>#{item.sortOrder}</span>
+                            </div>
+                            <div className={styles.leadName} style={{ marginBottom: 4, fontSize: "0.88rem" }}>{item.question}</div>
+                            <div className={styles.leadSub} style={{ fontSize: "0.8rem", lineHeight: 1.5 }}>{item.answer.slice(0, 120)}{item.answer.length > 120 ? "…" : ""}</div>
+                          </div>
+                          <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
+                            <button className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`} onClick={() => startEdit(item)}>Editar</button>
+                            <button className={styles.btnIcon} onClick={() => handleToggleItem(item.id, item.active)} title={item.active ? "Ocultar" : "Mostrar"}>{item.active ? "On" : "Off"}</button>
+                            <button className={`${styles.btn} ${styles.btnDanger} ${styles.btnSm}`} onClick={() => handleDeleteItem(item.id)}>✕</button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+          </div>
+        </>
+      )}
     </>
   );
 }

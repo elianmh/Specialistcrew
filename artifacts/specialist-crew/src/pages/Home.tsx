@@ -670,6 +670,13 @@ export default function Home() {
         <h2 className={styles.chatTitle}>Explore Your Idea</h2>
         <p className={styles.chatSubtitle}>Chat with our AI consultant to build your perfect quote.</p>
         <Chatbot />
+        <div className={styles.faqBanner}>
+          <div className={styles.faqBannerText}>
+            <span className={styles.faqBannerTitle}>¿Tienes preguntas sobre Meta Ads, funnels o páginas web?</span>
+            <span className={styles.faqBannerSub}>Respondemos las más comunes. Si la tuya no está, la respondemos directamente.</span>
+          </div>
+          <a href="/faq" className={styles.faqBannerBtn}>Ver preguntas frecuentes →</a>
+        </div>
       </section>
 
       <footer className={styles.footer}>
