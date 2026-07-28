@@ -142,6 +142,23 @@ export const portfolioTable = pgTable("portfolio", {
 export type PortfolioItem = typeof portfolioTable.$inferSelect;
 export const insertPortfolioSchema = createInsertSchema(portfolioTable).omit({ createdAt: true });
 
+// FAQ questions — submitted by public visitors, answered by admin
+// status: 'PENDING' | 'ANSWERED'
+export const faqQuestionsTable = pgTable("faq_questions", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  email: text("email").notNull(),
+  phone: text("phone").default(""),
+  question: text("question").notNull(),
+  answer: text("answer").default(""),
+  status: text("status").notNull().default("PENDING"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  answeredAt: timestamp("answered_at"),
+});
+
+export type FaqQuestion = typeof faqQuestionsTable.$inferSelect;
+export const insertFaqQuestionSchema = createInsertSchema(faqQuestionsTable).omit({ createdAt: true, answeredAt: true });
+
 export const insertUserSchema = createInsertSchema(usersTable).omit({ createdAt: true });
 export const insertProjectSchema = createInsertSchema(projectsTable).omit({ createdAt: true });
 export const insertTaskSchema = createInsertSchema(tasksTable).omit({ createdAt: true });

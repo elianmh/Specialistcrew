@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { db, usersTable, projectsTable, tasksTable, projectRequestsTable, invoicesTable } from "@workspace/db";
+import { db, usersTable, projectsTable, tasksTable, projectRequestsTable, invoicesTable, faqQuestionsTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
 import { randomUUID } from "crypto";
 import bcrypt from "bcryptjs";
@@ -248,6 +248,50 @@ router.patch("/requests/:id", async (req, res) => {
     res.json({ ok: true });
   } catch (err) {
     req.log.error({ err }, "update request status error");
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
+/* ── FAQ Questions ── */
+
+router.get("/faq", async (req, res) => {
+  try {
+    const questions = await db.query.faqQuestionsTable.findMany({
+      orderBy: (q, { desc }) => [desc(q.createdAt)],
+    });
+    res.json({ questions });
+  } catch (err) {
+    req.log.error({ err }, "admin faq list error");
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
+router.patch("/faq/:id", async (req, res) => {
+  const { id } = req.params;
+  const { answer } = req.body;
+  if (!answer || typeof answer !== "string" || !answer.trim()) {
+    res.status(400).json({ error: "Answer is required" });
+    return;
+  }
+  try {
+    await db
+      .update(faqQuestionsTable)
+      .set({ answer: answer.trim(), status: "ANSWERED", answeredAt: new Date() })
+      .where(eq(faqQuestionsTable.id, id));
+    res.json({ ok: true });
+  } catch (err) {
+    req.log.error({ err }, "admin faq answer error");
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
+router.delete("/faq/:id", async (req, res) => {
+  const { id } = req.params;
+  try {
+    await db.delete(faqQuestionsTable).where(eq(faqQuestionsTable.id, id));
+    res.json({ ok: true });
+  } catch (err) {
+    req.log.error({ err }, "admin faq delete error");
     res.status(500).json({ error: "Server error" });
   }
 });
