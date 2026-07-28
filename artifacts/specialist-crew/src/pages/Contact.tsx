@@ -202,11 +202,11 @@ export default function Contact() {
           <div className={contactStyles.left}>
             <span className={styles.funnelEyebrow}>Start here</span>
             <h1 className={contactStyles.heading}>
-              Let's engineer your<br />
-              <span className={contactStyles.headingAccent}>unfair advantage.</span>
+              Meta Ads, Web Design &amp; AI —<br />
+              <span className={contactStyles.headingAccent}>Let's build your unfair advantage.</span>
             </h1>
             <p className={contactStyles.sub}>
-              Fill out the form and we'll reach out to understand exactly how we can help your business grow.
+              Tell us what you need — Meta Ads, a high-converting website, AI automation, or all of the above. We'll reach out with a plan.
             </p>
             <LeadFunnel selectedServices={selectedServices} />
           </div>

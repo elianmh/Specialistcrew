@@ -477,7 +477,8 @@ export default function Home() {
 
           <div className={styles.maskLayer}>
             <div className={styles.logoWrapper}>
-              <h1 className={`${styles.massiveTitle} heroTitle`}>
+              {/* aria-hidden: the solid layer h1 below is the real SEO h1 */}
+              <h1 aria-hidden="true" className={`${styles.massiveTitle} heroTitle`}>
                 <span>We engineer</span>
                 <span className={styles.whiteText}>Unfair</span>
                 <span>Digital</span>
@@ -672,10 +673,10 @@ export default function Home() {
         <Chatbot />
         <div className={styles.faqBanner}>
           <div className={styles.faqBannerText}>
-            <span className={styles.faqBannerTitle}>¿Tienes preguntas sobre Meta Ads, funnels o páginas web?</span>
-            <span className={styles.faqBannerSub}>Respondemos las más comunes. Si la tuya no está, la respondemos directamente.</span>
+            <span className={styles.faqBannerTitle}>Questions about Meta Ads, funnels, or web design?</span>
+            <span className={styles.faqBannerSub}>We answer the most common ones. If yours isn't there, we'll answer it directly.</span>
           </div>
-          <a href="/faq" className={styles.faqBannerBtn}>Ver preguntas frecuentes →</a>
+          <a href="/faq" className={styles.faqBannerBtn}>View FAQ →</a>
         </div>
       </section>
 
