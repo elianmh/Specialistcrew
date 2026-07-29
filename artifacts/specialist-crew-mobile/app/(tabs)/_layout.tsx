@@ -8,8 +8,12 @@ import React from "react";
 import { Platform, StyleSheet, View, useColorScheme } from "react-native";
 
 import { useColors } from "@/hooks/useColors";
+import { useAuth } from "@/context/AuthContext";
 
 function NativeTabLayout() {
+  const { user } = useAuth();
+  const isAdmin = user?.role === "ADMIN";
+
   return (
     <NativeTabs>
       <NativeTabs.Trigger name="index">
@@ -20,6 +24,12 @@ function NativeTabLayout() {
         <Icon sf={{ default: "bubble.left", selected: "bubble.left.fill" }} />
         <Label>Assistant</Label>
       </NativeTabs.Trigger>
+      {isAdmin && (
+        <NativeTabs.Trigger name="leads">
+          <Icon sf={{ default: "person.2", selected: "person.2.fill" }} />
+          <Label>Leads</Label>
+        </NativeTabs.Trigger>
+      )}
       <NativeTabs.Trigger name="profile">
         <Icon sf={{ default: "person", selected: "person.fill" }} />
         <Label>Profile</Label>
@@ -34,6 +44,8 @@ function ClassicTabLayout() {
   const isDark = colorScheme === "dark";
   const isIOS = Platform.OS === "ios";
   const isWeb = Platform.OS === "web";
+  const { user } = useAuth();
+  const isAdmin = user?.role === "ADMIN";
 
   return (
     <Tabs
@@ -87,6 +99,19 @@ function ClassicTabLayout() {
               <SymbolView name="bubble.left" tintColor={color} size={22} />
             ) : (
               <Feather name="message-circle" size={20} color={color} />
+            ),
+        }}
+      />
+      <Tabs.Screen
+        name="leads"
+        options={{
+          title: "Leads",
+          tabBarButton: isAdmin ? undefined : () => null,
+          tabBarIcon: ({ color }) =>
+            isIOS ? (
+              <SymbolView name="person.2" tintColor={color} size={22} />
+            ) : (
+              <Feather name="users" size={20} color={color} />
             ),
         }}
       />

@@ -25,9 +25,38 @@ async function apiFetch(
 
 export const api = {
   getPortalData: () => apiFetch("/api/portal/data"),
+  getLeads: () => apiFetch("/api/admin/leads"),
+  updateLead: (id: string, body: Partial<Lead>) =>
+    apiFetch(`/api/admin/leads/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(body),
+    }),
 };
 
 export type Task = { id: string; title: string; completed: boolean };
 export type Project = { id: string; title: string; tasks: Task[] };
 export type Chat = { id: string; title: string; createdAt: string };
 export type PortalData = { projects: Project[]; chats: Chat[] };
+
+export type LeadStage = "NEW" | "CONTACTED" | "QUALIFIED" | "WON" | "LOST";
+export const LEAD_STAGES: LeadStage[] = ["NEW", "CONTACTED", "QUALIFIED", "WON", "LOST"];
+
+export type Lead = {
+  id: string;
+  name: string;
+  email: string | null;
+  phone: string | null;
+  company: string | null;
+  opportunityName: string;
+  value: string;
+  status: string;
+  source: string;
+  stage: LeadStage;
+  notes: string;
+  service: string;
+  budget: string;
+  timeframe: string;
+  tags: string;
+  createdAt: string;
+  updatedAt: string;
+};
