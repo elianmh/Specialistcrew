@@ -1572,6 +1572,149 @@ tbody tr:hover {
   gap: 3px;
 }
 
+/* ═══════════════════════════════════════════
+   MODAL TABS (Details / Activity)
+═══════════════════════════════════════════ */
+
+.modalTabs {
+  display: flex;
+  gap: 4px;
+  padding: 0 20px;
+  border-bottom: 1px solid #f0f0f0;
+  background: #fafafa;
+}
+
+.modalTab {
+  padding: 10px 16px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #9ca3af;
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+  margin-bottom: -1px;
+  transition: color 0.15s, border-color 0.15s;
+}
+
+.modalTab:hover { color: #374151; }
+
+.modalTabActive {
+  color: #111827;
+  border-bottom-color: #111827;
+}
+
+/* ═══════════════════════════════════════════
+   ACTIVITY TIMELINE
+═══════════════════════════════════════════ */
+
+.activityFeed {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 8px 0;
+}
+
+.activityItem {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 10px 20px;
+  position: relative;
+}
+
+/* Vertical connecting line between items */
+.activityItem:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 27px;
+  top: 30px;
+  bottom: -10px;
+  width: 1px;
+  background: #f0f0f0;
+}
+
+.activityDot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  margin-top: 3px;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1px currentColor;
+}
+
+.activityDotCreated    { color: #22c55e; background: #22c55e; }
+.activityDotStage      { color: #f59e0b; background: #f59e0b; }
+.activityDotNote       { color: #8b5cf6; background: #8b5cf6; }
+.activityDotField      { color: #3b82f6; background: #3b82f6; }
+
+.activityContent {
+  flex: 1;
+  min-width: 0;
+}
+
+.activityLabel {
+  font-size: 0.82rem;
+  color: #374151;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.activityMeta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 3px;
+}
+
+.activityChange {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.74rem;
+}
+
+.activityOld {
+  color: #9ca3af;
+  text-decoration: line-through;
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.activityArrow { color: #d1d5db; font-size: 0.7rem; }
+
+.activityNew {
+  color: #111827;
+  font-weight: 600;
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.activityActor {
+  font-size: 0.72rem;
+  color: #9ca3af;
+}
+
+.activityTime {
+  font-size: 0.72rem;
+  color: #9ca3af;
+  white-space: nowrap;
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+
+.activityEmpty {
+  text-align: center;
+  color: #9ca3af;
+  font-size: 0.84rem;
+  padding: 40px 20px;
+}
+
 /* Responsive kanban */
 @media (max-width: 768px) {
   .kanbanBoard {

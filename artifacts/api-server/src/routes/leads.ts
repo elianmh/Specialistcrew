@@ -1,8 +1,38 @@
 import { Router } from "express";
-import { db, leadsTable, projectRequestsTable, usersTable } from "@workspace/db";
+import { db, leadsTable, leadActivitiesTable, projectRequestsTable, usersTable } from "@workspace/db";
 import { eq, desc } from "drizzle-orm";
 import { randomUUID } from "crypto";
 import { requireAuth, requireAdmin } from "../middleware/auth";
+
+/* ── Field labels for activity log ── */
+const FIELD_LABELS: Record<string, string> = {
+  name: "Contact name", email: "Email", phone: "Phone", company: "Business name",
+  opportunityName: "Opportunity name", value: "Deal value", status: "Status",
+  stage: "Stage", source: "Source", service: "Service", budget: "Budget",
+  timeframe: "Timeline", tags: "Tags", notes: "Notes", customFields: "Custom fields",
+};
+
+interface Actor { id: string; name: string | null; }
+
+async function logActivity(
+  leadId: string,
+  event: string,
+  actor?: Actor | null,
+  field?: string,
+  oldValue?: string | null,
+  newValue?: string | null,
+) {
+  await db.insert(leadActivitiesTable).values({
+    id:        randomUUID(),
+    leadId,
+    event,
+    field:     field          ?? null,
+    oldValue:  oldValue       ?? null,
+    newValue:  newValue       ?? null,
+    actorId:   actor?.id      ?? null,
+    actorName: actor?.name    ?? null,
+  });
+}
 
 const STAGES  = ["NEW", "CONTACTED", "QUALIFIED", "WON", "LOST"] as const;
 const SOURCES = ["MANUAL", "ADVERTISING", "FORM", "PROJECT_REQUEST", "REFERRAL", "OTHER"] as const;
@@ -57,6 +87,7 @@ router.post("/", async (req, res) => {
       tags:            tags            || "",
       customFields:    customFields    || "{}",
     });
+    await logActivity(id, "created", req.authedUser ?? null);
     const lead = await db.query.leadsTable.findFirst({ where: eq(leadsTable.id, id) });
     res.status(201).json({ lead });
   } catch (err) {
@@ -120,6 +151,7 @@ router.post("/from-request/:requestId", async (req, res) => {
       tags:            "",
       customFields:    "{}",
     });
+    await logActivity(id, "created", req.authedUser ?? null);
     const lead = await db.query.leadsTable.findFirst({ where: eq(leadsTable.id, id) });
     res.status(201).json({ lead });
   } catch (err) {
@@ -142,28 +174,68 @@ router.patch("/:id", async (req, res) => {
   }
 
   try {
-    const updates: Record<string, unknown> = { updatedAt: new Date() };
-    if (name            !== undefined) updates.name            = name;
-    if (email           !== undefined) updates.email           = email;
-    if (phone           !== undefined) updates.phone           = phone;
-    if (company         !== undefined) updates.company         = company;
-    if (notes           !== undefined) updates.notes           = notes;
-    if (stage           !== undefined) updates.stage           = stage;
-    if (opportunityName !== undefined) updates.opportunityName = opportunityName;
-    if (value           !== undefined) updates.value           = value;
-    if (status          !== undefined) updates.status          = status;
-    if (service         !== undefined) updates.service         = service;
-    if (budget          !== undefined) updates.budget          = budget;
-    if (timeframe       !== undefined) updates.timeframe       = timeframe;
-    if (tags            !== undefined) updates.tags            = tags;
-    if (customFields    !== undefined) updates.customFields    = customFields;
+    // Fetch current lead to diff changes
+    const existing = await db.query.leadsTable.findFirst({ where: eq(leadsTable.id, id) });
+    if (!existing) { res.status(404).json({ error: "Lead not found" }); return; }
 
-    await db.update(leadsTable).set(updates).where(eq(leadsTable.id, id));
+    const updates: Record<string, unknown> = { updatedAt: new Date() };
+    const changed: { field: string; oldVal: string; newVal: string }[] = [];
+
+    const track = (field: string, oldVal: unknown, newVal: unknown) => {
+      const o = String(oldVal ?? "");
+      const n = String(newVal ?? "");
+      if (o !== n) {
+        updates[field] = newVal;
+        changed.push({ field, oldVal: o, newVal: n });
+      }
+    };
+
+    if (name            !== undefined) track("name",            existing.name,            name);
+    if (email           !== undefined) track("email",           existing.email,           email);
+    if (phone           !== undefined) track("phone",           existing.phone,           phone);
+    if (company         !== undefined) track("company",         existing.company,         company);
+    if (notes           !== undefined) track("notes",           existing.notes,           notes);
+    if (stage           !== undefined) track("stage",           existing.stage,           stage);
+    if (opportunityName !== undefined) track("opportunityName", existing.opportunityName, opportunityName);
+    if (value           !== undefined) track("value",           existing.value,           value);
+    if (status          !== undefined) track("status",          existing.status,          status);
+    if (service         !== undefined) track("service",         existing.service,         service);
+    if (budget          !== undefined) track("budget",          existing.budget,          budget);
+    if (timeframe       !== undefined) track("timeframe",       existing.timeframe,       timeframe);
+    if (tags            !== undefined) track("tags",            existing.tags,            tags);
+    if (customFields    !== undefined) track("customFields",    existing.customFields,    customFields);
+
+    if (Object.keys(updates).length > 1) { // >1 because updatedAt is always set
+      await db.update(leadsTable).set(updates).where(eq(leadsTable.id, id));
+    }
+
+    // Log each changed field as an activity
+    const actor = req.authedUser ?? null;
+    for (const { field, oldVal, newVal } of changed) {
+      const event = field === "stage" ? "stage_changed"
+                  : field === "notes" ? "note_added"
+                  : "field_updated";
+      await logActivity(id, event, actor, field, oldVal, newVal);
+    }
+
     const lead = await db.query.leadsTable.findFirst({ where: eq(leadsTable.id, id) });
-    if (!lead) { res.status(404).json({ error: "Lead not found" }); return; }
     res.json({ lead });
   } catch (err) {
     req.log.error({ err }, "update lead error");
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
+/* ── Activity log ── */
+router.get("/:id/activities", async (req, res) => {
+  const { id } = req.params;
+  try {
+    const activities = await db.select().from(leadActivitiesTable)
+      .where(eq(leadActivitiesTable.leadId, id))
+      .orderBy(desc(leadActivitiesTable.createdAt));
+    res.json({ activities });
+  } catch (err) {
+    req.log.error({ err }, "lead activities error");
     res.status(500).json({ error: "Server error" });
   }
 });

@@ -22,6 +22,12 @@ type Lead = {
   stage: string; source: string; tags: string; customFields: string;
   createdAt: string; updatedAt: string;
 };
+type LeadActivity = {
+  id: string; leadId: string; event: string;
+  field: string | null; oldValue: string | null; newValue: string | null;
+  actorId: string | null; actorName: string | null;
+  createdAt: string;
+};
 type Invoice = {
   id: string; clientName: string; clientEmail: string | null;
   title: string; amount: string; currency: string; status: string;
@@ -493,6 +499,29 @@ function parseCF(raw: string): CField[] {
 
 function emptyCF(): CField[] { return []; }
 
+/* ── Activity helpers ─────────────────────────── */
+const ACTIVITY_FIELD_LABELS: Record<string, string> = {
+  name: "Contact name", email: "Email", phone: "Phone", company: "Business name",
+  opportunityName: "Opportunity name", value: "Deal value", status: "Status",
+  stage: "Stage", source: "Source", service: "Service", budget: "Budget",
+  timeframe: "Timeline", tags: "Tags", notes: "Notes", customFields: "Custom fields",
+};
+
+function activityLabel(a: LeadActivity): string {
+  if (a.event === "created")      return "Lead created";
+  if (a.event === "stage_changed") return "Stage changed";
+  if (a.event === "note_added")   return "Notes updated";
+  const fl = a.field ? (ACTIVITY_FIELD_LABELS[a.field] ?? a.field) : "Field";
+  return `${fl} updated`;
+}
+
+function activityDotClass(event: string, styles: Record<string, string>): string {
+  if (event === "created")       return `${styles.activityDot} ${styles.activityDotCreated}`;
+  if (event === "stage_changed") return `${styles.activityDot} ${styles.activityDotStage}`;
+  if (event === "note_added")    return `${styles.activityDot} ${styles.activityDotNote}`;
+  return `${styles.activityDot} ${styles.activityDotField}`;
+}
+
 /* ── Lead modal (New + Edit) ──────────────────── */
 function LeadModal({
   lead, onClose, onSave, onDelete, stages,
@@ -522,6 +551,18 @@ function LeadModal({
   });
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState("");
+  const [modalTab, setModalTab] = useState<"details" | "activity">("details");
+  const [activities, setActivities] = useState<LeadActivity[]>([]);
+  const [actLoading, setActLoading] = useState(false);
+
+  useEffect(() => {
+    if (!lead?.id) return;
+    setActLoading(true);
+    fetch(`/api/admin/leads/${lead.id}/activities`, { credentials: "include" })
+      .then(r => r.json())
+      .then(d => { setActivities(d.activities || []); setActLoading(false); })
+      .catch(() => setActLoading(false));
+  }, [lead?.id]);
 
   const set = (k: string, v: unknown) => setForm(f => ({ ...f, [k]: v }));
   const addCF = () => set("cf", [...form.cf, { key: "", value: "" }]);
@@ -564,83 +605,139 @@ function LeadModal({
           <button className={styles.modalClose} onClick={onClose}>✕</button>
         </div>
 
+        {/* Tab row — only for existing leads */}
+        {!isNew && (
+          <div className={styles.modalTabs}>
+            <button
+              className={`${styles.modalTab} ${modalTab === "details" ? styles.modalTabActive : ""}`}
+              onClick={() => setModalTab("details")}
+            >Details</button>
+            <button
+              className={`${styles.modalTab} ${modalTab === "activity" ? styles.modalTabActive : ""}`}
+              onClick={() => setModalTab("activity")}
+            >
+              Activity{activities.length > 0 ? ` (${activities.length})` : ""}
+            </button>
+          </div>
+        )}
+
         <div className={styles.modalBody}>
-          {err && <div className={styles.formPanelError} style={{ marginBottom: 12 }}>{err}</div>}
+          {modalTab === "details" && (
+            <>
+              {err && <div className={styles.formPanelError} style={{ marginBottom: 12 }}>{err}</div>}
 
-          {/* Contact */}
-          <div className={styles.modalSection}>
-            <div className={styles.modalSectionTitle}>Contact Details</div>
-            <div className={styles.formRow}>
-              {inp("name",    "Primary contact name *", { placeholder: "Full name" })}
-              {inp("email",   "Primary email",          { type: "email", placeholder: "email@example.com" })}
-              {inp("phone",   "Primary phone",          { placeholder: "+1 (555) 000-0000" })}
-              {inp("company", "Business / Company",     { placeholder: "Company name" })}
-            </div>
-          </div>
+              {/* Contact */}
+              <div className={styles.modalSection}>
+                <div className={styles.modalSectionTitle}>Contact Details</div>
+                <div className={styles.formRow}>
+                  {inp("name",    "Primary contact name *", { placeholder: "Full name" })}
+                  {inp("email",   "Primary email",          { type: "email", placeholder: "email@example.com" })}
+                  {inp("phone",   "Primary phone",          { placeholder: "+1 (555) 000-0000" })}
+                  {inp("company", "Business / Company",     { placeholder: "Company name" })}
+                </div>
+              </div>
 
-          {/* Opportunity */}
-          <div className={styles.modalSection}>
-            <div className={styles.modalSectionTitle}>Opportunity Details</div>
-            <div className={styles.formRow}>
-              {inp("opportunityName", "Opportunity name *", { full: true, placeholder: "e.g. AI Chatbot + Landing Page" })}
-              <div className={styles.field}>
-                <label className={styles.fieldLabel}>Stage</label>
-                <select className={styles.fieldSelect} value={form.stage} onChange={e => set("stage", e.target.value)}>
-                  {(stages ?? DEFAULT_PIPELINE_STAGES).map(s => <option key={s.id} value={s.id}>{s.label}</option>)}
-                </select>
+              {/* Opportunity */}
+              <div className={styles.modalSection}>
+                <div className={styles.modalSectionTitle}>Opportunity Details</div>
+                <div className={styles.formRow}>
+                  {inp("opportunityName", "Opportunity name *", { full: true, placeholder: "e.g. AI Chatbot + Landing Page" })}
+                  <div className={styles.field}>
+                    <label className={styles.fieldLabel}>Stage</label>
+                    <select className={styles.fieldSelect} value={form.stage} onChange={e => set("stage", e.target.value)}>
+                      {(stages ?? DEFAULT_PIPELINE_STAGES).map(s => <option key={s.id} value={s.id}>{s.label}</option>)}
+                    </select>
+                  </div>
+                  <div className={styles.field}>
+                    <label className={styles.fieldLabel}>Status</label>
+                    <select className={styles.fieldSelect} value={form.status} onChange={e => set("status", e.target.value)}>
+                      <option value="OPEN">Open</option>
+                      <option value="WON">Won</option>
+                      <option value="LOST">Lost</option>
+                    </select>
+                  </div>
+                  <div className={styles.field}>
+                    <label className={styles.fieldLabel}>Value ($)</label>
+                    <input className={styles.fieldInput} type="number" min="0" value={form.value}
+                      onChange={e => set("value", e.target.value)} placeholder="0" />
+                  </div>
+                  <div className={styles.field}>
+                    <label className={styles.fieldLabel}>Source</label>
+                    <select className={styles.fieldSelect} value={form.source} onChange={e => set("source", e.target.value)}>
+                      {Object.entries(SOURCE_META).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+                    </select>
+                  </div>
+                  {inp("service", "Service / Product",  { placeholder: "e.g. AI Development" })}
+                  {inp("budget",  "Budget",             { placeholder: "e.g. $5,000" })}
+                  {inp("tags",    "Tags (comma-sep.)",  { placeholder: "ai, urgent, retargeting" })}
+                  <div className={`${styles.field} ${styles.fieldFull}`}>
+                    <label className={styles.fieldLabel}>Notes</label>
+                    <textarea className={styles.fieldTextarea} value={form.notes || ""}
+                      onChange={e => set("notes", e.target.value)}
+                      placeholder="Internal notes…" rows={3} />
+                  </div>
+                </div>
               </div>
-              <div className={styles.field}>
-                <label className={styles.fieldLabel}>Status</label>
-                <select className={styles.fieldSelect} value={form.status} onChange={e => set("status", e.target.value)}>
-                  <option value="OPEN">Open</option>
-                  <option value="WON">Won</option>
-                  <option value="LOST">Lost</option>
-                </select>
-              </div>
-              <div className={styles.field}>
-                <label className={styles.fieldLabel}>Value ($)</label>
-                <input className={styles.fieldInput} type="number" min="0" value={form.value}
-                  onChange={e => set("value", e.target.value)} placeholder="0" />
-              </div>
-              <div className={styles.field}>
-                <label className={styles.fieldLabel}>Source</label>
-                <select className={styles.fieldSelect} value={form.source} onChange={e => set("source", e.target.value)}>
-                  {Object.entries(SOURCE_META).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
-                </select>
-              </div>
-              {inp("service", "Service / Product",  { placeholder: "e.g. AI Development" })}
-              {inp("budget",  "Budget",             { placeholder: "e.g. $5,000" })}
-              {inp("tags",    "Tags (comma-sep.)",  { placeholder: "ai, urgent, retargeting" })}
-              <div className={`${styles.field} ${styles.fieldFull}`}>
-                <label className={styles.fieldLabel}>Notes</label>
-                <textarea className={styles.fieldTextarea} value={form.notes || ""}
-                  onChange={e => set("notes", e.target.value)}
-                  placeholder="Internal notes…" rows={3} />
-              </div>
-            </div>
-          </div>
 
-          {/* Custom fields */}
-          <div className={styles.modalSection}>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}>
-              <div className={styles.modalSectionTitle} style={{ margin: 0 }}>Custom Fields</div>
-              <button className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`} onClick={addCF}>+ Add Field</button>
-            </div>
-            {form.cf.length === 0 && (
-              <p style={{ fontSize: "0.8rem", color: "#9ca3af", margin: 0 }}>
-                No custom fields. Click "Add Field" to add one.
-              </p>
-            )}
-            {form.cf.map((c, i) => (
-              <div key={i} style={{ display: "flex", gap: 8, marginBottom: 8, alignItems: "center" }}>
-                <input className={styles.fieldInput} value={c.key} onChange={e => setCF(i, "key", e.target.value)}
-                  placeholder="Field name" style={{ flex: "0 0 38%" }} />
-                <input className={styles.fieldInput} value={c.value} onChange={e => setCF(i, "value", e.target.value)}
-                  placeholder="Value" style={{ flex: 1 }} />
-                <button className={`${styles.btn} ${styles.btnDanger} ${styles.btnSm}`} onClick={() => delCF(i)}>✕</button>
+              {/* Custom fields */}
+              <div className={styles.modalSection}>
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}>
+                  <div className={styles.modalSectionTitle} style={{ margin: 0 }}>Custom Fields</div>
+                  <button className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`} onClick={addCF}>+ Add Field</button>
+                </div>
+                {form.cf.length === 0 && (
+                  <p style={{ fontSize: "0.8rem", color: "#9ca3af", margin: 0 }}>
+                    No custom fields. Click "Add Field" to add one.
+                  </p>
+                )}
+                {form.cf.map((c, i) => (
+                  <div key={i} style={{ display: "flex", gap: 8, marginBottom: 8, alignItems: "center" }}>
+                    <input className={styles.fieldInput} value={c.key} onChange={e => setCF(i, "key", e.target.value)}
+                      placeholder="Field name" style={{ flex: "0 0 38%" }} />
+                    <input className={styles.fieldInput} value={c.value} onChange={e => setCF(i, "value", e.target.value)}
+                      placeholder="Value" style={{ flex: 1 }} />
+                    <button className={`${styles.btn} ${styles.btnDanger} ${styles.btnSm}`} onClick={() => delCF(i)}>✕</button>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
+            </>
+          )}
+
+          {modalTab === "activity" && (
+            <div className={styles.activityFeed}>
+              {actLoading && (
+                <div className={styles.activityEmpty}>Loading…</div>
+              )}
+              {!actLoading && activities.length === 0 && (
+                <div className={styles.activityEmpty}>No activity recorded yet.</div>
+              )}
+              {!actLoading && activities.map(a => {
+                const showChange = (a.event === "stage_changed" || a.event === "field_updated") &&
+                  (a.oldValue !== null || a.newValue !== null);
+                return (
+                  <div key={a.id} className={styles.activityItem}>
+                    <div className={activityDotClass(a.event, styles)} />
+                    <div className={styles.activityContent}>
+                      <div className={styles.activityLabel}>{activityLabel(a)}</div>
+                      <div className={styles.activityMeta}>
+                        {showChange && (
+                          <div className={styles.activityChange}>
+                            {a.oldValue && <span className={styles.activityOld}>{a.oldValue}</span>}
+                            {a.oldValue && a.newValue && <span className={styles.activityArrow}>→</span>}
+                            {a.newValue && <span className={styles.activityNew}>{a.newValue}</span>}
+                          </div>
+                        )}
+                        {a.actorName && (
+                          <span className={styles.activityActor}>by {a.actorName}</span>
+                        )}
+                      </div>
+                    </div>
+                    <span className={styles.activityTime}>{fmtRelative(a.createdAt)}</span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         <div className={styles.modalFooter}>
@@ -651,9 +748,11 @@ function LeadModal({
           )}
           <div style={{ flex: 1 }} />
           <button className={`${styles.btn} ${styles.btnSecondary}`} onClick={onClose} disabled={saving}>Cancel</button>
-          <button className={`${styles.btn} ${styles.btnPrimary}`} onClick={save} disabled={saving}>
-            {saving ? "Saving…" : isNew ? "Create" : "Save Changes"}
-          </button>
+          {modalTab === "details" && (
+            <button className={`${styles.btn} ${styles.btnPrimary}`} onClick={save} disabled={saving}>
+              {saving ? "Saving…" : isNew ? "Create" : "Save Changes"}
+            </button>
+          )}
         </div>
       </div>
     </div>

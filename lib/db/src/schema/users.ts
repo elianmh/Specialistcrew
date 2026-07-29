@@ -225,6 +225,24 @@ export const pipelineStagesTable = pgTable("pipeline_stages", {
 
 export type PipelineStage = typeof pipelineStagesTable.$inferSelect;
 
+// ── Lead activity log ─────────────────────────────────────────────────────────
+// event: 'created' | 'stage_changed' | 'field_updated' | 'note_added'
+// field: the field that changed (null for 'created')
+// oldValue / newValue: string representations of old and new values
+export const leadActivitiesTable = pgTable("lead_activities", {
+  id:        text("id").primaryKey(),
+  leadId:    text("lead_id").notNull().references(() => leadsTable.id, { onDelete: "cascade" }),
+  event:     text("event").notNull(),       // created | stage_changed | field_updated | note_added
+  field:     text("field"),                 // e.g. "stage", "name", "value", …
+  oldValue:  text("old_value"),
+  newValue:  text("new_value"),
+  actorId:   text("actor_id"),              // userId of the admin who made the change
+  actorName: text("actor_name"),            // denormalised display name for fast reads
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export type LeadActivity = typeof leadActivitiesTable.$inferSelect;
+
 export const insertUserSchema = createInsertSchema(usersTable).omit({ createdAt: true });
 export const insertProjectSchema = createInsertSchema(projectsTable).omit({ createdAt: true });
 export const insertTaskSchema = createInsertSchema(tasksTable).omit({ createdAt: true });
