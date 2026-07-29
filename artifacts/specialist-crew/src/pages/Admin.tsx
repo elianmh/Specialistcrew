@@ -28,6 +28,7 @@ type LeadActivity = {
   actorId: string | null; actorName: string | null;
   createdAt: string;
 };
+type GlobalLeadActivity = LeadActivity & { leadName: string | null };
 type Invoice = {
   id: string; clientName: string; clientEmail: string | null;
   title: string; amount: string; currency: string; status: string;
@@ -524,13 +525,14 @@ function activityDotClass(event: string, styles: Record<string, string>): string
 
 /* ── Lead modal (New + Edit) ──────────────────── */
 function LeadModal({
-  lead, onClose, onSave, onDelete, stages,
+  lead, onClose, onSave, onDelete, stages, initialTab,
 }: {
   lead: Partial<Lead> | null;
   onClose: () => void;
   onSave: (data: Record<string, unknown>) => Promise<void>;
   onDelete?: () => void;
   stages?: PipelineStage[];
+  initialTab?: "details" | "activity";
 }) {
   const isNew = !lead?.id;
   const [form, setForm] = useState({
@@ -551,7 +553,7 @@ function LeadModal({
   });
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState("");
-  const [modalTab, setModalTab] = useState<"details" | "activity">("details");
+  const [modalTab, setModalTab] = useState<"details" | "activity">(initialTab ?? "details");
   const [activities, setActivities] = useState<LeadActivity[]>([]);
   const [actLoading, setActLoading] = useState(false);
 
@@ -1270,12 +1272,16 @@ function LeadsView({ toast }: { toast: (m: string) => void }) {
   const [srcFilter, setSrcFilter] = useState("ALL");
   // modal: null | "new" | "new:STAGE_ID" | "<lead-uuid>"
   const [modal, setModal] = useState<string | null>(null);
+  const [modalInitialTab, setModalInitialTab] = useState<"details" | "activity">("details");
   const [showCustomize, setShowCustomize] = useState(false);
   const [showManage, setShowManage] = useState(false);
   const [cardPrefs, setCardPrefs] = useState<CardPrefs>(loadCardPrefs);
   const [stages, setStages] = useState<PipelineStage[]>(loadPipelineStages);
   const dragging = useRef<string | null>(null);
   const [dragOver, setDragOver] = useState<string | null>(null);
+  const [showActivityFeed, setShowActivityFeed] = useState(true);
+  const [globalActivities, setGlobalActivities] = useState<GlobalLeadActivity[]>([]);
+  const [actFeedLoading, setActFeedLoading] = useState(false);
 
   const updatePrefs = (p: CardPrefs) => { setCardPrefs(p); saveCardPrefs(p); };
 
@@ -1319,7 +1325,15 @@ function LeadsView({ toast }: { toast: (m: string) => void }) {
       .catch(() => setLoading(false));
   }, []);
 
-  useEffect(() => { fetchStages(); fetchLeads(); }, [fetchStages, fetchLeads]);
+  const fetchGlobalActivities = useCallback(() => {
+    setActFeedLoading(true);
+    fetch("/api/admin/leads/activities?limit=20", { credentials: "include" })
+      .then(r => r.json())
+      .then(d => { setGlobalActivities(d.activities || []); setActFeedLoading(false); })
+      .catch(() => setActFeedLoading(false));
+  }, []);
+
+  useEffect(() => { fetchStages(); fetchLeads(); fetchGlobalActivities(); }, [fetchStages, fetchLeads, fetchGlobalActivities]);
 
   const patchStage = async (id: string, stage: string) => {
     setLeads(prev => prev.map(l => l.id === id ? { ...l, stage } : l));
@@ -1328,6 +1342,7 @@ function LeadsView({ toast }: { toast: (m: string) => void }) {
       credentials: "include", body: JSON.stringify({ stage }),
     });
     toast(`Moved to ${stages.find(s => s.id === stage)?.label ?? stage}`);
+    fetchGlobalActivities();
   };
 
   const isNewModal   = modal?.startsWith("new") ?? false;
@@ -1339,13 +1354,13 @@ function LeadsView({ toast }: { toast: (m: string) => void }) {
         method: "POST", headers: { "Content-Type": "application/json" },
         credentials: "include", body: JSON.stringify(data),
       });
-      if (res.ok) { toast("Lead created"); setModal(null); fetchLeads(); }
+      if (res.ok) { toast("Lead created"); setModal(null); fetchLeads(); fetchGlobalActivities(); }
     } else if (modal) {
       const res = await fetch(`/api/admin/leads/${modal}`, {
         method: "PATCH", headers: { "Content-Type": "application/json" },
         credentials: "include", body: JSON.stringify(data),
       });
-      if (res.ok) { toast("Lead updated"); setModal(null); fetchLeads(); }
+      if (res.ok) { toast("Lead updated"); setModal(null); fetchLeads(); fetchGlobalActivities(); }
     }
   };
 
@@ -1404,9 +1419,17 @@ function LeadsView({ toast }: { toast: (m: string) => void }) {
         <button className={`${styles.btn} ${styles.btnPrimary}`} onClick={() => setModal("new")}>
           + New Lead
         </button>
+        <button
+          className={`${styles.btn} ${showActivityFeed ? styles.btnPrimary : styles.btnSecondary} ${styles.btnSm}`}
+          onClick={() => setShowActivityFeed(v => !v)}
+          title="Toggle recent activity sidebar"
+        >
+          ⚡ Activity
+        </button>
       </div>
 
-      {/* Kanban board */}
+      {/* Kanban + activity sidebar */}
+      <div className={styles.leadsMainArea}>
       {loading ? (
         <div className={styles.empty}>Loading pipeline…</div>
       ) : (
@@ -1571,6 +1594,58 @@ function LeadsView({ toast }: { toast: (m: string) => void }) {
         </div>
       )}
 
+      {/* Recent Activity sidebar */}
+      {showActivityFeed && (
+        <div className={styles.activitySidebar}>
+          <div className={styles.activitySidebarHeader}>
+            <span className={styles.activitySidebarTitle}>Recent Activity</span>
+            <button
+              className={styles.activitySidebarRefresh}
+              onClick={fetchGlobalActivities}
+              title="Refresh"
+            >↻</button>
+          </div>
+          <div className={styles.activitySidebarBody}>
+            {actFeedLoading && (
+              <div className={styles.activityEmpty}>Loading…</div>
+            )}
+            {!actFeedLoading && globalActivities.length === 0 && (
+              <div className={styles.activityEmpty}>No activity yet.</div>
+            )}
+            {!actFeedLoading && globalActivities.map(a => {
+              const showChange = (a.event === "stage_changed" || a.event === "field_updated") &&
+                (a.oldValue !== null || a.newValue !== null);
+              return (
+                <div
+                  key={a.id}
+                  className={styles.activitySidebarItem}
+                  onClick={() => {
+                    setModalInitialTab("activity");
+                    setModal(a.leadId);
+                  }}
+                  title={`Open ${a.leadName ?? "lead"}`}
+                >
+                  <div className={activityDotClass(a.event, styles)} style={{ marginTop: 2, flexShrink: 0 }} />
+                  <div className={styles.activityContent}>
+                    <div className={styles.activitySidebarLeadName}>{a.leadName ?? "Unknown lead"}</div>
+                    <div className={styles.activityLabel} style={{ fontSize: "0.76rem" }}>{activityLabel(a)}</div>
+                    {showChange && (
+                      <div className={styles.activityChange}>
+                        {a.oldValue && <span className={styles.activityOld}>{a.oldValue}</span>}
+                        {a.oldValue && a.newValue && <span className={styles.activityArrow}>→</span>}
+                        {a.newValue && <span className={styles.activityNew}>{a.newValue}</span>}
+                      </div>
+                    )}
+                  </div>
+                  <span className={styles.activityTime}>{fmtRelative(a.createdAt)}</span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+      </div>{/* end leadsMainArea */}
+
       {/* Manage pipeline panel */}
       {showManage && (
         <ManagePipelinePanel
@@ -1596,9 +1671,10 @@ function LeadsView({ toast }: { toast: (m: string) => void }) {
             ? { stage: newStageId, source: "MANUAL", status: "OPEN", value: "0", tags: "", customFields: "{}" }
             : editLead}
           stages={stages}
-          onClose={() => setModal(null)}
+          onClose={() => { setModal(null); setModalInitialTab("details"); }}
           onSave={handleSave}
           onDelete={modal !== "new" ? () => handleDelete(modal) : undefined}
+          initialTab={modalInitialTab}
         />
       )}
     </>

@@ -226,6 +226,34 @@ router.patch("/:id", async (req, res) => {
   }
 });
 
+/* ── Global activity feed ── */
+router.get("/activities", async (req, res) => {
+  const limit = Math.min(Number(req.query.limit) || 20, 50);
+  try {
+    const activities = await db
+      .select({
+        id:        leadActivitiesTable.id,
+        leadId:    leadActivitiesTable.leadId,
+        leadName:  leadsTable.name,
+        event:     leadActivitiesTable.event,
+        field:     leadActivitiesTable.field,
+        oldValue:  leadActivitiesTable.oldValue,
+        newValue:  leadActivitiesTable.newValue,
+        actorId:   leadActivitiesTable.actorId,
+        actorName: leadActivitiesTable.actorName,
+        createdAt: leadActivitiesTable.createdAt,
+      })
+      .from(leadActivitiesTable)
+      .leftJoin(leadsTable, eq(leadActivitiesTable.leadId, leadsTable.id))
+      .orderBy(desc(leadActivitiesTable.createdAt))
+      .limit(limit);
+    res.json({ activities });
+  } catch (err) {
+    req.log.error({ err }, "global activities error");
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
 /* ── Activity log ── */
 router.get("/:id/activities", async (req, res) => {
   const { id } = req.params;
