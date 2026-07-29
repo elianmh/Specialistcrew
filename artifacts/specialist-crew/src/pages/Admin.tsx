@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { useLocation } from "wouter";
 import { useAuth } from "../context/AuthContext";
 import styles from "../styles/admin.module.css";
@@ -16,8 +16,11 @@ type UserRecord = {
 };
 type Lead = {
   id: string; name: string; email: string | null; phone: string | null;
+  company: string | null; opportunityName: string | null;
   service: string | null; notes: string | null; budget: string | null;
-  timeframe: string | null; stage: string; source: string; createdAt: string;
+  timeframe: string | null; value: string; status: string;
+  stage: string; source: string; tags: string; customFields: string;
+  createdAt: string; updatedAt: string;
 };
 type Invoice = {
   id: string; clientName: string; clientEmail: string | null;
@@ -46,6 +49,455 @@ const TF_LABELS: Record<string, string> = {
   ASAP: "ASAP", "1_MONTH": "1 mo", "3_MONTHS": "1–3 mo",
   "6_MONTHS": "3–6 mo", FLEXIBLE: "Flexible",
 };
+
+/* ── Card customization ─────────────────────────── */
+type CardLayout = "default" | "compact" | "unlabeled";
+type CardPrefs  = { layout: CardLayout; visible: string[] };
+
+const CARD_FIELDS: { id: string; label: string; group: "contact"|"opportunity"|"other"; defaultOn: boolean }[] = [
+  { id: "opportunityName", label: "Opportunity name", group: "opportunity", defaultOn: true  },
+  { id: "company",         label: "Business name",    group: "contact",     defaultOn: true  },
+  { id: "source",          label: "Source",           group: "opportunity", defaultOn: true  },
+  { id: "value",           label: "Value",            group: "opportunity", defaultOn: true  },
+  { id: "service",         label: "Service",          group: "opportunity", defaultOn: false },
+  { id: "tags",            label: "Tags",             group: "opportunity", defaultOn: true  },
+  { id: "email",           label: "Email",            group: "contact",     defaultOn: true  },
+  { id: "phone",           label: "Phone",            group: "contact",     defaultOn: false },
+  { id: "budget",          label: "Budget",           group: "other",       defaultOn: false },
+  { id: "notes",           label: "Notes (preview)",  group: "other",       defaultOn: false },
+  { id: "date",            label: "Date added",       group: "other",       defaultOn: true  },
+];
+
+const DEFAULT_CARD_PREFS: CardPrefs = {
+  layout:  "default",
+  visible: CARD_FIELDS.filter(f => f.defaultOn).map(f => f.id),
+};
+
+function loadCardPrefs(): CardPrefs {
+  try {
+    const raw = localStorage.getItem("sc_card_prefs");
+    if (raw) return { ...DEFAULT_CARD_PREFS, ...JSON.parse(raw) };
+  } catch {}
+  return DEFAULT_CARD_PREFS;
+}
+
+function saveCardPrefs(p: CardPrefs) {
+  localStorage.setItem("sc_card_prefs", JSON.stringify(p));
+}
+
+/* ── Card preview (live preview in customize panel) ─ */
+function CardPreview({ prefs }: { prefs: CardPrefs }) {
+  const demo = {
+    name: "John Doe", opportunityName: "AI Chatbot + Landing Page",
+    company: "Tech Innovators Inc.", source: "FORM", value: "5000",
+    service: "AI Development", tags: "ai, urgent", email: "john@example.com",
+    phone: "+1 555-1234", budget: "$5,000", notes: "Looking for fast turnaround.",
+  };
+  const src = SOURCE_META["FORM"];
+  const vis = (id: string) => prefs.visible.includes(id);
+  const compact = prefs.layout === "compact";
+  const unlabeled = prefs.layout === "unlabeled";
+
+  return (
+    <div className={`${styles.cardPreview} ${compact ? styles.cardPreviewCompact : ""}`}>
+      {/* Always-visible top row */}
+      <div className={styles.kanbanCardTop} style={{ marginBottom: compact ? 3 : 6 }}>
+        <div className={styles.kanbanCardAvatar} style={{ width: compact ? 22 : 26, height: compact ? 22 : 26, fontSize: compact ? "0.6rem" : "0.7rem" }}>J</div>
+        {vis("source") && (
+          <span className={styles.kanbanCardSrc} style={{ background: src.color + "22", color: src.color, fontSize: compact ? "0.55rem" : "0.62rem" }}>
+            {src.label}
+          </span>
+        )}
+      </div>
+      <div className={styles.kanbanCardName} style={{ fontSize: compact ? "0.76rem" : "0.84rem", marginBottom: compact ? 2 : 4 }}>
+        {demo.name}
+      </div>
+      {vis("opportunityName") && (
+        <div className={`${styles.kanbanCardOppty} ${unlabeled ? "" : ""}`} style={{ fontSize: compact ? "0.68rem" : "0.76rem" }}>
+          {!unlabeled && <span style={{ color: "#9ca3af", fontSize: "0.6rem", display: "block" }}>Opportunity</span>}
+          {demo.opportunityName}
+        </div>
+      )}
+      {vis("company") && (
+        <div style={{ fontSize: compact ? "0.68rem" : "0.72rem", color: "#6b7280" }}>
+          {!unlabeled && <span style={{ fontSize: "0.6rem", color: "#d1d5db" }}>Business: </span>}
+          {demo.company}
+        </div>
+      )}
+      {vis("value") && (
+        <div style={{ fontSize: compact ? "0.75rem" : "0.82rem", fontWeight: 700, color: "#16a34a" }}>
+          {!unlabeled && <span style={{ fontSize: "0.6rem", color: "#9ca3af", fontWeight: 400 }}>Value: </span>}
+          ${Number(demo.value).toLocaleString()}
+        </div>
+      )}
+      {vis("service") && (
+        <div style={{ fontSize: compact ? "0.64rem" : "0.72rem", color: "#9ca3af" }}>
+          {!unlabeled && <span style={{ fontSize: "0.6rem", color: "#d1d5db" }}>Service: </span>}
+          {demo.service}
+        </div>
+      )}
+      {vis("tags") && (
+        <div className={styles.kanbanCardTags} style={{ gap: compact ? 2 : 4 }}>
+          {["ai", "urgent"].map(t => <span key={t} className={styles.kanbanCardTag} style={{ fontSize: compact ? "0.55rem" : "0.62rem" }}>{t}</span>)}
+        </div>
+      )}
+      {vis("budget") && (
+        <div style={{ fontSize: "0.68rem", color: "#9ca3af" }}>
+          {!unlabeled && <span style={{ fontSize: "0.6rem", color: "#d1d5db" }}>Budget: </span>}
+          {demo.budget}
+        </div>
+      )}
+      {vis("notes") && (
+        <div style={{ fontSize: "0.65rem", color: "#9ca3af", fontStyle: "italic" }}>
+          {demo.notes}
+        </div>
+      )}
+      {(vis("date") || vis("email") || vis("phone")) && (
+        <div className={styles.kanbanCardFooter} style={{ marginTop: compact ? 3 : 5, gap: compact ? 4 : 6 }}>
+          {vis("date") && <span className={styles.kanbanCardDate} style={{ fontSize: compact ? "0.6rem" : "0.68rem" }}>Jul 29</span>}
+          {vis("email") && <span className={styles.kanbanCardEmail} style={{ fontSize: compact ? "0.6rem" : "0.68rem" }}>{demo.email}</span>}
+          {vis("phone") && <span style={{ fontSize: compact ? "0.6rem" : "0.68rem", color: "#9ca3af" }}>{demo.phone}</span>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ── Customize panel (slide-in from right) ──────── */
+function CardCustomizePanel({
+  prefs, onChange, onClose,
+}: { prefs: CardPrefs; onChange: (p: CardPrefs) => void; onClose: () => void }) {
+  const [search, setSearch] = useState("");
+  const [expandedGroup, setExpandedGroup] = useState<string | null>(null);
+
+  const toggle = (id: string) => {
+    const next = prefs.visible.includes(id)
+      ? prefs.visible.filter(v => v !== id)
+      : [...prefs.visible, id];
+    onChange({ ...prefs, visible: next });
+  };
+
+  const filtered = CARD_FIELDS.filter(f =>
+    !search || f.label.toLowerCase().includes(search.toLowerCase())
+  );
+
+  const groups = [
+    { key: "opportunity", label: "Opportunity details" },
+    { key: "contact",     label: "Contact details" },
+    { key: "other",       label: "Other details" },
+  ];
+
+  // Visible (active) fields come first; hidden fields in "Add fields" section
+  const activeFields  = filtered.filter(f => prefs.visible.includes(f.id));
+  const inactiveByGroup = (g: string) => filtered.filter(f => !prefs.visible.includes(f.id) && f.group === g);
+
+  return (
+    <div className={styles.customizeOverlay} onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className={styles.customizePanel}>
+        {/* Header */}
+        <div className={styles.customizePanelHeader}>
+          <span className={styles.customizePanelTitle}>Customize card</span>
+          <button className={styles.modalClose} onClick={onClose}>✕</button>
+        </div>
+
+        <div className={styles.customizePanelBody}>
+          {/* Live card preview */}
+          <div className={styles.customizeSectionTitle}>Card preview</div>
+          <CardPreview prefs={prefs} />
+
+          {/* Layout toggle */}
+          <div className={styles.customizeSectionTitle} style={{ marginTop: 16 }}>Card layout</div>
+          <div className={styles.layoutToggle}>
+            {(["default", "compact", "unlabeled"] as CardLayout[]).map(l => (
+              <label key={l} className={`${styles.layoutOption} ${prefs.layout === l ? styles.layoutOptionActive : ""}`}>
+                <input
+                  type="radio"
+                  name="cardLayout"
+                  value={l}
+                  checked={prefs.layout === l}
+                  onChange={() => onChange({ ...prefs, layout: l })}
+                  style={{ display: "none" }}
+                />
+                {l.charAt(0).toUpperCase() + l.slice(1)}
+              </label>
+            ))}
+          </div>
+
+          {/* Field search */}
+          <div className={styles.customizeSectionTitle} style={{ marginTop: 16 }}>
+            Fields ({prefs.visible.length} of {CARD_FIELDS.length})
+          </div>
+          <input
+            className={styles.searchBar}
+            placeholder="Search fields…"
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            style={{ marginBottom: 10 }}
+          />
+
+          {/* Active fields */}
+          <div className={styles.fieldList}>
+            {activeFields.map(f => (
+              <div key={f.id} className={`${styles.fieldItem} ${styles.fieldItemActive}`}>
+                <span className={styles.fieldItemDrag}>⠿</span>
+                <label className={styles.fieldItemLabel}>
+                  <input
+                    type="checkbox"
+                    checked
+                    onChange={() => toggle(f.id)}
+                    className={styles.fieldItemCheck}
+                  />
+                  {f.label}
+                </label>
+              </div>
+            ))}
+          </div>
+
+          {/* Inactive fields by group */}
+          {groups.map(g => {
+            const items = inactiveByGroup(g.key);
+            if (items.length === 0) return null;
+            const open = expandedGroup === g.key;
+            return (
+              <div key={g.key} className={styles.fieldGroup}>
+                <button
+                  className={styles.fieldGroupHeader}
+                  onClick={() => setExpandedGroup(open ? null : g.key)}
+                >
+                  <span>› {g.label}</span>
+                  <span style={{ fontSize: "0.7rem", color: "#9ca3af" }}>{items.length} hidden</span>
+                </button>
+                {open && (
+                  <div className={styles.fieldList}>
+                    {items.map(f => (
+                      <div key={f.id} className={styles.fieldItem}>
+                        <span className={styles.fieldItemDrag} style={{ opacity: 0.2 }}>⠿</span>
+                        <label className={styles.fieldItemLabel}>
+                          <input
+                            type="checkbox"
+                            checked={false}
+                            onChange={() => toggle(f.id)}
+                            className={styles.fieldItemCheck}
+                          />
+                          {f.label}
+                        </label>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Footer */}
+        <div className={styles.customizePanelFooter}>
+          <button
+            className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`}
+            onClick={() => onChange(DEFAULT_CARD_PREFS)}
+          >
+            Reset to default
+          </button>
+          <button className={`${styles.btn} ${styles.btnPrimary}`} onClick={onClose}>
+            Done
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const STAGES_CONFIG = [
+  { id: "NEW",       label: "New Lead",  color: "#22c55e", bg: "rgba(34,197,94,0.07)" },
+  { id: "CONTACTED", label: "Contacted", color: "#3b82f6", bg: "rgba(59,130,246,0.07)" },
+  { id: "QUALIFIED", label: "Qualified", color: "#f59e0b", bg: "rgba(245,158,11,0.07)" },
+  { id: "WON",       label: "Won",       color: "#f84125", bg: "rgba(248,65,37,0.07)" },
+  { id: "LOST",      label: "Lost",      color: "#6b7280", bg: "rgba(107,114,128,0.07)" },
+] as const;
+
+const SOURCE_META: Record<string, { label: string; color: string }> = {
+  MANUAL:          { label: "Manual",   color: "#6b7280" },
+  ADVERTISING:     { label: "Ads",      color: "#f59e0b" },
+  FORM:            { label: "Web Form", color: "#3b82f6" },
+  PROJECT_REQUEST: { label: "Portal",   color: "#8b5cf6" },
+  REFERRAL:        { label: "Referral", color: "#22c55e" },
+  OTHER:           { label: "Other",    color: "#9ca3af" },
+};
+
+type CField = { key: string; value: string };
+
+function parseCF(raw: string): CField[] {
+  try { return Object.entries(JSON.parse(raw || "{}")).map(([key, value]) => ({ key, value: String(value) })); }
+  catch { return []; }
+}
+
+function emptyCF(): CField[] { return []; }
+
+/* ── Lead modal (New + Edit) ──────────────────── */
+function LeadModal({
+  lead, onClose, onSave, onDelete,
+}: {
+  lead: Partial<Lead> | null;
+  onClose: () => void;
+  onSave: (data: Record<string, unknown>) => Promise<void>;
+  onDelete?: () => void;
+}) {
+  const isNew = !lead?.id;
+  const [form, setForm] = useState({
+    name:            lead?.name            || "",
+    email:           lead?.email           || "",
+    phone:           lead?.phone           || "",
+    company:         lead?.company         || "",
+    opportunityName: lead?.opportunityName || "",
+    value:           lead?.value           || "0",
+    status:          lead?.status          || "OPEN",
+    stage:           lead?.stage           || "NEW",
+    source:          lead?.source          || "MANUAL",
+    service:         lead?.service         || "",
+    budget:          lead?.budget          || "",
+    notes:           lead?.notes           || "",
+    tags:            lead?.tags            || "",
+    cf:              lead?.customFields ? parseCF(lead.customFields) : emptyCF(),
+  });
+  const [saving, setSaving] = useState(false);
+  const [err, setErr] = useState("");
+
+  const set = (k: string, v: unknown) => setForm(f => ({ ...f, [k]: v }));
+  const addCF = () => set("cf", [...form.cf, { key: "", value: "" }]);
+  const setCF = (i: number, k: "key"|"value", v: string) =>
+    set("cf", form.cf.map((c, j) => j === i ? { ...c, [k]: v } : c));
+  const delCF = (i: number) => set("cf", form.cf.filter((_, j) => j !== i));
+
+  const save = async () => {
+    if (!form.name.trim()) { setErr("Contact name is required."); return; }
+    setSaving(true); setErr("");
+    const cfObj = Object.fromEntries(form.cf.filter(c => c.key.trim()).map(c => [c.key.trim(), c.value]));
+    await onSave({
+      name: form.name.trim(), email: form.email || null, phone: form.phone || null,
+      company: form.company || null, opportunityName: form.opportunityName.trim(),
+      value: form.value || "0", status: form.status, stage: form.stage, source: form.source,
+      service: form.service, budget: form.budget, notes: form.notes, tags: form.tags,
+      customFields: JSON.stringify(cfObj),
+    });
+    setSaving(false);
+  };
+
+  const inp = (k: string, label: string, opts?: { type?: string; placeholder?: string; full?: boolean }) => (
+    <div className={`${styles.field} ${opts?.full ? styles.fieldFull : ""}`}>
+      <label className={styles.fieldLabel}>{label}</label>
+      <input
+        className={styles.fieldInput}
+        type={opts?.type || "text"}
+        placeholder={opts?.placeholder || ""}
+        value={(form as unknown as Record<string, string>)[k] || ""}
+        onChange={e => set(k, e.target.value)}
+      />
+    </div>
+  );
+
+  return (
+    <div className={styles.modalOverlay} onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className={styles.modalBox}>
+        <div className={styles.modalHeader}>
+          <span className={styles.modalTitle}>{isNew ? "New Opportunity" : "Edit Opportunity"}</span>
+          <button className={styles.modalClose} onClick={onClose}>✕</button>
+        </div>
+
+        <div className={styles.modalBody}>
+          {err && <div className={styles.formPanelError} style={{ marginBottom: 12 }}>{err}</div>}
+
+          {/* Contact */}
+          <div className={styles.modalSection}>
+            <div className={styles.modalSectionTitle}>Contact Details</div>
+            <div className={styles.formRow}>
+              {inp("name",    "Primary contact name *", { placeholder: "Full name" })}
+              {inp("email",   "Primary email",          { type: "email", placeholder: "email@example.com" })}
+              {inp("phone",   "Primary phone",          { placeholder: "+1 (555) 000-0000" })}
+              {inp("company", "Business / Company",     { placeholder: "Company name" })}
+            </div>
+          </div>
+
+          {/* Opportunity */}
+          <div className={styles.modalSection}>
+            <div className={styles.modalSectionTitle}>Opportunity Details</div>
+            <div className={styles.formRow}>
+              {inp("opportunityName", "Opportunity name *", { full: true, placeholder: "e.g. AI Chatbot + Landing Page" })}
+              <div className={styles.field}>
+                <label className={styles.fieldLabel}>Stage</label>
+                <select className={styles.fieldSelect} value={form.stage} onChange={e => set("stage", e.target.value)}>
+                  {STAGES_CONFIG.map(s => <option key={s.id} value={s.id}>{s.label}</option>)}
+                </select>
+              </div>
+              <div className={styles.field}>
+                <label className={styles.fieldLabel}>Status</label>
+                <select className={styles.fieldSelect} value={form.status} onChange={e => set("status", e.target.value)}>
+                  <option value="OPEN">Open</option>
+                  <option value="WON">Won</option>
+                  <option value="LOST">Lost</option>
+                </select>
+              </div>
+              <div className={styles.field}>
+                <label className={styles.fieldLabel}>Value ($)</label>
+                <input className={styles.fieldInput} type="number" min="0" value={form.value}
+                  onChange={e => set("value", e.target.value)} placeholder="0" />
+              </div>
+              <div className={styles.field}>
+                <label className={styles.fieldLabel}>Source</label>
+                <select className={styles.fieldSelect} value={form.source} onChange={e => set("source", e.target.value)}>
+                  {Object.entries(SOURCE_META).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+                </select>
+              </div>
+              {inp("service", "Service / Product",  { placeholder: "e.g. AI Development" })}
+              {inp("budget",  "Budget",             { placeholder: "e.g. $5,000" })}
+              {inp("tags",    "Tags (comma-sep.)",  { placeholder: "ai, urgent, retargeting" })}
+              <div className={`${styles.field} ${styles.fieldFull}`}>
+                <label className={styles.fieldLabel}>Notes</label>
+                <textarea className={styles.fieldTextarea} value={form.notes || ""}
+                  onChange={e => set("notes", e.target.value)}
+                  placeholder="Internal notes…" rows={3} />
+              </div>
+            </div>
+          </div>
+
+          {/* Custom fields */}
+          <div className={styles.modalSection}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}>
+              <div className={styles.modalSectionTitle} style={{ margin: 0 }}>Custom Fields</div>
+              <button className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`} onClick={addCF}>+ Add Field</button>
+            </div>
+            {form.cf.length === 0 && (
+              <p style={{ fontSize: "0.8rem", color: "#9ca3af", margin: 0 }}>
+                No custom fields. Click "Add Field" to add one.
+              </p>
+            )}
+            {form.cf.map((c, i) => (
+              <div key={i} style={{ display: "flex", gap: 8, marginBottom: 8, alignItems: "center" }}>
+                <input className={styles.fieldInput} value={c.key} onChange={e => setCF(i, "key", e.target.value)}
+                  placeholder="Field name" style={{ flex: "0 0 38%" }} />
+                <input className={styles.fieldInput} value={c.value} onChange={e => setCF(i, "value", e.target.value)}
+                  placeholder="Value" style={{ flex: 1 }} />
+                <button className={`${styles.btn} ${styles.btnDanger} ${styles.btnSm}`} onClick={() => delCF(i)}>✕</button>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className={styles.modalFooter}>
+          {!isNew && onDelete && (
+            <button className={`${styles.btn} ${styles.btnDanger} ${styles.btnSm}`} onClick={onDelete} disabled={saving}>
+              Delete
+            </button>
+          )}
+          <div style={{ flex: 1 }} />
+          <button className={`${styles.btn} ${styles.btnSecondary}`} onClick={onClose} disabled={saving}>Cancel</button>
+          <button className={`${styles.btn} ${styles.btnPrimary}`} onClick={save} disabled={saving}>
+            {saving ? "Saving…" : isNew ? "Create" : "Save Changes"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 /* ── Toast ──────────────────────────────────────── */
 function useToast() {
@@ -554,8 +1006,14 @@ function LeadsView({ toast }: { toast: (m: string) => void }) {
   const [leads, setLeads] = useState<Lead[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
-  const [stageFilter, setStageFilter] = useState("ALL");
-  const [expanded, setExpanded] = useState<string | null>(null);
+  const [srcFilter, setSrcFilter] = useState("ALL");
+  const [modal, setModal] = useState<"new" | string | null>(null);
+  const [showCustomize, setShowCustomize] = useState(false);
+  const [cardPrefs, setCardPrefs] = useState<CardPrefs>(loadCardPrefs);
+  const dragging = useRef<string | null>(null);
+  const [dragOver, setDragOver] = useState<string | null>(null);
+
+  const updatePrefs = (p: CardPrefs) => { setCardPrefs(p); saveCardPrefs(p); };
 
   const fetchLeads = useCallback(() => {
     setLoading(true);
@@ -564,128 +1022,273 @@ function LeadsView({ toast }: { toast: (m: string) => void }) {
       .then(d => { setLeads(d.leads || []); setLoading(false); })
       .catch(() => setLoading(false));
   }, []);
-
   useEffect(() => { fetchLeads(); }, [fetchLeads]);
 
-  const handleStage = async (id: string, stage: string) => {
+  const patchStage = async (id: string, stage: string) => {
+    setLeads(prev => prev.map(l => l.id === id ? { ...l, stage } : l));
     await fetch(`/api/admin/leads/${id}`, {
       method: "PATCH", headers: { "Content-Type": "application/json" },
       credentials: "include", body: JSON.stringify({ stage }),
     });
-    fetchLeads();
-    toast(`Stage updated to ${STAGE_LABELS[stage]}`);
+    toast(`Moved to ${STAGES_CONFIG.find(s => s.id === stage)?.label ?? stage}`);
+  };
+
+  const handleSave = async (data: Record<string, unknown>) => {
+    if (modal === "new") {
+      const res = await fetch("/api/admin/leads", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        credentials: "include", body: JSON.stringify(data),
+      });
+      if (res.ok) { toast("Lead created"); setModal(null); fetchLeads(); }
+    } else if (modal) {
+      const res = await fetch(`/api/admin/leads/${modal}`, {
+        method: "PATCH", headers: { "Content-Type": "application/json" },
+        credentials: "include", body: JSON.stringify(data),
+      });
+      if (res.ok) { toast("Lead updated"); setModal(null); fetchLeads(); }
+    }
   };
 
   const handleDelete = async (id: string) => {
     if (!confirm("Delete this lead?")) return;
     await fetch(`/api/admin/leads/${id}`, { method: "DELETE", credentials: "include" });
-    fetchLeads();
-    toast("Lead deleted");
+    toast("Lead deleted"); setModal(null); fetchLeads();
   };
 
-  const stageCounts = STAGES.reduce((acc, s) => ({ ...acc, [s]: leads.filter(l => l.stage === s).length }), {} as Record<string, number>);
-
   const filtered = leads.filter(l => {
-    const matchStage = stageFilter === "ALL" || l.stage === stageFilter;
     const q = search.toLowerCase();
-    return matchStage && (!q || l.name.toLowerCase().includes(q) || (l.email || "").toLowerCase().includes(q) || (l.service || "").toLowerCase().includes(q));
+    const mq = !q || [l.name, l.email, l.phone, l.company, l.opportunityName, l.service, l.tags]
+      .some(x => x?.toLowerCase().includes(q));
+    const ms = srcFilter === "ALL" || l.source === srcFilter;
+    return mq && ms;
   });
+
+  const inStage = (s: string) => filtered.filter(l => l.stage === s);
+  const stageVal = (s: string) => filtered.filter(l => l.stage === s)
+    .reduce((sum, l) => sum + (parseFloat(l.value) || 0), 0);
+  const fmtV = (v: number) => v <= 0 ? "" : `$${v.toLocaleString()}`;
+
+  const editLead = modal && modal !== "new" ? leads.find(l => l.id === modal) ?? null : null;
 
   return (
     <>
-      <div className={styles.statsGrid}>
-        {STAGES.map(s => (
-          <div
-            key={s}
-            className={styles.statCard}
-            style={{ cursor: "pointer", borderColor: stageFilter === s ? "var(--orange,#f84125)" : undefined }}
-            onClick={() => setStageFilter(stageFilter === s ? "ALL" : s)}
-          >
-            <div className={styles.statLabel}>{STAGE_LABELS[s]}</div>
-            <div className={`${styles.statValue} ${stageFilter === s ? styles.statAccent : ""}`}>{stageCounts[s] || 0}</div>
+      {/* Toolbar */}
+      <div className={styles.kanbanToolbar}>
+        <input
+          className={styles.searchBar}
+          placeholder="Search name, email, opportunity…"
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+        />
+        <select className={styles.filterSelect} value={srcFilter} onChange={e => setSrcFilter(e.target.value)}>
+          <option value="ALL">All sources</option>
+          {Object.entries(SOURCE_META).map(([k, v]) => (
+            <option key={k} value={k}>{v.label}</option>
+          ))}
+        </select>
+        <button className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`} onClick={fetchLeads}>↻</button>
+        <button
+          className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`}
+          onClick={() => setShowCustomize(true)}
+          title="Customize card fields"
+        >
+          ⊞ Customize card
+        </button>
+        <button className={`${styles.btn} ${styles.btnPrimary}`} onClick={() => setModal("new")}>
+          + New Lead
+        </button>
+      </div>
+
+      {/* Stage stats strip */}
+      <div className={styles.stageStrip}>
+        {STAGES_CONFIG.map(s => (
+          <div key={s.id} className={styles.stageStat} style={{ borderTopColor: s.color }}>
+            <span className={styles.stageStatLabel}>{s.label}</span>
+            <span className={styles.stageStatCount}>{inStage(s.id).length}</span>
+            {stageVal(s.id) > 0 && <span className={styles.stageStatVal}>{fmtV(stageVal(s.id))}</span>}
           </div>
         ))}
       </div>
 
-      <div className={styles.tableWrap}>
-        <div className={styles.tableHeader}>
-          <span className={styles.tableTitle}>Leads ({filtered.length})</span>
-          <div style={{ display: "flex", gap: 8 }}>
-            <input
-              className={styles.searchBar}
-              placeholder="Search name, email, service..."
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-            />
-            <select className={styles.filterSelect} value={stageFilter} onChange={e => setStageFilter(e.target.value)}>
-              <option value="ALL">All stages</option>
-              {STAGES.map(s => <option key={s} value={s}>{STAGE_LABELS[s]}</option>)}
-            </select>
-            <button className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`} onClick={fetchLeads}>↻</button>
-          </div>
-        </div>
-
-        {loading ? (
-          <div className={styles.empty}>Loading leads...</div>
-        ) : filtered.length === 0 ? (
-          <div className={styles.empty}>No leads match the filter.</div>
-        ) : (
-          <table>
-            <thead>
-              <tr>
-                <th>Name</th><th>Contact</th><th>Service</th>
-                <th>Budget</th><th>Timeline</th><th>Date</th><th>Stage</th><th></th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.map(lead => (
-                <>
-                  <tr
-                    key={lead.id}
-                    className={`${styles.trClickable} ${expanded === lead.id ? styles.trExpanded : ""}`}
-                    onClick={() => setExpanded(expanded === lead.id ? null : lead.id)}
-                  >
-                    <td>
-                      <div className={styles.leadName}>{lead.name}</div>
-                      {lead.source === "ADVERTISING" && <span className={`${styles.pill} ${styles.pillNew}`} style={{ fontSize: "0.6rem" }}>Web</span>}
-                    </td>
-                    <td>
-                      <div className={styles.leadSub}>{lead.email || "—"}</div>
-                      <div className={styles.leadSub}>{lead.phone || "—"}</div>
-                    </td>
-                    <td><span className={styles.leadService}>{lead.service || "—"}</span></td>
-                    <td className={styles.muted}>{lead.budget || "—"}</td>
-                    <td className={styles.muted}>{lead.timeframe ? (TF_LABELS[lead.timeframe] || lead.timeframe) : "—"}</td>
-                    <td className={styles.muted}>{new Date(lead.createdAt).toLocaleDateString("en", { month: "short", day: "2-digit" })}</td>
-                    <td onClick={e => e.stopPropagation()}>
-                      <select
-                        className={`${styles.stageSelect} ${STAGE_SELECT[lead.stage] || ""}`}
-                        value={lead.stage}
-                        onChange={e => handleStage(lead.id, e.target.value)}
-                      >
-                        {STAGES.map(s => <option key={s} value={s}>{STAGE_LABELS[s]}</option>)}
-                      </select>
-                    </td>
-                    <td onClick={e => e.stopPropagation()}>
-                      <button className={`${styles.btn} ${styles.btnDanger} ${styles.btnSm}`} onClick={() => handleDelete(lead.id)}>✕</button>
-                    </td>
-                  </tr>
-                  {expanded === lead.id && (
-                    <tr key={`${lead.id}-exp`} className={styles.expandRow}>
-                      <td colSpan={8}>
-                        <div className={styles.expandBody}>
-                          <strong>Notes / Situation</strong>
-                          {lead.notes || "No notes provided."}
-                        </div>
-                      </td>
-                    </tr>
+      {/* Kanban board */}
+      {loading ? (
+        <div className={styles.empty}>Loading pipeline…</div>
+      ) : (
+        <div className={styles.kanbanBoard}>
+          {STAGES_CONFIG.map(stage => {
+            const cards = inStage(stage.id);
+            const isOver = dragOver === stage.id;
+            return (
+              <div
+                key={stage.id}
+                className={`${styles.kanbanCol} ${isOver ? styles.kanbanColOver : ""}`}
+                onDragOver={e => { e.preventDefault(); setDragOver(stage.id); }}
+                onDragLeave={e => {
+                  if (!e.currentTarget.contains(e.relatedTarget as Node)) setDragOver(null);
+                }}
+                onDrop={e => {
+                  e.preventDefault(); setDragOver(null);
+                  if (dragging.current) { patchStage(dragging.current, stage.id); dragging.current = null; }
+                }}
+              >
+                {/* Column header */}
+                <div className={styles.kanbanColHeader} style={{ borderTopColor: stage.color }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                    <span className={styles.kanbanColTitle}>{stage.label}</span>
+                    <span className={styles.kanbanColBadge} style={{ background: stage.color }}>
+                      {cards.length}
+                    </span>
+                  </div>
+                  {stageVal(stage.id) > 0 && (
+                    <span className={styles.kanbanColValue}>{fmtV(stageVal(stage.id))}</span>
                   )}
-                </>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </div>
+                </div>
+
+                {/* Cards */}
+                <div className={styles.kanbanCards}>
+                  {cards.length === 0 && (
+                    <div className={styles.kanbanEmpty}>Drop here</div>
+                  )}
+                  {cards.map(lead => {
+                    const src = SOURCE_META[lead.source] ?? SOURCE_META.OTHER;
+                    const tags = lead.tags ? lead.tags.split(",").map(t => t.trim()).filter(Boolean) : [];
+                    const val  = parseFloat(lead.value) || 0;
+                    const vis  = (id: string) => cardPrefs.visible.includes(id);
+                    const compact   = cardPrefs.layout === "compact";
+                    const unlabeled = cardPrefs.layout === "unlabeled";
+
+                    return (
+                      <div
+                        key={lead.id}
+                        className={`${styles.kanbanCard} ${compact ? styles.kanbanCardCompact : ""}`}
+                        draggable
+                        onDragStart={() => { dragging.current = lead.id; }}
+                        onDragEnd={() => { dragging.current = null; setDragOver(null); }}
+                        onClick={() => setModal(lead.id)}
+                      >
+                        {/* Always: avatar + source badge */}
+                        <div className={styles.kanbanCardTop}>
+                          <div className={styles.kanbanCardAvatar}
+                            style={{ width: compact ? 22 : 26, height: compact ? 22 : 26, fontSize: compact ? "0.6rem" : "0.7rem" }}>
+                            {lead.name.charAt(0).toUpperCase()}
+                          </div>
+                          {vis("source") && (
+                            <span className={styles.kanbanCardSrc}
+                              style={{ background: src.color + "22", color: src.color, fontSize: compact ? "0.55rem" : "0.62rem" }}>
+                              {src.label}
+                            </span>
+                          )}
+                        </div>
+
+                        {/* Contact name — always visible */}
+                        <div className={styles.kanbanCardName}
+                          style={{ fontSize: compact ? "0.78rem" : "0.84rem" }}>
+                          {lead.name}
+                        </div>
+
+                        {/* Optional fields */}
+                        {vis("opportunityName") && lead.opportunityName && (
+                          <div className={styles.kanbanCardOppty} style={{ fontSize: compact ? "0.68rem" : "0.76rem" }}>
+                            {!unlabeled && <span className={styles.kanbanFieldLabel}>Opportunity</span>}
+                            {lead.opportunityName}
+                          </div>
+                        )}
+
+                        {vis("company") && lead.company && (
+                          <div style={{ fontSize: compact ? "0.68rem" : "0.72rem", color: "#6b7280" }}>
+                            {!unlabeled && <span className={styles.kanbanFieldLabel}>Business</span>}
+                            {lead.company}
+                          </div>
+                        )}
+
+                        {vis("service") && lead.service && (
+                          <div style={{ fontSize: compact ? "0.64rem" : "0.72rem", color: "#9ca3af" }}>
+                            {!unlabeled && <span className={styles.kanbanFieldLabel}>Service</span>}
+                            {lead.service}
+                          </div>
+                        )}
+
+                        {vis("value") && val > 0 && (
+                          <div className={styles.kanbanCardValue} style={{ fontSize: compact ? "0.76rem" : "0.82rem" }}>
+                            {!unlabeled && <span className={styles.kanbanFieldLabel}>Value</span>}
+                            {fmtV(val)}
+                          </div>
+                        )}
+
+                        {vis("budget") && lead.budget && (
+                          <div style={{ fontSize: compact ? "0.64rem" : "0.72rem", color: "#9ca3af" }}>
+                            {!unlabeled && <span className={styles.kanbanFieldLabel}>Budget</span>}
+                            {lead.budget}
+                          </div>
+                        )}
+
+                        {vis("notes") && lead.notes && (
+                          <div style={{ fontSize: compact ? "0.62rem" : "0.68rem", color: "#9ca3af", fontStyle: "italic", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                            {lead.notes.replace(/^__request:[^\n]+\n?/, "").slice(0, 60)}
+                          </div>
+                        )}
+
+                        {vis("tags") && tags.length > 0 && (
+                          <div className={styles.kanbanCardTags} style={{ gap: compact ? 2 : 4 }}>
+                            {tags.slice(0, 3).map(t => (
+                              <span key={t} className={styles.kanbanCardTag}
+                                style={{ fontSize: compact ? "0.55rem" : "0.62rem" }}>{t}</span>
+                            ))}
+                          </div>
+                        )}
+
+                        {(vis("date") || vis("email") || vis("phone")) && (
+                          <div className={styles.kanbanCardFooter} style={{ marginTop: compact ? 3 : 5 }}>
+                            {vis("date") && (
+                              <span className={styles.kanbanCardDate}
+                                style={{ fontSize: compact ? "0.6rem" : "0.68rem" }}>
+                                {new Date(lead.createdAt).toLocaleDateString("en", { month: "short", day: "2-digit" })}
+                              </span>
+                            )}
+                            {vis("email") && lead.email && (
+                              <span className={styles.kanbanCardEmail}
+                                style={{ fontSize: compact ? "0.6rem" : "0.68rem" }}>{lead.email}</span>
+                            )}
+                            {vis("phone") && lead.phone && (
+                              <span style={{ fontSize: compact ? "0.6rem" : "0.68rem", color: "#9ca3af" }}>{lead.phone}</span>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Add button */}
+                <button className={styles.kanbanAddBtn} onClick={() => setModal("new")}>
+                  + Add Lead
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Customize card panel */}
+      {showCustomize && (
+        <CardCustomizePanel
+          prefs={cardPrefs}
+          onChange={updatePrefs}
+          onClose={() => setShowCustomize(false)}
+        />
+      )}
+
+      {/* Lead modal */}
+      {modal !== null && (
+        <LeadModal
+          lead={modal === "new"
+            ? { stage: "NEW", source: "MANUAL", status: "OPEN", value: "0", tags: "", customFields: "{}" }
+            : editLead}
+          onClose={() => setModal(null)}
+          onSave={handleSave}
+          onDelete={modal !== "new" ? () => handleDelete(modal) : undefined}
+        />
+      )}
     </>
   );
 }
@@ -1559,6 +2162,7 @@ function RequestsView({ toast }: { toast: (m: string) => void }) {
   const [loading, setLoading] = useState(true);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState("ALL");
+  const [converting, setConverting] = useState<string | null>(null);
 
   const fetchRequests = useCallback(() => {
     setLoading(true);
@@ -1577,6 +2181,20 @@ function RequestsView({ toast }: { toast: (m: string) => void }) {
     });
     fetchRequests();
     toast(`Status → ${REQ_STATUS_LABELS[status]}`);
+  };
+
+  const addToPipeline = async (requestId: string) => {
+    setConverting(requestId);
+    const res = await fetch(`/api/admin/leads/from-request/${requestId}`, {
+      method: "POST", credentials: "include",
+    });
+    const data = await res.json().catch(() => ({}));
+    setConverting(null);
+    if (res.ok) {
+      toast(data.alreadyExists ? "Already in pipeline" : "Added to Leads pipeline ✓");
+    } else {
+      toast("Could not add to pipeline");
+    }
   };
 
   const statusCounts = REQ_STATUSES.reduce(
@@ -1656,10 +2274,21 @@ function RequestsView({ toast }: { toast: (m: string) => void }) {
                         {REQ_STATUSES.map(s => <option key={s} value={s}>{REQ_STATUS_LABELS[s]}</option>)}
                       </select>
                     </td>
+                    <td onClick={e => e.stopPropagation()}>
+                      <button
+                        className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`}
+                        style={{ fontSize: "0.7rem", whiteSpace: "nowrap" }}
+                        onClick={() => addToPipeline(req.id)}
+                        disabled={converting === req.id}
+                        title="Create a lead in the pipeline from this request"
+                      >
+                        {converting === req.id ? "…" : "+ Pipeline"}
+                      </button>
+                    </td>
                   </tr>
                   {expanded === req.id && (
                     <tr key={`${req.id}-exp`} className={styles.expandRow}>
-                      <td colSpan={7}>
+                      <td colSpan={8}>
                         <div className={styles.expandBody}>
                           <strong>Project Description</strong>
                           {req.description || "No description provided."}

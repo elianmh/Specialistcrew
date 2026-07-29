@@ -873,3 +873,593 @@ tbody tr:hover {
   thead th { padding: 7px 10px; }
   tbody td { padding: 8px 10px; }
 }
+
+/* ═══════════════════════════════════════════
+   KANBAN PIPELINE
+═══════════════════════════════════════════ */
+
+.kanbanToolbar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.kanbanToolbar .searchBar { flex: 1; min-width: 160px; }
+
+/* Stage stat strip above board */
+.stageStrip {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.stageStat {
+  flex: 1;
+  min-width: 100px;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  border-top: 3px solid #e5e7eb;
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.stageStatLabel {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: #6b7280;
+}
+
+.stageStatCount {
+  font-size: 1.4rem;
+  font-weight: 800;
+  color: #111827;
+  line-height: 1;
+}
+
+.stageStatVal {
+  font-size: 0.72rem;
+  color: #6b7280;
+  font-weight: 600;
+}
+
+/* Board */
+.kanbanBoard {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding-bottom: 12px;
+  align-items: flex-start;
+  min-height: 400px;
+}
+
+.kanbanCol {
+  flex: 0 0 260px;
+  min-width: 220px;
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 280px);
+  transition: background 0.15s;
+}
+
+.kanbanColOver {
+  background: #eff6ff;
+  border-color: #93c5fd;
+}
+
+.kanbanColHeader {
+  padding: 12px 14px 10px;
+  border-top: 3px solid #e5e7eb;
+  border-radius: 10px 10px 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #fff;
+  border-bottom: 1px solid #f0f0f0;
+  flex-shrink: 0;
+}
+
+.kanbanColTitle {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #374151;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.kanbanColBadge {
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: #fff;
+  border-radius: 10px;
+  padding: 1px 7px;
+  line-height: 1.6;
+}
+
+.kanbanColValue {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #6b7280;
+}
+
+/* Cards list */
+.kanbanCards {
+  flex: 1;
+  overflow-y: auto;
+  padding: 10px 10px 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.kanbanEmpty {
+  border: 2px dashed #e5e7eb;
+  border-radius: 8px;
+  padding: 20px 12px;
+  text-align: center;
+  font-size: 0.75rem;
+  color: #d1d5db;
+  user-select: none;
+}
+
+/* Individual card */
+.kanbanCard {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 10px 12px;
+  cursor: pointer;
+  user-select: none;
+  transition: box-shadow 0.15s, transform 0.1s;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.kanbanCard:hover {
+  box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+  transform: translateY(-1px);
+}
+
+.kanbanCard:active {
+  opacity: 0.7;
+}
+
+.kanbanCardTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.kanbanCardAvatar {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #111827;
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.kanbanCardSrc {
+  font-size: 0.62rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 2px 7px;
+  border-radius: 10px;
+  white-space: nowrap;
+}
+
+.kanbanCardName {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: #111827;
+}
+
+.kanbanCardOppty {
+  font-size: 0.76rem;
+  color: #374151;
+  line-height: 1.3;
+}
+
+.kanbanCardMeta {
+  font-size: 0.72rem;
+  color: #9ca3af;
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.kanbanCardValue {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #16a34a;
+}
+
+.kanbanCardTags {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.kanbanCardTag {
+  font-size: 0.62rem;
+  background: #f3f4f6;
+  color: #6b7280;
+  border-radius: 4px;
+  padding: 1px 6px;
+}
+
+.kanbanCardFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.kanbanCardDate {
+  font-size: 0.68rem;
+  color: #d1d5db;
+}
+
+.kanbanCardEmail {
+  font-size: 0.68rem;
+  color: #9ca3af;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 120px;
+}
+
+/* Add lead button at bottom of column */
+.kanbanAddBtn {
+  width: 100%;
+  padding: 8px;
+  background: none;
+  border: none;
+  border-top: 1px solid #f0f0f0;
+  color: #9ca3af;
+  font-size: 0.78rem;
+  cursor: pointer;
+  border-radius: 0 0 10px 10px;
+  transition: background 0.15s, color 0.15s;
+  flex-shrink: 0;
+}
+
+.kanbanAddBtn:hover {
+  background: #f3f4f6;
+  color: #374151;
+}
+
+/* ═══════════════════════════════════════════
+   LEAD / OPPORTUNITY MODAL
+═══════════════════════════════════════════ */
+
+.modalOverlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 16px;
+  overflow-y: auto;
+}
+
+.modalBox {
+  background: #fff;
+  border-radius: 14px;
+  width: 100%;
+  max-width: 640px;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 40px);
+  box-shadow: 0 24px 60px rgba(0,0,0,0.2);
+}
+
+.modalHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 22px 14px;
+  border-bottom: 1px solid #f0f0f0;
+  flex-shrink: 0;
+}
+
+.modalTitle {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #111827;
+}
+
+.modalClose {
+  width: 30px;
+  height: 30px;
+  border: none;
+  background: #f3f4f6;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 0.8rem;
+  color: #6b7280;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.modalClose:hover { background: #e5e7eb; }
+
+.modalBody {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.modalSection {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.modalSectionTitle {
+  font-size: 0.68rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: #9ca3af;
+  padding-bottom: 6px;
+  border-bottom: 1px solid #f0f0f0;
+  margin-bottom: 2px;
+}
+
+.modalFooter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 22px;
+  border-top: 1px solid #f0f0f0;
+  flex-shrink: 0;
+}
+
+/* Compact card variant */
+.kanbanCardCompact {
+  padding: 7px 10px;
+  gap: 3px;
+}
+
+/* Field label prefix (shown in Default mode) */
+.kanbanFieldLabel {
+  display: block;
+  font-size: 0.58rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #d1d5db;
+  font-weight: 600;
+  margin-bottom: 1px;
+}
+
+/* ═══════════════════════════════════════════
+   CUSTOMIZE CARD PANEL
+═══════════════════════════════════════════ */
+
+/* Overlay that dims the board */
+.customizeOverlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.25);
+  z-index: 900;
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* Slide-in panel from the right */
+.customizePanel {
+  background: #fff;
+  width: 380px;
+  max-width: 95vw;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  box-shadow: -8px 0 32px rgba(0,0,0,0.12);
+  animation: slideInRight 0.2s ease;
+}
+
+@keyframes slideInRight {
+  from { transform: translateX(100%); }
+  to   { transform: translateX(0); }
+}
+
+.customizePanelHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 20px 14px;
+  border-bottom: 1px solid #f0f0f0;
+  flex-shrink: 0;
+}
+
+.customizePanelTitle {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #111827;
+}
+
+.customizePanelBody {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 20px;
+}
+
+.customizePanelFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 20px;
+  border-top: 1px solid #f0f0f0;
+  flex-shrink: 0;
+}
+
+.customizeSectionTitle {
+  font-size: 0.68rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: #9ca3af;
+  margin-bottom: 10px;
+}
+
+/* Live card preview */
+.cardPreview {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+  margin-bottom: 4px;
+}
+
+.cardPreviewCompact {
+  padding: 7px 10px;
+  gap: 3px;
+}
+
+/* Layout toggle pill row */
+.layoutToggle {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+}
+
+.layoutOption {
+  padding: 5px 14px;
+  border: 1px solid #e5e7eb;
+  border-radius: 20px;
+  font-size: 0.78rem;
+  color: #6b7280;
+  cursor: pointer;
+  transition: all 0.15s;
+  user-select: none;
+}
+
+.layoutOptionActive {
+  background: #111827;
+  border-color: #111827;
+  color: #fff;
+  font-weight: 600;
+}
+
+/* Field list */
+.fieldList {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 4px;
+}
+
+.fieldItem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 8px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  transition: background 0.1s;
+}
+
+.fieldItem:hover { background: #f9fafb; }
+
+.fieldItemActive {
+  background: #f0fdf4;
+  border-color: #bbf7d0;
+}
+
+.fieldItemDrag {
+  color: #d1d5db;
+  font-size: 1rem;
+  line-height: 1;
+  cursor: grab;
+  flex-shrink: 0;
+}
+
+.fieldItemLabel {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.83rem;
+  color: #374151;
+  cursor: pointer;
+  flex: 1;
+}
+
+.fieldItemCheck {
+  width: 15px;
+  height: 15px;
+  accent-color: #111827;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+/* Field group (collapsed hidden fields) */
+.fieldGroup {
+  margin-top: 4px;
+  border: 1px solid #f0f0f0;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.fieldGroupHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 9px 12px;
+  background: #fafafa;
+  border: none;
+  font-size: 0.81rem;
+  color: #6b7280;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+}
+
+.fieldGroupHeader:hover { background: #f3f4f6; }
+
+/* Responsive kanban */
+@media (max-width: 768px) {
+  .kanbanBoard {
+    flex-direction: column;
+    overflow-x: visible;
+  }
+  .kanbanCol {
+    flex: none;
+    width: 100%;
+    max-height: none;
+  }
+  .stageStrip { display: none; }
+  .modalBox { max-height: 95vh; }
+  .formRow { grid-template-columns: 1fr; }
+}

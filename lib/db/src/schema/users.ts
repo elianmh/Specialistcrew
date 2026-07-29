@@ -66,20 +66,26 @@ export const mobileSessionsRelations = relations(mobileSessionsTable, ({ one }) 
 }));
 
 // Client pipeline / CRM leads (additive — independent of portal users table)
-// stage: 'NEW' | 'CONTACTED' | 'QUALIFIED' | 'WON' | 'LOST'
-// source: 'MANUAL' | 'ADVERTISING'
+// stage:  'NEW' | 'CONTACTED' | 'QUALIFIED' | 'WON' | 'LOST'
+// source: 'MANUAL' | 'ADVERTISING' | 'FORM' | 'PROJECT_REQUEST' | 'REFERRAL' | 'OTHER'
+// status: 'OPEN' | 'WON' | 'LOST'
 export const leadsTable = pgTable("leads", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
   email: text("email"),
   phone: text("phone"),
   company: text("company"),
+  opportunityName: text("opportunity_name").notNull().default(""),
+  value: text("value").notNull().default("0"),
+  status: text("status").notNull().default("OPEN"),
   source: text("source").notNull().default("MANUAL"),
   stage: text("stage").notNull().default("NEW"),
   notes: text("notes").default(""),
   service: text("service").default(""),
   budget: text("budget").default(""),
   timeframe: text("timeframe").default(""),
+  tags: text("tags").notNull().default(""),
+  customFields: text("custom_fields").notNull().default("{}"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });

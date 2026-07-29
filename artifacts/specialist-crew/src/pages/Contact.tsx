@@ -58,7 +58,10 @@ function LeadFunnel({ selectedServices }: { selectedServices: string[] }) {
       const res = await fetch("/api/leads", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, notes, service }),
+        body: JSON.stringify({
+          ...form, notes, service, source: "FORM",
+          opportunityName: service ? `${form.name.trim()} – ${service}` : form.name.trim(),
+        }),
       });
       if (!res.ok) throw new Error();
       setSubmitted(true);
