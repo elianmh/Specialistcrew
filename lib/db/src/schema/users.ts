@@ -214,6 +214,17 @@ export const visitorEventsTable = pgTable("visitor_events", {
 export type VisitorSession = typeof visitorSessionsTable.$inferSelect;
 export type VisitorEvent   = typeof visitorEventsTable.$inferSelect;
 
+// ── Pipeline stages (admin-configurable kanban columns) ──────────────────────
+export const pipelineStagesTable = pgTable("pipeline_stages", {
+  id:        text("id").primaryKey(),
+  label:     text("label").notNull(),
+  color:     text("color").notNull().default("#6b7280"),
+  sortOrder: integer("sort_order").notNull().default(0),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export type PipelineStage = typeof pipelineStagesTable.$inferSelect;
+
 export const insertUserSchema = createInsertSchema(usersTable).omit({ createdAt: true });
 export const insertProjectSchema = createInsertSchema(projectsTable).omit({ createdAt: true });
 export const insertTaskSchema = createInsertSchema(tasksTable).omit({ createdAt: true });

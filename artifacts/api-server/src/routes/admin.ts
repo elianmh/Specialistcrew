@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { db, usersTable, projectsTable, tasksTable, projectRequestsTable, invoicesTable, faqQuestionsTable, faqItemsTable, visitorSessionsTable, visitorEventsTable } from "@workspace/db";
+import { db, usersTable, projectsTable, tasksTable, projectRequestsTable, invoicesTable, faqQuestionsTable, faqItemsTable, visitorSessionsTable, visitorEventsTable, pipelineStagesTable } from "@workspace/db";
 import { eq, asc, desc } from "drizzle-orm";
 import { randomUUID } from "crypto";
 import bcrypt from "bcryptjs";
@@ -477,6 +477,54 @@ router.get("/analytics/visitor/:visitorId", async (req, res) => {
     res.json({ session, events });
   } catch (err) {
     req.log.error({ err }, "analytics visitor detail error");
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
+/* ── Pipeline stages ── */
+
+const DEFAULT_STAGES = [
+  { id: "NEW",       label: "New Lead",  color: "#22c55e", sortOrder: 0 },
+  { id: "CONTACTED", label: "Contacted", color: "#3b82f6", sortOrder: 1 },
+  { id: "QUALIFIED", label: "Qualified", color: "#f59e0b", sortOrder: 2 },
+  { id: "WON",       label: "Won",       color: "#ef4444", sortOrder: 3 },
+  { id: "LOST",      label: "Lost",      color: "#6b7280", sortOrder: 4 },
+];
+
+router.get("/pipeline-stages", async (req, res) => {
+  try {
+    let rows = await db.select().from(pipelineStagesTable).orderBy(asc(pipelineStagesTable.sortOrder));
+    // Seed defaults if table is empty
+    if (rows.length === 0) {
+      await db.insert(pipelineStagesTable).values(DEFAULT_STAGES);
+      rows = await db.select().from(pipelineStagesTable).orderBy(asc(pipelineStagesTable.sortOrder));
+    }
+    res.json({ stages: rows });
+  } catch (err) {
+    req.log.error({ err }, "pipeline stages get error");
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
+router.put("/pipeline-stages", async (req, res) => {
+  const { stages } = req.body as { stages: { id: string; label: string; color: string }[] };
+  if (!Array.isArray(stages) || stages.length === 0) {
+    res.status(400).json({ error: "stages array required" }); return;
+  }
+  try {
+    // Replace all rows atomically
+    await db.delete(pipelineStagesTable);
+    await db.insert(pipelineStagesTable).values(
+      stages.map((s, i) => ({
+        id: s.id,
+        label: s.label,
+        color: s.color,
+        sortOrder: i,
+      }))
+    );
+    res.json({ ok: true });
+  } catch (err) {
+    req.log.error({ err }, "pipeline stages put error");
     res.status(500).json({ error: "Server error" });
   }
 });

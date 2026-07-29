@@ -1166,9 +1166,11 @@ function AnalyticsView() {
 function LeadsView({ toast }: { toast: (m: string) => void }) {
   const [leads, setLeads] = useState<Lead[]>([]);
   const [loading, setLoading] = useState(true);
+  const [stagesLoading, setStagesLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [srcFilter, setSrcFilter] = useState("ALL");
-  const [modal, setModal] = useState<"new" | string | null>(null);
+  // modal: null | "new" | "new:STAGE_ID" | "<lead-uuid>"
+  const [modal, setModal] = useState<string | null>(null);
   const [showCustomize, setShowCustomize] = useState(false);
   const [showManage, setShowManage] = useState(false);
   const [cardPrefs, setCardPrefs] = useState<CardPrefs>(loadCardPrefs);
@@ -1176,8 +1178,39 @@ function LeadsView({ toast }: { toast: (m: string) => void }) {
   const dragging = useRef<string | null>(null);
   const [dragOver, setDragOver] = useState<string | null>(null);
 
-  const updatePrefs  = (p: CardPrefs)    => { setCardPrefs(p); saveCardPrefs(p); };
-  const updateStages = (s: PipelineStage[]) => { setStages(s); savePipelineStages(s); };
+  const updatePrefs = (p: CardPrefs) => { setCardPrefs(p); saveCardPrefs(p); };
+
+  // Save to both DB and localStorage cache
+  const updateStages = async (s: PipelineStage[]) => {
+    setStages(s);
+    savePipelineStages(s); // optimistic cache
+    try {
+      await fetch("/api/admin/pipeline-stages", {
+        method: "PUT", headers: { "Content-Type": "application/json" },
+        credentials: "include", body: JSON.stringify({ stages: s }),
+      });
+    } catch (err) {
+      console.warn("Failed to save pipeline stages to DB", err);
+    }
+  };
+
+  // Load stages from DB on mount; fall back to localStorage cache
+  const fetchStages = useCallback(() => {
+    setStagesLoading(true);
+    fetch("/api/admin/pipeline-stages", { credentials: "include" })
+      .then(r => r.json())
+      .then(d => {
+        if (d.stages?.length) {
+          const s = d.stages.map((row: { id: string; label: string; color: string }) => ({
+            id: row.id, label: row.label, color: row.color,
+          }));
+          setStages(s);
+          savePipelineStages(s);
+        }
+        setStagesLoading(false);
+      })
+      .catch(() => setStagesLoading(false));
+  }, []);
 
   const fetchLeads = useCallback(() => {
     setLoading(true);
@@ -1186,7 +1219,8 @@ function LeadsView({ toast }: { toast: (m: string) => void }) {
       .then(d => { setLeads(d.leads || []); setLoading(false); })
       .catch(() => setLoading(false));
   }, []);
-  useEffect(() => { fetchLeads(); }, [fetchLeads]);
+
+  useEffect(() => { fetchStages(); fetchLeads(); }, [fetchStages, fetchLeads]);
 
   const patchStage = async (id: string, stage: string) => {
     setLeads(prev => prev.map(l => l.id === id ? { ...l, stage } : l));
@@ -1197,8 +1231,11 @@ function LeadsView({ toast }: { toast: (m: string) => void }) {
     toast(`Moved to ${stages.find(s => s.id === stage)?.label ?? stage}`);
   };
 
+  const isNewModal   = modal?.startsWith("new") ?? false;
+  const newStageId   = modal?.startsWith("new:") ? modal.split(":").slice(1).join(":") : (stages[0]?.id ?? "NEW");
+
   const handleSave = async (data: Record<string, unknown>) => {
-    if (modal === "new") {
+    if (isNewModal) {
       const res = await fetch("/api/admin/leads", {
         method: "POST", headers: { "Content-Type": "application/json" },
         credentials: "include", body: JSON.stringify(data),
@@ -1232,7 +1269,7 @@ function LeadsView({ toast }: { toast: (m: string) => void }) {
     .reduce((sum, l) => sum + (parseFloat(l.value) || 0), 0);
   const fmtV = (v: number) => v <= 0 ? "" : `$${v.toLocaleString()}`;
 
-  const editLead = modal && modal !== "new" ? leads.find(l => l.id === modal) ?? null : null;
+  const editLead = modal && !isNewModal ? leads.find(l => l.id === modal) ?? null : null;
 
   return (
     <>
@@ -1268,17 +1305,6 @@ function LeadsView({ toast }: { toast: (m: string) => void }) {
         <button className={`${styles.btn} ${styles.btnPrimary}`} onClick={() => setModal("new")}>
           + New Lead
         </button>
-      </div>
-
-      {/* Stage stats strip */}
-      <div className={styles.stageStrip}>
-        {stages.map(s => (
-          <div key={s.id} className={styles.stageStat} style={{ borderTopColor: s.color }}>
-            <span className={styles.stageStatLabel}>{s.label}</span>
-            <span className={styles.stageStatCount}>{inStage(s.id).length}</span>
-            {stageVal(s.id) > 0 && <span className={styles.stageStatVal}>{fmtV(stageVal(s.id))}</span>}
-          </div>
-        ))}
       </div>
 
       {/* Kanban board */}
@@ -1437,7 +1463,7 @@ function LeadsView({ toast }: { toast: (m: string) => void }) {
                 </div>
 
                 {/* Add button */}
-                <button className={styles.kanbanAddBtn} onClick={() => setModal("new")}>
+                <button className={styles.kanbanAddBtn} onClick={() => setModal(`new:${stage.id}`)}>
                   + Add Lead
                 </button>
               </div>
@@ -1467,8 +1493,8 @@ function LeadsView({ toast }: { toast: (m: string) => void }) {
       {/* Lead modal */}
       {modal !== null && (
         <LeadModal
-          lead={modal === "new"
-            ? { stage: stages[0]?.id ?? "NEW", source: "MANUAL", status: "OPEN", value: "0", tags: "", customFields: "{}" }
+          lead={isNewModal
+            ? { stage: newStageId, source: "MANUAL", status: "OPEN", value: "0", tags: "", customFields: "{}" }
             : editLead}
           stages={stages}
           onClose={() => setModal(null)}
@@ -2856,11 +2882,23 @@ const TAB_TITLES: Record<View, string> = {
   portfolio: "Portfolio",
 };
 
+const VALID_VIEWS: View[] = ["analytics", "leads", "clients", "requests", "faq", "invoices", "portfolio"];
+
+function readViewFromHash(): View {
+  const h = window.location.hash.replace("#", "") as View;
+  return VALID_VIEWS.includes(h) ? h : "analytics";
+}
+
 export default function AdminDashboard() {
   const { user, loading, signOut } = useAuth();
   const [, setLocation] = useLocation();
-  const [view, setView] = useState<View>("analytics");
+  const [view, setView] = useState<View>(readViewFromHash);
   const { msg: toastMsg, show: showToast } = useToast();
+
+  const navigate = (v: View) => {
+    setView(v);
+    window.location.hash = v;
+  };
 
   useEffect(() => {
     if (!loading && !user) setLocation("/login");
@@ -2891,7 +2929,7 @@ export default function AdminDashboard() {
               <button
                 key={n.view}
                 className={`${styles.navItem} ${view === n.view ? styles.active : ""}`}
-                onClick={() => setView(n.view)}
+                onClick={() => navigate(n.view)}
               >
                 {n.label}
               </button>
