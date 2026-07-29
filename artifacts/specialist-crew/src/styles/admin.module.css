@@ -1448,6 +1448,130 @@ tbody tr:hover {
 
 .fieldGroupHeader:hover { background: #f3f4f6; }
 
+/* ═══════════════════════════════════════════
+   MANAGE PIPELINE PANEL — stage rows
+═══════════════════════════════════════════ */
+
+.pipelineStageList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pipelineStageRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid #f0f0f0;
+  border-radius: 8px;
+  background: #fafafa;
+  transition: background 0.1s;
+}
+
+.pipelineStageRow:hover { background: #f3f4f6; }
+
+.stageMoveGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.stageMoveBtn {
+  background: none;
+  border: none;
+  color: #d1d5db;
+  font-size: 0.55rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 1px 3px;
+  border-radius: 3px;
+  transition: color 0.1s;
+}
+
+.stageMoveBtn:hover:not(:disabled) { color: #374151; }
+.stageMoveBtn:disabled { opacity: 0.25; cursor: default; }
+
+.stageColorDot {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid rgba(255,255,255,0.6);
+  box-shadow: 0 0 0 1px rgba(0,0,0,0.15);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 0.15s;
+}
+
+.stageColorDot:hover { transform: scale(1.15); }
+
+/* Color picker popover */
+.colorPickerPop {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 9999;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 10px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.14);
+  width: 220px;
+}
+
+.colorSwatches {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 5px;
+}
+
+.colorSwatch {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: transform 0.12s;
+}
+
+.colorSwatch:hover { transform: scale(1.2); }
+
+.colorSwatchActive {
+  border-color: #111827;
+  box-shadow: 0 0 0 2px #fff inset;
+}
+
+.stageNameInput {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.84rem !important;
+  font-weight: 500 !important;
+}
+
+.stageDeleteBtn {
+  background: none;
+  border: none;
+  color: #d1d5db;
+  font-size: 0.75rem;
+  cursor: pointer;
+  padding: 3px 5px;
+  border-radius: 4px;
+  flex-shrink: 0;
+  transition: color 0.1s, background 0.1s;
+}
+
+.stageDeleteBtn:hover:not(:disabled) { color: #ef4444; background: #fef2f2; }
+.stageDeleteBtn:disabled { opacity: 0.2; cursor: default; }
+
+/* Last-updated badge on card */
+.kanbanCardUpdated {
+  color: #9ca3af;
+  margin-top: 3px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
 /* Responsive kanban */
 @media (max-width: 768px) {
   .kanbanBoard {

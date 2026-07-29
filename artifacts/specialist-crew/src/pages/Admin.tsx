@@ -66,6 +66,7 @@ const CARD_FIELDS: { id: string; label: string; group: "contact"|"opportunity"|"
   { id: "budget",          label: "Budget",           group: "other",       defaultOn: false },
   { id: "notes",           label: "Notes (preview)",  group: "other",       defaultOn: false },
   { id: "date",            label: "Date added",       group: "other",       defaultOn: true  },
+  { id: "updatedAt",       label: "Last updated",     group: "other",       defaultOn: true  },
 ];
 
 const DEFAULT_CARD_PREFS: CardPrefs = {
@@ -307,13 +308,172 @@ function CardCustomizePanel({
   );
 }
 
-const STAGES_CONFIG = [
-  { id: "NEW",       label: "New Lead",  color: "#22c55e", bg: "rgba(34,197,94,0.07)" },
-  { id: "CONTACTED", label: "Contacted", color: "#3b82f6", bg: "rgba(59,130,246,0.07)" },
-  { id: "QUALIFIED", label: "Qualified", color: "#f59e0b", bg: "rgba(245,158,11,0.07)" },
-  { id: "WON",       label: "Won",       color: "#f84125", bg: "rgba(248,65,37,0.07)" },
-  { id: "LOST",      label: "Lost",      color: "#6b7280", bg: "rgba(107,114,128,0.07)" },
-] as const;
+/* ── Pipeline stages (user-customizable) ─────────── */
+type PipelineStage = { id: string; label: string; color: string };
+
+const STAGE_COLOR_PALETTE = [
+  "#22c55e", "#16a34a", "#3b82f6", "#1d4ed8", "#8b5cf6", "#7c3aed",
+  "#ec4899", "#db2777", "#f59e0b", "#d97706", "#ef4444", "#dc2626",
+  "#06b6d4", "#0891b2", "#14b8a6", "#0f766e", "#f97316", "#6b7280",
+];
+
+const DEFAULT_PIPELINE_STAGES: PipelineStage[] = [
+  { id: "NEW",       label: "New Lead",  color: "#22c55e" },
+  { id: "CONTACTED", label: "Contacted", color: "#3b82f6" },
+  { id: "QUALIFIED", label: "Qualified", color: "#f59e0b" },
+  { id: "WON",       label: "Won",       color: "#ef4444" },
+  { id: "LOST",      label: "Lost",      color: "#6b7280" },
+];
+
+function loadPipelineStages(): PipelineStage[] {
+  try {
+    const raw = localStorage.getItem("sc_pipeline_stages");
+    if (raw) return JSON.parse(raw);
+  } catch {}
+  return DEFAULT_PIPELINE_STAGES;
+}
+
+function savePipelineStages(s: PipelineStage[]) {
+  localStorage.setItem("sc_pipeline_stages", JSON.stringify(s));
+}
+
+/* ── Relative time formatter ──────────────────── */
+function fmtRelative(iso: string): string {
+  const diff = Date.now() - new Date(iso).getTime();
+  const m = Math.floor(diff / 60000);
+  if (m < 1)  return "just now";
+  if (m < 60) return `${m}m ago`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h}h ago`;
+  const d = Math.floor(h / 24);
+  if (d < 7)  return `${d}d ago`;
+  return new Date(iso).toLocaleDateString("en", { month: "short", day: "2-digit" });
+}
+
+/* ── Manage Pipeline panel ──────────────────────── */
+function ManagePipelinePanel({
+  stages, onChange, onClose,
+}: { stages: PipelineStage[]; onChange: (s: PipelineStage[]) => void; onClose: () => void }) {
+  const [draft, setDraft] = useState<PipelineStage[]>(stages);
+  const [colorPop, setColorPop] = useState<number | null>(null);
+
+  const upd = (idx: number, partial: Partial<PipelineStage>) =>
+    setDraft(d => d.map((s, i) => i === idx ? { ...s, ...partial } : s));
+
+  const moveUp   = (idx: number) => setDraft(d => {
+    if (idx === 0) return d; const a = [...d]; [a[idx-1], a[idx]] = [a[idx], a[idx-1]]; return a;
+  });
+  const moveDown = (idx: number) => setDraft(d => {
+    if (idx >= d.length - 1) return d; const a = [...d]; [a[idx], a[idx+1]] = [a[idx+1], a[idx]]; return a;
+  });
+
+  const addStage = () => {
+    const id = `STAGE_${Date.now()}`;
+    setDraft(d => [...d, { id, label: "New Stage", color: STAGE_COLOR_PALETTE[d.length % STAGE_COLOR_PALETTE.length] }]);
+  };
+
+  const save = () => { onChange(draft); onClose(); };
+
+  return (
+    <div className={styles.customizeOverlay} onClick={e => { if (e.target === e.currentTarget) save(); }}>
+      <div className={styles.customizePanel} onClick={() => setColorPop(null)}>
+        <div className={styles.customizePanelHeader}>
+          <span className={styles.customizePanelTitle}>Manage Pipeline</span>
+          <button className={styles.modalClose} onClick={save}>✕</button>
+        </div>
+
+        <div className={styles.customizePanelBody}>
+          <div className={styles.customizeSectionTitle}>Stages ({draft.length})</div>
+          <div className={styles.pipelineStageList}>
+            {draft.map((stage, idx) => (
+              <div key={stage.id} className={styles.pipelineStageRow}>
+                {/* Up/Down */}
+                <div className={styles.stageMoveGroup}>
+                  <button className={styles.stageMoveBtn} onClick={() => moveUp(idx)}   disabled={idx === 0}              title="Move up">▲</button>
+                  <button className={styles.stageMoveBtn} onClick={() => moveDown(idx)} disabled={idx === draft.length-1} title="Move down">▼</button>
+                </div>
+
+                {/* Color dot */}
+                <div style={{ position: "relative", flexShrink: 0 }}>
+                  <button
+                    className={styles.stageColorDot}
+                    style={{ background: stage.color }}
+                    onClick={e => { e.stopPropagation(); setColorPop(colorPop === idx ? null : idx); }}
+                    title="Change color"
+                  />
+                  {colorPop === idx && (
+                    <div className={styles.colorPickerPop} onClick={e => e.stopPropagation()}>
+                      <div className={styles.colorSwatches}>
+                        {STAGE_COLOR_PALETTE.map(c => (
+                          <button
+                            key={c}
+                            className={`${styles.colorSwatch} ${stage.color === c ? styles.colorSwatchActive : ""}`}
+                            style={{ background: c }}
+                            onClick={() => { upd(idx, { color: c }); setColorPop(null); }}
+                          />
+                        ))}
+                      </div>
+                      <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 8 }}>
+                        <input type="color" value={stage.color}
+                          onChange={e => upd(idx, { color: e.target.value })}
+                          style={{ width: 28, height: 28, border: "none", background: "none", cursor: "pointer", padding: 0 }}
+                          title="Custom color"
+                        />
+                        <input
+                          className={styles.fieldInput}
+                          value={stage.color}
+                          onChange={e => upd(idx, { color: e.target.value })}
+                          style={{ flex: 1, fontFamily: "monospace", fontSize: "0.76rem" }}
+                          placeholder="#000000"
+                          maxLength={7}
+                        />
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Name */}
+                <input
+                  className={`${styles.fieldInput} ${styles.stageNameInput}`}
+                  value={stage.label}
+                  onChange={e => upd(idx, { label: e.target.value })}
+                  placeholder="Stage name"
+                  maxLength={40}
+                />
+
+                {/* Delete */}
+                <button
+                  className={styles.stageDeleteBtn}
+                  onClick={() => { if (draft.length > 1) setDraft(d => d.filter((_, i) => i !== idx)); }}
+                  disabled={draft.length <= 1}
+                  title="Remove stage"
+                >✕</button>
+              </div>
+            ))}
+          </div>
+
+          <button
+            className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`}
+            style={{ marginTop: 10, width: "100%" }}
+            onClick={addStage}
+          >
+            + Add Stage
+          </button>
+        </div>
+
+        <div className={styles.customizePanelFooter}>
+          <button
+            className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`}
+            onClick={() => setDraft(DEFAULT_PIPELINE_STAGES)}
+          >
+            Reset to default
+          </button>
+          <button className={`${styles.btn} ${styles.btnPrimary}`} onClick={save}>Save</button>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 const SOURCE_META: Record<string, { label: string; color: string }> = {
   MANUAL:          { label: "Manual",   color: "#6b7280" },
@@ -335,12 +495,13 @@ function emptyCF(): CField[] { return []; }
 
 /* ── Lead modal (New + Edit) ──────────────────── */
 function LeadModal({
-  lead, onClose, onSave, onDelete,
+  lead, onClose, onSave, onDelete, stages,
 }: {
   lead: Partial<Lead> | null;
   onClose: () => void;
   onSave: (data: Record<string, unknown>) => Promise<void>;
   onDelete?: () => void;
+  stages?: PipelineStage[];
 }) {
   const isNew = !lead?.id;
   const [form, setForm] = useState({
@@ -425,7 +586,7 @@ function LeadModal({
               <div className={styles.field}>
                 <label className={styles.fieldLabel}>Stage</label>
                 <select className={styles.fieldSelect} value={form.stage} onChange={e => set("stage", e.target.value)}>
-                  {STAGES_CONFIG.map(s => <option key={s.id} value={s.id}>{s.label}</option>)}
+                  {(stages ?? DEFAULT_PIPELINE_STAGES).map(s => <option key={s.id} value={s.id}>{s.label}</option>)}
                 </select>
               </div>
               <div className={styles.field}>
@@ -1009,11 +1170,14 @@ function LeadsView({ toast }: { toast: (m: string) => void }) {
   const [srcFilter, setSrcFilter] = useState("ALL");
   const [modal, setModal] = useState<"new" | string | null>(null);
   const [showCustomize, setShowCustomize] = useState(false);
+  const [showManage, setShowManage] = useState(false);
   const [cardPrefs, setCardPrefs] = useState<CardPrefs>(loadCardPrefs);
+  const [stages, setStages] = useState<PipelineStage[]>(loadPipelineStages);
   const dragging = useRef<string | null>(null);
   const [dragOver, setDragOver] = useState<string | null>(null);
 
-  const updatePrefs = (p: CardPrefs) => { setCardPrefs(p); saveCardPrefs(p); };
+  const updatePrefs  = (p: CardPrefs)    => { setCardPrefs(p); saveCardPrefs(p); };
+  const updateStages = (s: PipelineStage[]) => { setStages(s); savePipelineStages(s); };
 
   const fetchLeads = useCallback(() => {
     setLoading(true);
@@ -1030,7 +1194,7 @@ function LeadsView({ toast }: { toast: (m: string) => void }) {
       method: "PATCH", headers: { "Content-Type": "application/json" },
       credentials: "include", body: JSON.stringify({ stage }),
     });
-    toast(`Moved to ${STAGES_CONFIG.find(s => s.id === stage)?.label ?? stage}`);
+    toast(`Moved to ${stages.find(s => s.id === stage)?.label ?? stage}`);
   };
 
   const handleSave = async (data: Record<string, unknown>) => {
@@ -1089,6 +1253,13 @@ function LeadsView({ toast }: { toast: (m: string) => void }) {
         <button className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`} onClick={fetchLeads}>↻</button>
         <button
           className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`}
+          onClick={() => setShowManage(true)}
+          title="Add, rename, reorder, or recolor pipeline stages"
+        >
+          ☰ Edit columns
+        </button>
+        <button
+          className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`}
           onClick={() => setShowCustomize(true)}
           title="Customize card fields"
         >
@@ -1101,7 +1272,7 @@ function LeadsView({ toast }: { toast: (m: string) => void }) {
 
       {/* Stage stats strip */}
       <div className={styles.stageStrip}>
-        {STAGES_CONFIG.map(s => (
+        {stages.map(s => (
           <div key={s.id} className={styles.stageStat} style={{ borderTopColor: s.color }}>
             <span className={styles.stageStatLabel}>{s.label}</span>
             <span className={styles.stageStatCount}>{inStage(s.id).length}</span>
@@ -1115,7 +1286,7 @@ function LeadsView({ toast }: { toast: (m: string) => void }) {
         <div className={styles.empty}>Loading pipeline…</div>
       ) : (
         <div className={styles.kanbanBoard}>
-          {STAGES_CONFIG.map(stage => {
+          {stages.map(stage => {
             const cards = inStage(stage.id);
             const isOver = dragOver === stage.id;
             return (
@@ -1254,6 +1425,12 @@ function LeadsView({ toast }: { toast: (m: string) => void }) {
                             )}
                           </div>
                         )}
+
+                        {vis("updatedAt") && (
+                          <div className={styles.kanbanCardUpdated} style={{ fontSize: compact ? "0.56rem" : "0.62rem" }}>
+                            ↻ {fmtRelative(lead.updatedAt)}
+                          </div>
+                        )}
                       </div>
                     );
                   })}
@@ -1269,6 +1446,15 @@ function LeadsView({ toast }: { toast: (m: string) => void }) {
         </div>
       )}
 
+      {/* Manage pipeline panel */}
+      {showManage && (
+        <ManagePipelinePanel
+          stages={stages}
+          onChange={updateStages}
+          onClose={() => setShowManage(false)}
+        />
+      )}
+
       {/* Customize card panel */}
       {showCustomize && (
         <CardCustomizePanel
@@ -1282,8 +1468,9 @@ function LeadsView({ toast }: { toast: (m: string) => void }) {
       {modal !== null && (
         <LeadModal
           lead={modal === "new"
-            ? { stage: "NEW", source: "MANUAL", status: "OPEN", value: "0", tags: "", customFields: "{}" }
+            ? { stage: stages[0]?.id ?? "NEW", source: "MANUAL", status: "OPEN", value: "0", tags: "", customFields: "{}" }
             : editLead}
+          stages={stages}
           onClose={() => setModal(null)}
           onSave={handleSave}
           onDelete={modal !== "new" ? () => handleDelete(modal) : undefined}
