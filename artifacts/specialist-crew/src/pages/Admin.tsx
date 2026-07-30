@@ -3142,19 +3142,31 @@ const FIELD_LABELS: Record<string, string> = {
 };
 
 const FIELD_ALIASES: Record<string, string[]> = {
-  name:    ["name","full name","fullname","contact name","nombre","nombre completo","cliente","first name","last name","firstname","lastname"],
-  email:   ["email","e-mail","mail","correo","correo electronico","correo electrónico","email address"],
-  phone:   ["phone","telephone","tel","mobile","cell","celular","telefono","teléfono","móvil","movil","phone number","numero","número"],
+  name:    ["name","full name","fullname","contact name","nombre","nombre completo","cliente","first name","last name","firstname","lastname","razon social","razon_social"],
+  email:   ["email","e-mail","mail","correo","correo electronico","correo electrónico","email address","e mail"],
+  phone:   ["phone","telephone","tel","mobile","cell","celular","telefono","teléfono","móvil","movil","phone number","numero","número","numero telefono","tel/whatsapp"],
   company: ["company","org","organization","organisation","empresa","compañia","compania","negocio","business","employer"],
-  tags:    ["tags","tag","label","labels","etiquetas","categoria","categorias","category","categories"],
-  notes:   ["notes","note","comments","comment","notas","comentarios","observaciones","descripcion","description","obs"],
-  source:  ["source","fuente","origen","lead source","channel","canal","referral"],
+  tags:    ["tags","tag","label","labels","etiquetas","categoria","categorias","category","categories","rubro","industria","sector","industry","tipo","type","giro"],
+  notes:   ["notes","note","comments","comment","notas","comentarios","observaciones","descripcion","description","obs","dolor","pain","problema","sitio web","sitio_web","web_ig","website","sitio"],
+  source:  ["source","fuente","origen","lead source","channel","canal","referral","campana","campaña","campaign"],
 };
+
+// Columns to auto-skip (numeric metadata, IDs, etc.)
+const AUTO_SKIP_PATTERNS = [
+  /^(id|#|no\.?|num\.?|n[úu]mero?|row|fila)$/i,
+  /^(score|puntaje|puntuacion|rating|calificacion|stars|estrellas|resenas?(_google)?|rese[ñn]as?|reviews?|google_?reviews?)$/i,
+  /^(localidad|ciudad|city|location|pa[íi]s|country|region|estado|state|zona|area|zip|cp|postal)$/i,
+];
 
 function autoDetectField(header: string): FieldTarget {
   const h = header.toLowerCase().trim().replace(/[^a-z0-9áéíóúñü ]/g, " ").trim();
+  // Auto-skip numeric metadata, IDs, scores, locations
+  if (AUTO_SKIP_PATTERNS.some(p => p.test(h))) return "__skip";
   for (const [field, aliases] of Object.entries(FIELD_ALIASES)) {
-    if (aliases.some(a => h === a || h.includes(a) || a.includes(h))) {
+    if (aliases.some(a => {
+      const ah = a.toLowerCase();
+      return h === ah || h === ah.replace(/[_-]/g, " ") || ah === h.replace(/[_-]/g, " ");
+    })) {
       return field as FieldTarget;
     }
   }
@@ -3235,14 +3247,20 @@ function CsvImportWizard({ onClose, onDone, toast: showToast }: {
   const customCols  = headers.filter(h => mapping[h] === "__custom");
   const mappedFields = [...new Set(Object.values(mapping).filter(v => v !== "__skip" && v !== "__custom"))];
   const skippedCount = headers.filter(h => mapping[h] === "__skip").length;
-  const hasName = Object.values(mapping).includes("name");
+  const hasName    = Object.values(mapping).includes("name");
+  const hasCompany = Object.values(mapping).includes("company");
+  const canProceed = hasName || hasCompany; // company can be used as name fallback
 
   const handleImport = async () => {
-    if (!hasName) { showToast("Debes mapear al menos una columna a Nombre"); return; }
+    if (!canProceed) { showToast("Mapea al menos una columna a Nombre o Empresa para continuar"); return; }
     setImporting(true);
     const contacts = rows
       .map(row => {
         const { contact, custom } = applyMapping(row);
+        // Use company as name fallback for B2B contacts
+        if (!contact.name?.trim() && contact.company?.trim()) {
+          contact.name = contact.company;
+        }
         if (!contact.name?.trim()) return null;
         return { ...contact, ...(Object.keys(custom).length ? { customFields: JSON.stringify(custom) } : {}) };
       })
@@ -3362,9 +3380,14 @@ function CsvImportWizard({ onClose, onDone, toast: showToast }: {
                 {customCols.length > 0 && <span style={{ color: "#7c3aed" }}>· {customCols.length} personalizado{customCols.length !== 1 ? "s" : ""}</span>}
                 {skippedCount > 0 && <span>· {skippedCount} omitido{skippedCount !== 1 ? "s" : ""}</span>}
               </div>
-              {!hasName && (
+              {!canProceed && (
                 <div className={styles.formPanelError} style={{ marginTop: 8 }}>
-                  ⚠ Ninguna columna está mapeada a Nombre — asigna al menos una para continuar.
+                  ⚠ Asigna al menos una columna a <strong>Nombre</strong> o <strong>Empresa</strong> para continuar.
+                </div>
+              )}
+              {!hasName && hasCompany && (
+                <div style={{ fontSize: "0.78rem", color: "#7c3aed", marginTop: 6 }}>
+                  ℹ El nombre del contacto se tomará del campo Empresa.
                 </div>
               )}
             </>
@@ -3434,12 +3457,12 @@ function CsvImportWizard({ onClose, onDone, toast: showToast }: {
           </button>
           <div style={{ flex: 1 }} />
           {step === "map" && (
-            <button className={`${styles.btn} ${styles.btnPrimary}`} onClick={() => setStep("preview")} disabled={!hasName}>
+            <button className={`${styles.btn} ${styles.btnPrimary}`} onClick={() => setStep("preview")} disabled={!canProceed}>
               Vista previa →
             </button>
           )}
           {step === "preview" && (
-            <button className={`${styles.btn} ${styles.btnPrimary}`} onClick={handleImport} disabled={importing || !hasName}>
+            <button className={`${styles.btn} ${styles.btnPrimary}`} onClick={handleImport} disabled={importing || !canProceed}>
               {importing ? "Importando…" : `Importar ${rows.length} contactos`}
             </button>
           )}

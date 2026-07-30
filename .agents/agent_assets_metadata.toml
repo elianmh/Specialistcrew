@@ -1,8 +1,25 @@
 uploads = []
-outputs = []
 
 [[generated]]
 id = "YJ3dqKC8SoKv0-PxYeVUO"
 uri = "file://artifacts/specialist-crew-mobile/assets/images/icon.png"
 type = "image"
 title = "specialist crew mobile icon"
+
+[[outputs]]
+id = "B89vRdsOxXMsc-i-XRfIF"
+uri = "file://attached_assets/contactos_cape_coral_fixed.csv"
+type = "table"
+title = "contactos_cape_coral_fixed.csv — 100 contactos limpios"
+
+[[outputs]]
+id = "dT0uXMIwqXR53fwneQkkU"
+uri = "file://attached_assets/contactos_fort_myers_fixed.csv"
+type = "table"
+title = "contactos_fort_myers_fixed.csv — 100 contactos con Rating y Notas"
+
+[[outputs]]
+id = "1xUE46e5LoWu7ksZwmeFZ"
+uri = "file://attached_assets/leads_export_fixed.csv"
+type = "table"
+title = "leads_export_fixed.csv — 30 leads reales (20 falsos eliminados)"
