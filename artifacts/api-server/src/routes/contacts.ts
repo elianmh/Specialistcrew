@@ -114,7 +114,7 @@ router.get("/export.csv", async (req, res) => {
       : await db.query.contactsTable.findMany({ orderBy: (c, { desc }) => [desc(c.createdAt)] });
 
     const header = "id,name,email,phone,company,source,tags,notes,isClient,createdAt\n";
-    const esc = (v: string | null | undefined) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
     const rows = contacts.map(c =>
       [c.id, c.name, c.email, c.phone, c.company, c.source, c.tags, c.notes, c.isClient, c.createdAt.toISOString()]
         .map(esc).join(",")
@@ -129,10 +129,12 @@ router.get("/export.csv", async (req, res) => {
   }
 });
 
-/* ── Import (JSON array of contacts) ── */
+/* ── Import (JSON array of contacts with optional customFields) ── */
 router.post("/import", async (req, res) => {
-  const rows: { name?: string; email?: string; phone?: string; company?: string; tags?: string; notes?: string }[] =
-    Array.isArray(req.body) ? req.body : req.body.contacts || [];
+  const rows: {
+    name?: string; email?: string; phone?: string; company?: string;
+    tags?: string; notes?: string; source?: string; customFields?: string;
+  }[] = Array.isArray(req.body) ? req.body : req.body.contacts || [];
 
   if (!rows.length) { res.status(400).json({ error: "No contacts provided" }); return; }
 
@@ -149,10 +151,17 @@ router.post("/import", async (req, res) => {
       : null;
     if (dupe) { skipped.push(dupe.id); continue; }
     const id = randomUUID();
+    // Validate customFields JSON if provided
+    let customFields = "{}";
+    if (row.customFields) {
+      try { JSON.parse(row.customFields); customFields = row.customFields; } catch { /* ignore bad JSON */ }
+    }
+    const finalSource: typeof SOURCES[number] = (row.source && (SOURCES as readonly string[]).includes(row.source))
+      ? (row.source as typeof SOURCES[number]) : "IMPORT";
     await db.insert(contactsTable).values({
       id, name: row.name.trim(), email: row.email || null, phone: row.phone || null,
-      company: row.company || null, source: "IMPORT",
-      tags: row.tags || "", notes: row.notes || "",
+      company: row.company || null, source: finalSource,
+      tags: row.tags || "", notes: row.notes || "", customFields,
     });
     created.push(id);
   }

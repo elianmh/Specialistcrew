@@ -1888,6 +1888,105 @@ tbody tr:hover {
   border-color: #111827;
 }
 
+/* ── CSV Import Wizard ── */
+.importSteps {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  padding: 0 24px 16px;
+  border-bottom: 1px solid #f3f4f6;
+  margin-bottom: 4px;
+}
+.importStep {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.78rem;
+  color: #9ca3af;
+  flex: 1;
+  position: relative;
+}
+.importStep::after {
+  content: "";
+  position: absolute;
+  right: 0; top: 50%;
+  transform: translateY(-50%);
+  width: calc(100% - 120px);
+  height: 1px;
+  background: #e5e7eb;
+  left: 110px;
+}
+.importStep:last-child::after { display: none; }
+.importStepDot {
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  border: 2px solid #e5e7eb;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.7rem; font-weight: 700;
+  background: #fff;
+  color: #9ca3af;
+  flex-shrink: 0;
+  z-index: 1;
+}
+.importStepActive { color: #111827; }
+.importStepActive .importStepDot {
+  border-color: var(--orange, #f84125);
+  color: var(--orange, #f84125);
+}
+.importStepDone { color: #111827; }
+.importStepDone .importStepDot {
+  background: #10b981;
+  border-color: #10b981;
+  color: #fff;
+}
+
+.csvDropZone {
+  border: 2px dashed #e5e7eb;
+  border-radius: 12px;
+  padding: 48px 24px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s;
+  background: #fafafa;
+}
+.csvDropZone:hover, .csvDropZoneOver {
+  border-color: var(--orange, #f84125);
+  background: rgba(248,65,37,0.03);
+}
+.csvDropIcon { font-size: 2.2rem; margin-bottom: 10px; }
+.csvDropTitle { font-size: 0.95rem; font-weight: 600; color: #111827; margin-bottom: 6px; }
+.csvDropSub   { font-size: 0.8rem; color: #9ca3af; }
+
+.mapTable {
+  display: flex; flex-direction: column; gap: 0;
+  border: 1px solid #e5e7eb; border-radius: 8px; overflow: hidden;
+}
+.mapRow {
+  display: grid;
+  grid-template-columns: 1fr 1.6fr 1.4fr;
+  gap: 0;
+  align-items: center;
+  padding: 9px 12px;
+  border-bottom: 1px solid #f3f4f6;
+  font-size: 0.83rem;
+}
+.mapRow:last-child { border-bottom: none; }
+.mapRow:first-child { background: #f9fafb; }
+.mapColName {
+  font-weight: 600;
+  color: #111827;
+  font-size: 0.82rem;
+  font-family: monospace;
+}
+.mapSamples {
+  font-size: 0.76rem;
+  color: #6b7280;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding-right: 8px;
+}
+
 /* Responsive kanban */
 @media (max-width: 768px) {
   .kanbanBoard {

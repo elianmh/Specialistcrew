@@ -3132,6 +3132,323 @@ function ContactModal({
   );
 }
 
+/* ── CSV Import Wizard ───────────────────────────── */
+type FieldTarget = "name" | "email" | "phone" | "company" | "tags" | "notes" | "source" | "__skip" | "__custom";
+
+const FIELD_LABELS: Record<string, string> = {
+  name: "Name", email: "Email", phone: "Phone", company: "Company",
+  tags: "Tags", notes: "Notes", source: "Source",
+  __skip: "(Skip)", __custom: "Custom field",
+};
+
+const FIELD_ALIASES: Record<string, string[]> = {
+  name:    ["name","full name","fullname","contact name","nombre","nombre completo","cliente","first name","last name","firstname","lastname"],
+  email:   ["email","e-mail","mail","correo","correo electronico","correo electrónico","email address"],
+  phone:   ["phone","telephone","tel","mobile","cell","celular","telefono","teléfono","móvil","movil","phone number","numero","número"],
+  company: ["company","org","organization","organisation","empresa","compañia","compania","negocio","business","employer"],
+  tags:    ["tags","tag","label","labels","etiquetas","categoria","categorias","category","categories"],
+  notes:   ["notes","note","comments","comment","notas","comentarios","observaciones","descripcion","description","obs"],
+  source:  ["source","fuente","origen","lead source","channel","canal","referral"],
+};
+
+function autoDetectField(header: string): FieldTarget {
+  const h = header.toLowerCase().trim().replace(/[^a-z0-9áéíóúñü ]/g, " ").trim();
+  for (const [field, aliases] of Object.entries(FIELD_ALIASES)) {
+    if (aliases.some(a => h === a || h.includes(a) || a.includes(h))) {
+      return field as FieldTarget;
+    }
+  }
+  return "__custom";
+}
+
+function parseCsvRobust(text: string): { headers: string[]; rows: string[][] } {
+  const parseRow = (line: string): string[] => {
+    const cols: string[] = [];
+    let cell = "", inQ = false;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (ch === '"') {
+        if (inQ && line[i + 1] === '"') { cell += '"'; i++; }
+        else inQ = !inQ;
+      } else if (ch === ',' && !inQ) { cols.push(cell.trim()); cell = ""; }
+      else { cell += ch; }
+    }
+    cols.push(cell.trim());
+    return cols;
+  };
+  const lines = text.replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n").filter(l => l.trim());
+  if (!lines.length) return { headers: [], rows: [] };
+  const headers = parseRow(lines[0]);
+  const rows = lines.slice(1).map(parseRow);
+  return { headers, rows };
+}
+
+function CsvImportWizard({ onClose, onDone, toast: showToast }: {
+  onClose: () => void;
+  onDone: () => void;
+  toast: (m: string) => void;
+}) {
+  const [step, setStep] = useState<"upload" | "map" | "preview">("upload");
+  const [fileName, setFileName] = useState("");
+  const [headers, setHeaders] = useState<string[]>([]);
+  const [rows, setRows] = useState<string[][]>([]);
+  const [mapping, setMapping] = useState<Record<string, FieldTarget>>({});
+  const [importing, setImporting] = useState(false);
+  const [dragOver, setDragOver] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  const handleFile = (file: File) => {
+    setFileName(file.name);
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const text = e.target?.result as string;
+      const { headers: h, rows: r } = parseCsvRobust(text);
+      if (!h.length) { showToast("No se pudo leer el CSV — verifica el formato del archivo"); return; }
+      const autoMap: Record<string, FieldTarget> = {};
+      h.forEach(col => { autoMap[col] = autoDetectField(col); });
+      setHeaders(h); setRows(r); setMapping(autoMap);
+      setStep("map");
+    };
+    reader.readAsText(file);
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault(); setDragOver(false);
+    const file = e.dataTransfer.files[0];
+    if (file) handleFile(file);
+  };
+
+  const PREVIEW_COUNT = 5;
+  const applyMapping = (row: string[]) => {
+    const contact: Record<string, string> = {};
+    const custom: Record<string, string> = {};
+    headers.forEach((h, i) => {
+      const t = mapping[h];
+      const val = (row[i] ?? "").trim();
+      if (!val || t === "__skip") return;
+      if (t === "__custom") { custom[h] = val; }
+      else { contact[t] = contact[t] ? contact[t] + ", " + val : val; }
+    });
+    return { contact, custom };
+  };
+  const previewRows = rows.slice(0, PREVIEW_COUNT).map(r => applyMapping(r));
+  const customCols  = headers.filter(h => mapping[h] === "__custom");
+  const mappedFields = [...new Set(Object.values(mapping).filter(v => v !== "__skip" && v !== "__custom"))];
+  const skippedCount = headers.filter(h => mapping[h] === "__skip").length;
+  const hasName = Object.values(mapping).includes("name");
+
+  const handleImport = async () => {
+    if (!hasName) { showToast("Debes mapear al menos una columna a Nombre"); return; }
+    setImporting(true);
+    const contacts = rows
+      .map(row => {
+        const { contact, custom } = applyMapping(row);
+        if (!contact.name?.trim()) return null;
+        return { ...contact, ...(Object.keys(custom).length ? { customFields: JSON.stringify(custom) } : {}) };
+      })
+      .filter(Boolean);
+    const res = await fetch("/api/admin/contacts/import", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      credentials: "include", body: JSON.stringify(contacts),
+    });
+    const data = await res.json();
+    setImporting(false);
+    if (res.ok) {
+      showToast(`${data.created} contactos importados (${data.skipped} duplicados omitidos)`);
+      onDone();
+    } else { showToast("Error al importar"); }
+  };
+
+  const stepLabels = ["Subir archivo", "Mapear columnas", "Vista previa e importar"] as const;
+
+  return (
+    <div className={styles.modalOverlay} onClick={onClose}>
+      <div className={styles.modalBox} style={{ maxWidth: 660, width: "95vw" }} onClick={e => e.stopPropagation()}>
+        {/* Header */}
+        <div className={styles.modalHeader}>
+          <div>
+            <div className={styles.modalTitle}>Importar Contactos</div>
+            <div style={{ fontSize: "0.78rem", color: "#6b7280", marginTop: 2 }}>
+              {step === "upload"  && "Selecciona un archivo CSV desde tu computadora"}
+              {step === "map"     && `${headers.length} columnas encontradas en "${fileName}"`}
+              {step === "preview" && `${rows.length} filas listas — revisa antes de importar`}
+            </div>
+          </div>
+          <button className={styles.modalClose} onClick={onClose}>✕</button>
+        </div>
+
+        {/* Step indicator */}
+        <div className={styles.importSteps}>
+          {(["upload", "map", "preview"] as const).map((s, i) => {
+            const isDone   = (step === "map" && i === 0) || (step === "preview" && i < 2);
+            const isActive = step === s;
+            return (
+              <div key={s} className={`${styles.importStep} ${isActive ? styles.importStepActive : ""} ${isDone ? styles.importStepDone : ""}`}>
+                <div className={styles.importStepDot}>{isDone ? "✓" : i + 1}</div>
+                <span>{stepLabels[i]}</span>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className={styles.modalBody}>
+
+          {/* Step 1: Upload */}
+          {step === "upload" && (
+            <div
+              className={`${styles.csvDropZone} ${dragOver ? styles.csvDropZoneOver : ""}`}
+              onDrop={handleDrop}
+              onDragOver={e => { e.preventDefault(); setDragOver(true); }}
+              onDragLeave={() => setDragOver(false)}
+              onClick={() => fileRef.current?.click()}
+            >
+              <input ref={fileRef} type="file" accept=".csv,text/csv" style={{ display: "none" }}
+                onChange={e => { const f = e.target.files?.[0]; if (f) handleFile(f); }} />
+              <div className={styles.csvDropIcon}>📂</div>
+              <div className={styles.csvDropTitle}>Arrastra un CSV aquí o haz clic para buscar</div>
+              <div className={styles.csvDropSub}>
+                Compatible con exportaciones de Excel, Google Sheets, HubSpot, Salesforce, etc.<br />
+                Las columnas se detectan automáticamente — puedes ajustar el mapeo en el siguiente paso.
+              </div>
+            </div>
+          )}
+
+          {/* Step 2: Map columns */}
+          {step === "map" && (
+            <>
+              <p style={{ fontSize: "0.8rem", color: "#6b7280", margin: "0 0 12px" }}>
+                Detectamos el mapeo automáticamente. Ajusta lo que necesites. Las columnas marcadas como <strong>Campo personalizado</strong> se guardan dentro de los datos extra del contacto.
+              </p>
+              <div className={styles.mapTable}>
+                <div className={styles.mapRow}>
+                  <span style={{ fontWeight: 700, fontSize: "0.7rem", textTransform: "uppercase", letterSpacing: "0.07em", color: "#6b7280" }}>Columna CSV</span>
+                  <span style={{ fontWeight: 700, fontSize: "0.7rem", textTransform: "uppercase", letterSpacing: "0.07em", color: "#6b7280" }}>Valores de muestra</span>
+                  <span style={{ fontWeight: 700, fontSize: "0.7rem", textTransform: "uppercase", letterSpacing: "0.07em", color: "#6b7280" }}>Mapear a</span>
+                </div>
+                {headers.map(h => {
+                  const samples = rows.slice(0, 3).map(r => r[headers.indexOf(h)]).filter(Boolean).join(", ");
+                  const isCustom = mapping[h] === "__custom";
+                  const isSkip   = mapping[h] === "__skip";
+                  return (
+                    <div key={h} className={styles.mapRow} style={isSkip ? { opacity: 0.45 } : undefined}>
+                      <div className={styles.mapColName}>{h}</div>
+                      <div className={styles.mapSamples} title={samples}>{samples || <span style={{ color: "#d1d5db" }}>—</span>}</div>
+                      <select
+                        className={styles.fieldSelect}
+                        value={mapping[h]}
+                        style={{ fontSize: "0.8rem", padding: "5px 8px", color: isCustom ? "#7c3aed" : isSkip ? "#9ca3af" : undefined }}
+                        onChange={e => setMapping(m => ({ ...m, [h]: e.target.value as FieldTarget }))}
+                      >
+                        <option value="__skip">(Omitir esta columna)</option>
+                        <optgroup label="Campo del contacto">
+                          <option value="name">Nombre *</option>
+                          <option value="email">Email</option>
+                          <option value="phone">Teléfono</option>
+                          <option value="company">Empresa</option>
+                          <option value="tags">Etiquetas</option>
+                          <option value="notes">Notas</option>
+                          <option value="source">Fuente</option>
+                        </optgroup>
+                        <optgroup label="Otro">
+                          <option value="__custom">Campo personalizado "{h}"</option>
+                        </optgroup>
+                      </select>
+                    </div>
+                  );
+                })}
+              </div>
+              <div style={{ fontSize: "0.78rem", color: "#6b7280", marginTop: 10, display: "flex", gap: 14 }}>
+                <span>{mappedFields.length} campo{mappedFields.length !== 1 ? "s" : ""} mapeado{mappedFields.length !== 1 ? "s" : ""}</span>
+                {customCols.length > 0 && <span style={{ color: "#7c3aed" }}>· {customCols.length} personalizado{customCols.length !== 1 ? "s" : ""}</span>}
+                {skippedCount > 0 && <span>· {skippedCount} omitido{skippedCount !== 1 ? "s" : ""}</span>}
+              </div>
+              {!hasName && (
+                <div className={styles.formPanelError} style={{ marginTop: 8 }}>
+                  ⚠ Ninguna columna está mapeada a Nombre — asigna al menos una para continuar.
+                </div>
+              )}
+            </>
+          )}
+
+          {/* Step 3: Preview */}
+          {step === "preview" && (
+            <>
+              <div style={{ fontSize: "0.8rem", color: "#6b7280", marginBottom: 10 }}>
+                Mostrando {Math.min(rows.length, PREVIEW_COUNT)} de {rows.length} filas. Los contactos con el mismo email o teléfono existente serán omitidos.
+              </div>
+              <div style={{ overflowX: "auto", border: "1px solid #e5e7eb", borderRadius: 8 }}>
+                <table style={{ width: "100%", fontSize: "0.8rem", borderCollapse: "collapse" }}>
+                  <thead>
+                    <tr style={{ background: "#f9fafb" }}>
+                      {(["name","email","phone","company","tags","notes"] as const)
+                        .filter(f => Object.values(mapping).includes(f))
+                        .map(f => (
+                          <th key={f} style={{ textAlign: "left", padding: "7px 10px", borderBottom: "1px solid #e5e7eb", fontSize: "0.69rem", textTransform: "uppercase", letterSpacing: "0.07em", color: "#6b7280", whiteSpace: "nowrap" }}>
+                            {FIELD_LABELS[f]}
+                          </th>
+                        ))
+                      }
+                      {customCols.length > 0 && (
+                        <th style={{ textAlign: "left", padding: "7px 10px", borderBottom: "1px solid #e5e7eb", fontSize: "0.69rem", textTransform: "uppercase", color: "#7c3aed", whiteSpace: "nowrap" }}>
+                          Campos extra
+                        </th>
+                      )}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {previewRows.map(({ contact, custom }, i) => (
+                      <tr key={i} style={{ borderBottom: i < previewRows.length - 1 ? "1px solid #f3f4f6" : undefined }}>
+                        {(["name","email","phone","company","tags","notes"] as const)
+                          .filter(f => Object.values(mapping).includes(f))
+                          .map(f => (
+                            <td key={f} style={{ padding: "7px 10px", maxWidth: 160, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                              {contact[f] || <span style={{ color: "#e5e7eb" }}>—</span>}
+                            </td>
+                          ))
+                        }
+                        {customCols.length > 0 && (
+                          <td style={{ padding: "7px 10px", color: "#6b7280", fontSize: "0.74rem", maxWidth: 180, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                            {Object.keys(custom).length
+                              ? Object.entries(custom).map(([k, v]) => `${k}: ${v}`).join(" · ")
+                              : <span style={{ color: "#e5e7eb" }}>—</span>}
+                          </td>
+                        )}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              {rows.length > PREVIEW_COUNT && (
+                <div style={{ fontSize: "0.76rem", color: "#9ca3af", marginTop: 6 }}>
+                  …y {rows.length - PREVIEW_COUNT} filas más
+                </div>
+              )}
+            </>
+          )}
+        </div>
+
+        {/* Footer */}
+        <div className={styles.modalFooter}>
+          <button className={`${styles.btn} ${styles.btnSecondary}`} onClick={step === "upload" ? onClose : () => setStep(step === "map" ? "upload" : "map")}>
+            {step === "upload" ? "Cancelar" : "← Atrás"}
+          </button>
+          <div style={{ flex: 1 }} />
+          {step === "map" && (
+            <button className={`${styles.btn} ${styles.btnPrimary}`} onClick={() => setStep("preview")} disabled={!hasName}>
+              Vista previa →
+            </button>
+          )}
+          {step === "preview" && (
+            <button className={`${styles.btn} ${styles.btnPrimary}`} onClick={handleImport} disabled={importing || !hasName}>
+              {importing ? "Importando…" : `Importar ${rows.length} contactos`}
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /* ── Contacts View ───────────────────────────────── */
 function ContactsView({ toast, navigate }: {
   toast: (m: string) => void;
@@ -3142,11 +3459,9 @@ function ContactsView({ toast, navigate }: {
   const [search,     setSearch]     = useState("");
   const [selected,   setSelected]   = useState<Set<string>>(new Set());
   const [dupIds,     setDupIds]     = useState<Set<string>>(new Set());
-  const [modal,      setModal]      = useState<"new" | Contact | null>(null);
-  const [showImport, setShowImport] = useState(false);
-  const [importText, setImportText] = useState("");
-  const [importing,  setImporting]  = useState(false);
-  const [filterClients, setFilterClients] = useState<"all" | "clients" | "non-clients">("all");
+  const [modal,             setModal]             = useState<"new" | Contact | null>(null);
+  const [showImportWizard, setShowImportWizard] = useState(false);
+  const [filterClients,     setFilterClients]     = useState<"all" | "clients" | "non-clients">("all");
 
   const fetchContacts = useCallback(() => {
     setLoading(true);
@@ -3212,27 +3527,6 @@ function ContactsView({ toast, navigate }: {
     setModal(null); fetchContacts(); toast("Contact deleted");
   };
 
-  const handleImport = async () => {
-    setImporting(true);
-    const lines = importText.trim().split("\n");
-    if (lines.length < 2) { toast("CSV needs at least a header row and one data row"); setImporting(false); return; }
-    const headers = lines[0].split(",").map(h => h.trim().replace(/^"|"$/g, "").toLowerCase());
-    const rows = lines.slice(1).map(line => {
-      const vals = line.split(",").map(v => v.trim().replace(/^"|"$/g, ""));
-      return Object.fromEntries(headers.map((h, i) => [h, vals[i] || ""]));
-    });
-    const res  = await fetch("/api/admin/contacts/import", {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      credentials: "include", body: JSON.stringify(rows),
-    });
-    const data = await res.json();
-    setImporting(false);
-    if (res.ok) {
-      toast(`Imported ${data.created} contacts (${data.skipped} duplicates skipped)`);
-      setShowImport(false); setImportText(""); fetchContacts();
-    } else { toast("Import failed"); }
-  };
-
   const dupCount = contacts.filter(c => dupIds.has(c.id)).length;
   const srcMeta = (s: string) => CONTACT_SOURCE_META[s] ?? { label: s, color: "#9ca3af" };
 
@@ -3265,31 +3559,13 @@ function ContactsView({ toast, navigate }: {
         </div>
       )}
 
-      {/* CSV Import panel */}
-      {showImport && (
-        <div className={styles.formPanel}>
-          <div className={styles.formPanelTitle}>Import Contacts (CSV)</div>
-          <p style={{ fontSize: "0.8rem", color: "#6b7280", margin: "0 0 8px" }}>
-            Paste a CSV with a header row. Supported columns:{" "}
-            <code>name, email, phone, company, tags, notes</code>. Existing contacts with matching email/phone are skipped.
-          </p>
-          <textarea
-            className={styles.fieldTextarea}
-            rows={8}
-            placeholder={"name,email,phone,company\nJane Smith,jane@co.com,+1 555-000,Acme Inc"}
-            value={importText}
-            onChange={e => setImportText(e.target.value)}
-            style={{ fontFamily: "monospace", fontSize: "0.78rem", width: "100%", boxSizing: "border-box" }}
-          />
-          <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
-            <button className={`${styles.btn} ${styles.btnPrimary} ${styles.btnSm}`}
-              onClick={handleImport} disabled={importing || !importText.trim()}>
-              {importing ? "Importing…" : "Import"}
-            </button>
-            <button className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`}
-              onClick={() => { setShowImport(false); setImportText(""); }}>Cancel</button>
-          </div>
-        </div>
+      {/* CSV Import Wizard */}
+      {showImportWizard && (
+        <CsvImportWizard
+          toast={toast}
+          onClose={() => setShowImportWizard(false)}
+          onDone={() => { setShowImportWizard(false); fetchContacts(); }}
+        />
       )}
 
       {/* Table */}
@@ -3315,7 +3591,7 @@ function ContactsView({ toast, navigate }: {
             <button className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`} onClick={exportCsv}>
               ↓ {selected.size > 0 ? `Export (${selected.size})` : "Export CSV"}
             </button>
-            <button className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`} onClick={() => setShowImport(v => !v)}>
+            <button className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`} onClick={() => setShowImportWizard(true)}>
               ↑ Import CSV
             </button>
             <button className={`${styles.btn} ${styles.btnPrimary} ${styles.btnSm}`} onClick={() => setModal("new")}>
