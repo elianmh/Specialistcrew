@@ -65,7 +65,7 @@ router.post("/", async (req, res) => {
     return;
   }
   const finalSource = SOURCES.includes(source) ? source : "MANUAL";
-  const finalStage  = STAGES.includes(stage)   ? stage  : "NEW";
+  const finalStage  = stage || "NEW"; // accept custom stage IDs from pipelineStagesTable
 
   try {
     const id = randomUUID();
@@ -168,10 +168,7 @@ router.patch("/:id", async (req, res) => {
     opportunityName, value, status, service, budget, timeframe, tags, customFields,
   } = req.body;
 
-  if (stage !== undefined && !STAGES.includes(stage)) {
-    res.status(400).json({ error: "Invalid stage" });
-    return;
-  }
+  // Stage is validated against pipelineStagesTable (user-configurable), not a hardcoded list
 
   try {
     // Fetch current lead to diff changes
