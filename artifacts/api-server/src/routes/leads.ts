@@ -3,6 +3,7 @@ import { db, leadsTable, leadActivitiesTable, projectRequestsTable, usersTable }
 import { eq, desc } from "drizzle-orm";
 import { randomUUID } from "crypto";
 import { requireAuth, requireAdmin } from "../middleware/auth";
+import { upsertContactFromLead } from "./contacts";
 
 /* ── Field labels for activity log ── */
 const FIELD_LABELS: Record<string, string> = {
@@ -89,6 +90,7 @@ router.post("/", async (req, res) => {
     });
     await logActivity(id, "created", req.authedUser ?? null);
     const lead = await db.query.leadsTable.findFirst({ where: eq(leadsTable.id, id) });
+    if (lead) await upsertContactFromLead(lead).catch(() => {}); // sync contact silently
     res.status(201).json({ lead });
   } catch (err) {
     req.log.error({ err }, "create lead error");
@@ -153,6 +155,7 @@ router.post("/from-request/:requestId", async (req, res) => {
     });
     await logActivity(id, "created", req.authedUser ?? null);
     const lead = await db.query.leadsTable.findFirst({ where: eq(leadsTable.id, id) });
+    if (lead) await upsertContactFromLead(lead).catch(() => {}); // sync contact
     res.status(201).json({ lead });
   } catch (err) {
     req.log.error({ err }, "convert request to lead error");
@@ -216,6 +219,7 @@ router.patch("/:id", async (req, res) => {
     }
 
     const lead = await db.query.leadsTable.findFirst({ where: eq(leadsTable.id, id) });
+    if (lead) await upsertContactFromLead(lead).catch(() => {}); // sync contact + mark isClient if WON
     res.json({ lead });
   } catch (err) {
     req.log.error({ err }, "update lead error");

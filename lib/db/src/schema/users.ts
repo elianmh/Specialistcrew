@@ -243,6 +243,28 @@ export const leadActivitiesTable = pgTable("lead_activities", {
 
 export type LeadActivity = typeof leadActivitiesTable.$inferSelect;
 
+// ── Contacts (CRM address book) ───────────────────────────────────────────────
+// source: 'MANUAL' | 'LEAD' | 'FORM' | 'IMPORT'
+// isClient is set true when a linked lead reaches WON stage
+export const contactsTable = pgTable("contacts", {
+  id:          text("id").primaryKey(),
+  name:        text("name").notNull(),
+  email:       text("email"),
+  phone:       text("phone"),
+  company:     text("company"),
+  source:      text("source").notNull().default("MANUAL"),
+  tags:        text("tags").notNull().default(""),
+  notes:       text("notes").default(""),
+  customFields:text("custom_fields").notNull().default("{}"),
+  leadId:      text("lead_id"),              // linked lead (if any)
+  isClient:    boolean("is_client").notNull().default(false),
+  clientSince: timestamp("client_since"),
+  createdAt:   timestamp("created_at").defaultNow().notNull(),
+  updatedAt:   timestamp("updated_at").defaultNow().notNull(),
+});
+
+export type Contact = typeof contactsTable.$inferSelect;
+
 export const insertUserSchema = createInsertSchema(usersTable).omit({ createdAt: true });
 export const insertProjectSchema = createInsertSchema(projectsTable).omit({ createdAt: true });
 export const insertTaskSchema = createInsertSchema(tasksTable).omit({ createdAt: true });

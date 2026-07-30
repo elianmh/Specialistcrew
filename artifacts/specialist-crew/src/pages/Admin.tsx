@@ -3034,22 +3034,412 @@ function FaqView({ toast }: { toast: (m: string) => void }) {
   );
 }
 
+/* ── Contacts types ──────────────────────────────── */
+type Contact = {
+  id: string; name: string; email: string | null; phone: string | null;
+  company: string | null; source: string; tags: string; notes: string | null;
+  customFields: string; leadId: string | null; isClient: boolean;
+  clientSince: string | null; createdAt: string; updatedAt: string;
+};
+
+const CONTACT_SOURCE_META: Record<string, { label: string; color: string }> = {
+  MANUAL: { label: "Manual",  color: "#6b7280" },
+  LEAD:   { label: "Lead",    color: "#3b82f6" },
+  FORM:   { label: "Form",    color: "#22c55e" },
+  IMPORT: { label: "Import",  color: "#f59e0b" },
+};
+
+/* ── Contact modal ───────────────────────────────── */
+function ContactModal({
+  contact, onClose, onSave, onDelete,
+}: {
+  contact: Contact | null;
+  onClose: () => void;
+  onSave: (data: Record<string, unknown>) => Promise<void>;
+  onDelete?: () => void;
+}) {
+  const isNew = !contact?.id;
+  const [form, setForm] = useState({
+    name:    contact?.name    || "",
+    email:   contact?.email   || "",
+    phone:   contact?.phone   || "",
+    company: contact?.company || "",
+    tags:    contact?.tags    || "",
+    notes:   contact?.notes   || "",
+  });
+  const [saving, setSaving] = useState(false);
+  const [err, setErr]       = useState("");
+  const set = (k: string, v: string) => setForm(f => ({ ...f, [k]: v }));
+
+  const save = async () => {
+    if (!form.name.trim()) { setErr("Name is required"); return; }
+    setSaving(true); setErr("");
+    await onSave({
+      name: form.name.trim(), email: form.email || null, phone: form.phone || null,
+      company: form.company || null, tags: form.tags, notes: form.notes,
+    });
+    setSaving(false);
+  };
+
+  return (
+    <div className={styles.modalOverlay} onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className={styles.modalBox}>
+        <div className={styles.modalHeader}>
+          <span className={styles.modalTitle}>{isNew ? "New Contact" : "Edit Contact"}</span>
+          <button className={styles.modalClose} onClick={onClose}>✕</button>
+        </div>
+        <div className={styles.modalBody}>
+          {err && <div className={styles.formPanelError} style={{ marginBottom: 12 }}>{err}</div>}
+          <div className={styles.formRow}>
+            <div className={styles.field}>
+              <label className={styles.fieldLabel}>Full name *</label>
+              <input className={styles.fieldInput} value={form.name} onChange={e => set("name", e.target.value)} placeholder="Jane Smith" />
+            </div>
+            <div className={styles.field}>
+              <label className={styles.fieldLabel}>Email</label>
+              <input className={styles.fieldInput} type="email" value={form.email} onChange={e => set("email", e.target.value)} placeholder="jane@example.com" />
+            </div>
+            <div className={styles.field}>
+              <label className={styles.fieldLabel}>Phone</label>
+              <input className={styles.fieldInput} value={form.phone} onChange={e => set("phone", e.target.value)} placeholder="+1 (555) 000-0000" />
+            </div>
+            <div className={styles.field}>
+              <label className={styles.fieldLabel}>Company</label>
+              <input className={styles.fieldInput} value={form.company} onChange={e => set("company", e.target.value)} placeholder="Acme Inc." />
+            </div>
+            <div className={`${styles.field} ${styles.fieldFull}`}>
+              <label className={styles.fieldLabel}>Tags (comma-separated)</label>
+              <input className={styles.fieldInput} value={form.tags} onChange={e => set("tags", e.target.value)} placeholder="vip, recurring" />
+            </div>
+            <div className={`${styles.field} ${styles.fieldFull}`}>
+              <label className={styles.fieldLabel}>Notes</label>
+              <textarea className={styles.fieldTextarea} value={form.notes || ""} onChange={e => set("notes", e.target.value)} rows={3} placeholder="Internal notes…" />
+            </div>
+          </div>
+        </div>
+        <div className={styles.modalFooter}>
+          {!isNew && onDelete && (
+            <button className={`${styles.btn} ${styles.btnDanger} ${styles.btnSm}`} onClick={onDelete}>Delete</button>
+          )}
+          <div style={{ flex: 1 }} />
+          <button className={`${styles.btn} ${styles.btnSecondary}`} onClick={onClose} disabled={saving}>Cancel</button>
+          <button className={`${styles.btn} ${styles.btnPrimary}`} onClick={save} disabled={saving}>
+            {saving ? "Saving…" : isNew ? "Create" : "Save Changes"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ── Contacts View ───────────────────────────────── */
+function ContactsView({ toast, navigate }: {
+  toast: (m: string) => void;
+  navigate: (v: "leads" | "contacts" | "analytics" | "portfolio" | "clients" | "requests" | "invoices" | "faq") => void;
+}) {
+  const [contacts,   setContacts]   = useState<Contact[]>([]);
+  const [loading,    setLoading]    = useState(true);
+  const [search,     setSearch]     = useState("");
+  const [selected,   setSelected]   = useState<Set<string>>(new Set());
+  const [dupIds,     setDupIds]     = useState<Set<string>>(new Set());
+  const [modal,      setModal]      = useState<"new" | Contact | null>(null);
+  const [showImport, setShowImport] = useState(false);
+  const [importText, setImportText] = useState("");
+  const [importing,  setImporting]  = useState(false);
+  const [filterClients, setFilterClients] = useState<"all" | "clients" | "non-clients">("all");
+
+  const fetchContacts = useCallback(() => {
+    setLoading(true);
+    Promise.all([
+      fetch("/api/admin/contacts",            { credentials: "include" }).then(r => r.json()),
+      fetch("/api/admin/contacts/duplicates", { credentials: "include" }).then(r => r.json()),
+    ]).then(([c, d]) => {
+      setContacts(c.contacts || []);
+      setDupIds(new Set(d.duplicateIds || []));
+      setLoading(false);
+    }).catch(() => setLoading(false));
+  }, []);
+
+  useEffect(() => { fetchContacts(); }, [fetchContacts]);
+
+  const filtered = contacts.filter(c => {
+    if (filterClients === "clients"     && !c.isClient) return false;
+    if (filterClients === "non-clients" &&  c.isClient) return false;
+    if (!search) return true;
+    const q = search.toLowerCase();
+    return (c.name || "").toLowerCase().includes(q)
+        || (c.email || "").toLowerCase().includes(q)
+        || (c.phone || "").toLowerCase().includes(q)
+        || (c.company || "").toLowerCase().includes(q)
+        || (c.tags || "").toLowerCase().includes(q);
+  });
+
+  const allSelected = filtered.length > 0 && filtered.every(c => selected.has(c.id));
+  const toggleAll   = () => setSelected(allSelected ? new Set() : new Set(filtered.map(c => c.id)));
+  const toggleOne   = (id: string) => setSelected(s => {
+    const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n;
+  });
+
+  const exportCsv = () => {
+    const ids = [...selected];
+    const url = ids.length
+      ? `/api/admin/contacts/export.csv?ids=${ids.join(",")}`
+      : `/api/admin/contacts/export.csv`;
+    window.open(url, "_blank");
+  };
+
+  const sendToLead = async (c: Contact) => {
+    const res  = await fetch(`/api/admin/contacts/${c.id}/to-lead`, { method: "POST", credentials: "include" });
+    const data = await res.json();
+    if (res.ok || data.alreadyExists) {
+      toast(data.alreadyExists ? "Lead already exists — opening Leads" : "Lead created from contact");
+      navigate("leads");
+    } else { toast("Failed to create lead"); }
+  };
+
+  const toggleClient = async (c: Contact) => {
+    await fetch(`/api/admin/contacts/${c.id}`, {
+      method: "PATCH", headers: { "Content-Type": "application/json" },
+      credentials: "include", body: JSON.stringify({ isClient: !c.isClient }),
+    });
+    fetchContacts();
+    toast(c.isClient ? "Client status removed" : "Marked as client ★");
+  };
+
+  const deleteContact = async (id: string) => {
+    if (!confirm("Delete this contact?")) return;
+    await fetch(`/api/admin/contacts/${id}`, { method: "DELETE", credentials: "include" });
+    setModal(null); fetchContacts(); toast("Contact deleted");
+  };
+
+  const handleImport = async () => {
+    setImporting(true);
+    const lines = importText.trim().split("\n");
+    if (lines.length < 2) { toast("CSV needs at least a header row and one data row"); setImporting(false); return; }
+    const headers = lines[0].split(",").map(h => h.trim().replace(/^"|"$/g, "").toLowerCase());
+    const rows = lines.slice(1).map(line => {
+      const vals = line.split(",").map(v => v.trim().replace(/^"|"$/g, ""));
+      return Object.fromEntries(headers.map((h, i) => [h, vals[i] || ""]));
+    });
+    const res  = await fetch("/api/admin/contacts/import", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      credentials: "include", body: JSON.stringify(rows),
+    });
+    const data = await res.json();
+    setImporting(false);
+    if (res.ok) {
+      toast(`Imported ${data.created} contacts (${data.skipped} duplicates skipped)`);
+      setShowImport(false); setImportText(""); fetchContacts();
+    } else { toast("Import failed"); }
+  };
+
+  const dupCount = contacts.filter(c => dupIds.has(c.id)).length;
+  const srcMeta = (s: string) => CONTACT_SOURCE_META[s] ?? { label: s, color: "#9ca3af" };
+
+  return (
+    <>
+      {/* Stats row */}
+      <div className={styles.statsGrid}>
+        <div className={styles.statCard}>
+          <div className={styles.statLabel}>Total Contacts</div>
+          <div className={styles.statValue}>{contacts.length}</div>
+        </div>
+        <div className={styles.statCard}>
+          <div className={styles.statLabel}>Clients</div>
+          <div className={styles.statValue}>{contacts.filter(c => c.isClient).length}</div>
+        </div>
+        <div className={styles.statCard}>
+          <div className={styles.statLabel}>Linked to Leads</div>
+          <div className={styles.statValue}>{contacts.filter(c => c.leadId).length}</div>
+        </div>
+        <div className={styles.statCard}>
+          <div className={styles.statLabel}>Possible Duplicates</div>
+          <div className={styles.statValue} style={{ color: dupCount > 0 ? "#ef4444" : undefined }}>{dupCount}</div>
+        </div>
+      </div>
+
+      {/* Duplicate warning banner */}
+      {dupCount > 0 && (
+        <div className={styles.dupWarning}>
+          ⚠ {dupCount} contacts share an email or phone with another contact — possible duplicates are highlighted in red.
+        </div>
+      )}
+
+      {/* CSV Import panel */}
+      {showImport && (
+        <div className={styles.formPanel}>
+          <div className={styles.formPanelTitle}>Import Contacts (CSV)</div>
+          <p style={{ fontSize: "0.8rem", color: "#6b7280", margin: "0 0 8px" }}>
+            Paste a CSV with a header row. Supported columns:{" "}
+            <code>name, email, phone, company, tags, notes</code>. Existing contacts with matching email/phone are skipped.
+          </p>
+          <textarea
+            className={styles.fieldTextarea}
+            rows={8}
+            placeholder={"name,email,phone,company\nJane Smith,jane@co.com,+1 555-000,Acme Inc"}
+            value={importText}
+            onChange={e => setImportText(e.target.value)}
+            style={{ fontFamily: "monospace", fontSize: "0.78rem", width: "100%", boxSizing: "border-box" }}
+          />
+          <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
+            <button className={`${styles.btn} ${styles.btnPrimary} ${styles.btnSm}`}
+              onClick={handleImport} disabled={importing || !importText.trim()}>
+              {importing ? "Importing…" : "Import"}
+            </button>
+            <button className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`}
+              onClick={() => { setShowImport(false); setImportText(""); }}>Cancel</button>
+          </div>
+        </div>
+      )}
+
+      {/* Table */}
+      <div className={styles.tableWrap}>
+        <div className={styles.tableHeader}>
+          <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+            <span className={styles.tableTitle}>
+              Contacts ({filtered.length})
+              {selected.size > 0 && <span style={{ color: "#6b7280", fontWeight: 400, marginLeft: 8 }}>{selected.size} selected</span>}
+            </span>
+            <div className={styles.contactFilterPills}>
+              {(["all", "clients", "non-clients"] as const).map(f => (
+                <button key={f} onClick={() => setFilterClients(f)}
+                  className={`${styles.filterPill} ${filterClients === f ? styles.filterPillActive : ""}`}>
+                  {f === "all" ? "All" : f === "clients" ? "Clients only" : "Non-clients"}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <input className={styles.searchBar} placeholder="Search name, email, phone…" value={search}
+              onChange={e => { setSearch(e.target.value); setSelected(new Set()); }} />
+            <button className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`} onClick={exportCsv}>
+              ↓ {selected.size > 0 ? `Export (${selected.size})` : "Export CSV"}
+            </button>
+            <button className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`} onClick={() => setShowImport(v => !v)}>
+              ↑ Import CSV
+            </button>
+            <button className={`${styles.btn} ${styles.btnPrimary} ${styles.btnSm}`} onClick={() => setModal("new")}>
+              + New Contact
+            </button>
+          </div>
+        </div>
+
+        {loading ? (
+          <div className={styles.empty}>Loading contacts…</div>
+        ) : filtered.length === 0 ? (
+          <div className={styles.empty}>No contacts found. Add one manually or import from CSV.</div>
+        ) : (
+          <table>
+            <thead>
+              <tr>
+                <th style={{ width: 32 }}>
+                  <input type="checkbox" checked={allSelected} onChange={toggleAll} />
+                </th>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Phone</th>
+                <th>Company</th>
+                <th>Source</th>
+                <th>Tags</th>
+                <th style={{ width: 148 }}></th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.map(c => {
+                const meta = srcMeta(c.source);
+                return (
+                  <tr key={c.id} className={dupIds.has(c.id) ? styles.dupRow : undefined}>
+                    <td><input type="checkbox" checked={selected.has(c.id)} onChange={() => toggleOne(c.id)} /></td>
+                    <td>
+                      <div style={{ display: "flex", alignItems: "center", gap: 5, flexWrap: "wrap" }}>
+                        <button className={styles.contactNameBtn} onClick={() => setModal(c)}>{c.name}</button>
+                        {c.isClient && <span className={styles.clientBadge}>Client ★</span>}
+                        {dupIds.has(c.id) && <span className={styles.dupBadge}>Dup</span>}
+                      </div>
+                    </td>
+                    <td className={styles.contactMeta}>{c.email || <span style={{ color: "#d1d5db" }}>—</span>}</td>
+                    <td className={styles.contactMeta}>{c.phone || <span style={{ color: "#d1d5db" }}>—</span>}</td>
+                    <td className={styles.contactMeta}>{c.company || <span style={{ color: "#d1d5db" }}>—</span>}</td>
+                    <td>
+                      <span style={{ fontSize: "0.7rem", fontWeight: 600, padding: "2px 7px", borderRadius: 4,
+                        background: meta.color + "22", color: meta.color }}>
+                        {meta.label}
+                      </span>
+                    </td>
+                    <td className={styles.contactMeta} style={{ maxWidth: 120 }}>
+                      {c.tags ? (
+                        <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", display: "block" }}>
+                          {c.tags}
+                        </span>
+                      ) : <span style={{ color: "#d1d5db" }}>—</span>}
+                    </td>
+                    <td>
+                      <div style={{ display: "flex", gap: 3 }}>
+                        <button className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`}
+                          style={{ fontSize: "0.68rem", padding: "2px 6px" }}
+                          onClick={() => sendToLead(c)} title={c.leadId ? "Open linked lead" : "Convert to lead"}>
+                          {c.leadId ? "→ Lead ✓" : "→ Lead"}
+                        </button>
+                        <button
+                          className={`${styles.btn} ${c.isClient ? styles.btnPrimary : styles.btnSecondary} ${styles.btnSm}`}
+                          style={{ fontSize: "0.68rem", padding: "2px 6px" }}
+                          onClick={() => toggleClient(c)} title={c.isClient ? "Remove client status" : "Mark as client"}>
+                          {c.isClient ? "★" : "☆"}
+                        </button>
+                        <button className={`${styles.btn} ${styles.btnDanger} ${styles.btnSm}`}
+                          style={{ fontSize: "0.68rem", padding: "2px 6px" }}
+                          onClick={() => deleteContact(c.id)}>✕</button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
+      </div>
+
+      {/* New / Edit modal */}
+      {modal !== null && (
+        <ContactModal
+          contact={modal === "new" ? null : modal as Contact}
+          onClose={() => setModal(null)}
+          onSave={async (data) => {
+            const isNew = modal === "new";
+            const url   = isNew ? "/api/admin/contacts" : `/api/admin/contacts/${(modal as Contact).id}`;
+            await fetch(url, {
+              method: isNew ? "POST" : "PATCH",
+              headers: { "Content-Type": "application/json" },
+              credentials: "include", body: JSON.stringify(data),
+            });
+            toast(isNew ? "Contact created" : "Contact saved");
+            setModal(null); fetchContacts();
+          }}
+          onDelete={modal !== "new" ? async () => deleteContact((modal as Contact).id) : undefined}
+        />
+      )}
+    </>
+  );
+}
+
 /* ── Admin Dashboard (main) ─────────────────────── */
-type View = "analytics" | "leads" | "portfolio" | "clients" | "requests" | "invoices" | "faq";
+type View = "analytics" | "leads" | "contacts" | "portfolio" | "clients" | "requests" | "invoices" | "faq";
 
 const NAV: { view: View; label: string; section: string }[] = [
-  { view: "analytics", label: "Analytics",         section: "Dashboard" },
-  { view: "leads",     label: "Leads CRM",         section: "CRM" },
-  { view: "clients",   label: "Clients",            section: "CRM" },
-  { view: "requests",  label: "Project Requests",  section: "CRM" },
-  { view: "faq",       label: "FAQ Questions",      section: "CRM" },
-  { view: "invoices",  label: "Invoices",           section: "Billing" },
-  { view: "portfolio", label: "Portfolio",          section: "Content" },
+  { view: "analytics", label: "Analytics",        section: "Dashboard" },
+  { view: "leads",     label: "Leads CRM",        section: "CRM" },
+  { view: "contacts",  label: "Contacts",         section: "CRM" },
+  { view: "clients",   label: "Clients",          section: "CRM" },
+  { view: "requests",  label: "Project Requests", section: "CRM" },
+  { view: "faq",       label: "FAQ Questions",    section: "CRM" },
+  { view: "invoices",  label: "Invoices",         section: "Billing" },
+  { view: "portfolio", label: "Portfolio",        section: "Content" },
 ];
 
 const TAB_TITLES: Record<View, string> = {
   analytics: "Analytics",
   leads:     "Leads CRM",
+  contacts:  "Contacts",
   clients:   "Clients",
   requests:  "Project Requests",
   faq:       "FAQ Questions",
@@ -3057,7 +3447,7 @@ const TAB_TITLES: Record<View, string> = {
   portfolio: "Portfolio",
 };
 
-const VALID_VIEWS: View[] = ["analytics", "leads", "clients", "requests", "faq", "invoices", "portfolio"];
+const VALID_VIEWS: View[] = ["analytics", "leads", "contacts", "clients", "requests", "faq", "invoices", "portfolio"];
 
 function readViewFromHash(): View {
   const h = window.location.hash.replace("#", "") as View;
@@ -3133,6 +3523,7 @@ export default function AdminDashboard() {
         <div className={styles.content}>
           {view === "analytics" && <AnalyticsView />}
           {view === "leads"     && <LeadsView toast={showToast} />}
+          {view === "contacts"  && <ContactsView toast={showToast} navigate={navigate} />}
           {view === "portfolio" && <PortfolioView toast={showToast} />}
           {view === "clients"   && <ClientsView toast={showToast} />}
           {view === "requests"  && <RequestsView toast={showToast} />}
