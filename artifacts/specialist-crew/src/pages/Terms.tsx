@@ -247,7 +247,7 @@ export default function Terms() {
             <address className={styles.address}>
               <strong>Specialist Crew LLC</strong><br />
               Fort Myers, Florida, USA<br />
-              <a href="mailto:mainscl@specialistcrewllc.com">mainscl@specialistcrewllc.com</a><br />
+              <a href="mailto:main@myspecialistcrew.com">main@myspecialistcrew.com</a><br />
               <a href="tel:+12397105099">+1 (239) 710-5099</a>
             </address>
           </section>
@@ -318,7 +318,7 @@ export default function Terms() {
               Depending on your location, you may have the right to access, correct, or delete your
               personal data; to restrict or object to certain processing; and to data portability.
               To exercise any of these rights, contact us at{" "}
-              <a href="mailto:mainscl@specialistcrewllc.com">mainscl@specialistcrewllc.com</a>.
+              <a href="mailto:main@myspecialistcrew.com">main@myspecialistcrew.com</a>.
             </p>
           </section>
 
@@ -337,7 +337,7 @@ export default function Terms() {
             <p>For privacy-related requests or questions:</p>
             <address className={styles.address}>
               <strong>Specialist Crew LLC</strong><br />
-              <a href="mailto:mainscl@specialistcrewllc.com">mainscl@specialistcrewllc.com</a>
+              <a href="mailto:main@myspecialistcrew.com">main@myspecialistcrew.com</a>
             </address>
           </section>
 
