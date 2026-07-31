@@ -563,9 +563,9 @@ export default function Home() {
                 </div>
               </div>
               <div className={styles.adsBannerRight}>
-                <div className={styles.adsStat}><span className={styles.adsStatNum}>~3×</span><span className={styles.adsStatLabel}>ROAS approx. obtenido</span></div>
-                <div className={styles.adsStat}><span className={styles.adsStatNum}>~40%</span><span className={styles.adsStatLabel}>Reducción en costo/lead</span></div>
-                <div className={styles.adsStat}><span className={styles.adsStatNum}>24/7</span><span className={styles.adsStatLabel}>Reportes en tiempo real</span></div>
+                <div className={styles.adsStat}><span className={styles.adsStatNum}>~3×</span><span className={styles.adsStatLabel}>Approx. ROAS achieved</span></div>
+                <div className={styles.adsStat}><span className={styles.adsStatNum}>~40%</span><span className={styles.adsStatLabel}>Lower cost per lead</span></div>
+                <div className={styles.adsStat}><span className={styles.adsStatNum}>24/7</span><span className={styles.adsStatLabel}>Live reporting</span></div>
               </div>
             </div>
           </div>
