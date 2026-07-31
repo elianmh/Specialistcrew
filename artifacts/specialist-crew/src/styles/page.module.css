@@ -1518,6 +1518,17 @@
   background: #fff8f7;
 }
 
+.workCardInactive {
+  cursor: default;
+  opacity: 0.82;
+}
+
+.workCardInactive:hover {
+  transform: none;
+  box-shadow: none;
+  border-color: rgba(0,0,0,0.08);
+}
+
 .workCardTop {
   display: flex;
   justify-content: space-between;

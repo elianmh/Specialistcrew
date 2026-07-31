@@ -1,8 +1,9 @@
 import { Router } from "express";
-import { db, projectsTable, chatsTable, projectRequestsTable } from "@workspace/db";
+import { db, projectsTable, chatsTable, projectRequestsTable, usersTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
 import { requireAuth } from "../middleware/auth";
 import { randomUUID } from "crypto";
+import { sendRequestConfirmation } from "../lib/email";
 
 const router = Router();
 
@@ -53,6 +54,15 @@ router.post("/request-project", async (req, res) => {
       timeline: timeline || "",
       status: "PENDING",
     }).returning();
+
+    // Send confirmation email to the client
+    const user = await db.query.usersTable.findFirst({ where: eq(usersTable.id, userId) }).catch(() => null);
+    if (user) {
+      sendRequestConfirmation(
+        { name: user.name, email: user.email },
+        { title: request.title, description: request.description },
+      ).catch(() => {});
+    }
 
     res.json({ ok: true, request });
   } catch (err) {

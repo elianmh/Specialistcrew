@@ -4,6 +4,7 @@ import { eq, desc } from "drizzle-orm";
 import { randomUUID } from "crypto";
 import { requireAuth, requireAdmin } from "../middleware/auth";
 import { upsertContactFromLead } from "./contacts";
+import { sendLeadConfirmation, sendLeadNotification } from "../lib/email";
 
 /* ── Field labels for activity log ── */
 const FIELD_LABELS: Record<string, string> = {
@@ -91,6 +92,14 @@ router.post("/", async (req, res) => {
     await logActivity(id, "created", req.authedUser ?? null);
     const lead = await db.query.leadsTable.findFirst({ where: eq(leadsTable.id, id) });
     if (lead) await upsertContactFromLead(lead).catch(() => {}); // sync contact silently
+
+    // Send emails — fire and forget, never block the response
+    const isPublicSubmission = !req.authedUser;
+    if (isPublicSubmission) {
+      sendLeadConfirmation({ name: name.trim(), email: email || null, phone, service, budget, timeframe }).catch(() => {});
+      sendLeadNotification({ name: name.trim(), email: email || null, phone, company, service, budget, timeframe, source: finalSource, notes }).catch(() => {});
+    }
+
     res.status(201).json({ lead });
   } catch (err) {
     req.log.error({ err }, "create lead error");

@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { db, usersTable, projectsTable, tasksTable, projectRequestsTable, invoicesTable, faqQuestionsTable, faqItemsTable, visitorSessionsTable, visitorEventsTable, pipelineStagesTable } from "@workspace/db";
+import { sendInvoiceNotification } from "../lib/email";
 import { eq, asc, desc } from "drizzle-orm";
 import { randomUUID } from "crypto";
 import bcrypt from "bcryptjs";
@@ -167,6 +168,14 @@ router.post("/invoices", async (req, res) => {
       dueDate: dueDate || "",
       notes: notes || "",
     });
+    // Notify client if email provided and invoice is not a draft
+    if (clientEmail && status && status !== "DRAFT") {
+      sendInvoiceNotification(
+        { name: clientName, email: clientEmail },
+        { title, amount: amount || "0", currency: currency || "USD", dueDate: dueDate || null },
+      ).catch(() => {});
+    }
+
     res.status(201).json({ ok: true, id });
   } catch (err) {
     req.log.error({ err }, "create invoice error");
