@@ -88,7 +88,7 @@ const clerkAppearance = {
 function SignInPage() {
   return (
     <div style={{ background: "#f9fafb", minHeight: "100dvh", display: "flex", alignItems: "center", justifyContent: "center" }}>
-      <SignIn routing="path" path={`${basePath}/sign-in`} signUpUrl={`${basePath}/sign-up`} />
+      <SignIn routing="path" path={`${basePath}/sign-in`} signUpUrl={`${basePath}/sign-up`} fallbackRedirectUrl={`${basePath}/admin`} />
     </div>
   );
 }

@@ -1,0 +1,49 @@
+Subject: Re: Getting Started with Meta Ads
+
+Hi Drafty Ai team
+
+Thanks for the direct question, happy to give you my honest recommendation rather than anchoring you to a number. Here's my thinking, based on a preliminary analysis of your space and public benchmark data from similar B2B SaaS companies with tightly segmented audiences.
+
+RECOMMENDED DAILY BUDGET (Campaign-Level)
+
+For the first 15 days, I'd recommend running this as a single campaign-level budget, with one ad set, testing 2–3 sales angles. This period is primarily about data collection, letting Meta's algorithm learn your audience before we optimize further.
+
+- Minimum: $20–$30/day
+- Mid-range (recommended starting point): $35–$45/day
+- Optimal: $50/day at the campaign level
+
+One important thing to understand about how Meta spends: on high-performing days, Meta can spend up to 175% of your daily budget. So a $50/day budget could see daily spikes up to roughly $87.50 on strong days. This is normal and expected — it's how Meta's delivery system works, not overspending on our part. It can be controlled by capping a maximum monthly budget, so the daily fluctuation never puts you over what you've approved for the month.
+
+A caveat I want to be upfront about: cost-per-signed-client is a different calculation, and it only becomes meaningful at the end of a campaign or reporting period, once we can see full attribution. That number varies a lot by company, service, and how much they're investing, it's rarely an exact figure, and I won't pretend otherwise.
+
+WHY THE FIRST 15 DAYS MATTER
+
+Meta needs an initial ~15-day learning period to gather enough data before it can make intelligent adjustments. If the budget isn't sufficient during that window, ad sets either never exit the learning phase or exit poorly optimized, which is why I'm recommending we don't go below the $20–$30/day floor during this phase.
+
+CREATIVE & MESSAGING APPROACH
+
+One thing I want to flag: I don't think it's strategic to just present the service and price on the first touch and hope people immediately get it. My approach is to test multiple sales angles, starting from the customer's pain point, helping them understand the real value Drafty AI brings before they ever see a price. From there, we need a clear sales funnel where the customer understands, on a single page, exactly what they're buying — that's where price/checkout comes in. But to get them there, we need to educate them through the campaign itself: clear, simple messaging and real customer reactions/testimonials if you have them.
+
+What I've outlined so far is an outside-in view, based on your competitors' ads (I'm attaching some screenshots of what they're running, with notes on what's working for them). I don't know enough about Drafty AI's own positioning yet to go further than that, so I'd really like to hear your take and whatever direction you already have in mind. That input is going to shape the strategy just as much as the competitive analysis.
+
+CRM & META PIXEL
+
+This is important: we need your CRM connected along with the Meta Pixel reporting back results. That's what lets Meta actually see who signed up, who converted, and refine who it's showing ads to, without it, we're optimizing blind. The CRM is also where incoming leads will live, so we can define clear close criteria, track results from different sources, and isolate what's coming directly or indirectly from this campaign. Even leads that don't convert right away are valuable, we can build lookalike/retargeting audiences from them for later.
+
+ACCESS & OWNERSHIP
+
+I'll need to be added as an authorized user on your Meta Ads account. To be clear: you retain full ownership of all assets and IP, my role is to configure the campaigns and design the strategy based on the data I receive.
+
+WHAT I STILL NEED FROM YOU
+
+1. Competitor list, this is important so I can build a proper competitive analysis and bake it into the campaign strategy.
+2. Budget approver, I'll need to know who the designated person is who will give written budget authorization, per the SOW.
+3. Creative assets, creative production needs to align with your brand image and voice, so I'd need these to come from your side. To be clear on scope: my responsibility is organizing and configuring the creatives I receive from you, and I'll give recommendations and feedback based on performance, but brand-aligned creative production itself sits with you.
+
+Attached: our SOW and the 10-day reporting template.
+
+Looking forward to hearing your thoughts on the approach, and it's a pleasure to be working with all of you, I'll put everything into building the best strategy based on the data.
+
+Best,
+Elian Madrazo
+Specialist Crew LLC
