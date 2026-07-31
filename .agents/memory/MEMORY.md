@@ -1,1 +1,2 @@
 - [Drizzle db package composite build](drizzle-db-composite-build.md) — new schema tables need `tsc -b --force` on lib/db before dependent packages typecheck clean.
+- [Clerk Express API Quirks](clerk-express-api-quirks.md) — clerkClient is an object not a function; clerkMiddleware takes no args; cssLayerName breaks Tailwind v4 buttons.

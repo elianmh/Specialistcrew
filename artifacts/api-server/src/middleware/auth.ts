@@ -26,7 +26,7 @@ async function resolveClerkUser(clerkUserId: string) {
   if (user) return user;
 
   // 2. Fetch profile from Clerk to get email
-  const clerkUser = await (await clerkClient()).users.getUser(clerkUserId);
+  const clerkUser = await clerkClient.users.getUser(clerkUserId);
   const email = clerkUser.emailAddresses[0]?.emailAddress ?? "";
   const name =
     [clerkUser.firstName, clerkUser.lastName].filter(Boolean).join(" ") ||
