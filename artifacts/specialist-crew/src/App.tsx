@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { ClerkProvider, SignIn, SignUp } from "@clerk/react";
 import { publishableKeyFromHost } from "@clerk/react/internal";
-import { shadcn } from "@clerk/themes";
+
 import { Switch, Route, Router as WouterRouter, useLocation } from "wouter";
 import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 import { useClerk } from "@clerk/react";
@@ -35,9 +35,7 @@ function stripBase(path: string): string {
 }
 
 const clerkAppearance = {
-  theme: shadcn,
-  cssLayerName: "clerk",
-  options: {
+  layout: {
     logoPlacement: "inside" as const,
     logoLinkUrl: basePath || "/",
     logoImageUrl: `${window.location.origin}${basePath}/logo.svg`,
@@ -46,42 +44,16 @@ const clerkAppearance = {
   },
   variables: {
     colorPrimary: "#f84125",
-    colorForeground: "#0a0a0a",
+    colorForeground: "#111827",
     colorMutedForeground: "#6b7280",
     colorDanger: "#dc2626",
     colorBackground: "#ffffff",
     colorInput: "#f9fafb",
-    colorInputForeground: "#0a0a0a",
-    colorNeutral: "#e5e7eb",
+    colorInputForeground: "#111827",
+    colorNeutral: "#6b7280",
     fontFamily: "'Inter', system-ui, sans-serif",
-    borderRadius: "10px",
-  },
-  elements: {
-    rootBox: "w-full flex justify-center items-center min-h-[100dvh] px-4",
-    cardBox: "bg-white rounded-2xl w-[440px] max-w-full overflow-hidden shadow-xl border border-gray-100",
-    card: "!shadow-none !border-0 !bg-transparent !rounded-none",
-    footer: "!shadow-none !border-0 !bg-transparent !rounded-none",
-    headerTitle: "text-gray-900 font-bold",
-    headerSubtitle: "text-gray-500",
-    socialButtonsBlockButtonText: "text-gray-700 font-medium",
-    formFieldLabel: "text-gray-700 font-medium",
-    footerActionLink: "text-[#f84125] font-medium hover:text-[#d63520]",
-    footerActionText: "text-gray-500",
-    dividerText: "text-gray-400",
-    identityPreviewEditButton: "text-[#f84125]",
-    formFieldSuccessText: "text-green-600",
-    alertText: "text-red-700",
-    logoBox: "justify-center py-2",
-    logoImage: "h-8 w-auto",
-    socialButtonsBlockButton: "border border-gray-200 bg-white hover:bg-gray-50 rounded-lg",
-    formButtonPrimary: "bg-[#f84125] hover:bg-[#d63520] text-white font-semibold rounded-lg",
-    formFieldInput: "border-gray-200 bg-gray-50 text-gray-900 rounded-lg focus:ring-[#f84125] focus:border-[#f84125]",
-    footerAction: "border-t border-gray-100 bg-gray-50",
-    dividerLine: "bg-gray-200",
-    alert: "rounded-lg",
-    otpCodeFieldInput: "border-gray-200 rounded-lg",
-    formFieldRow: "gap-1",
-    main: "p-6",
+    borderRadius: "8px",
+    fontSize: "15px",
   },
 };
 

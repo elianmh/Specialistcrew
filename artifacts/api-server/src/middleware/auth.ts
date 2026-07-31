@@ -95,6 +95,7 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
 
     res.status(401).json({ error: "Unauthorized" });
   } catch (err) {
+    console.error("[requireAuth] Unhandled error:", err);
     res.status(500).json({ error: "Server error" });
   }
 }

@@ -530,15 +530,79 @@
 .c8 .bentoTitle { color: #fff; }
 .c8 .bentoDesc  { color: rgba(255,255,255,0.7); }
 
+/* Ads Manager full-width banner */
+.c9 {
+  grid-column: 1 / -1;
+  background: linear-gradient(135deg, #0a1628 0%, #1877f2 60%, #0d47a1 100%);
+  color: #fff;
+  padding: 2.5rem 3rem;
+}
+.c9:hover { filter: brightness(1.06); }
+.c9 .bentoTitle { color: #fff; font-size: 1.75rem; }
+.c9 .bentoDesc  { color: rgba(255,255,255,0.8); max-width: 480px; }
+
+.adsBannerInner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2rem;
+  flex-wrap: wrap;
+}
+
+.adsBannerLeft { flex: 1; min-width: 260px; }
+
+.adsBannerEyebrow {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.55);
+  margin-bottom: 0.5rem;
+}
+
+.adsBannerRight {
+  display: flex;
+  gap: 2.5rem;
+  flex-shrink: 0;
+}
+
+.adsStat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.adsStatNum {
+  font-size: 2rem;
+  font-weight: 800;
+  color: #fff;
+  line-height: 1;
+}
+
+.adsStatLabel {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.6);
+  text-align: center;
+}
+
 @media (max-width: 1024px) {
   .bentoGrid { grid-template-columns: repeat(2, 1fr); }
   .c1, .c2, .c3, .c4, .c5, .c6, .c7, .c8 { grid-column: span 1; }
   .c1, .c5, .c7, .c8 { grid-column: span 2; }
+  .c9 { grid-column: 1 / -1; }
 }
 
 @media (max-width: 768px) {
   .bentoGrid { grid-template-columns: 1fr; }
   .c1, .c5, .c7, .c8 { grid-column: span 1; }
+  .c9 { grid-column: 1 / -1; padding: 2rem 1.5rem; }
+  .adsBannerInner { flex-direction: column; align-items: flex-start; }
+  .adsBannerRight { gap: 1.5rem; }
+  .adsStatNum { font-size: 1.5rem; }
 
   /* Header */
   .header {

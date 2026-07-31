@@ -552,6 +552,23 @@ export default function Home() {
             <div className={styles.bentoTitle}>Scalable Database</div>
             <div className={styles.bentoDesc}>Relational databases with Drizzle ORM ready to handle massive traffic spikes without breaking a sweat.</div>
           </div>
+          {/* Ads Manager full-width banner */}
+          <div className={`${styles.bentoCard} ${styles.c9} bentoCard`}>
+            <div className={styles.adsBannerInner}>
+              <div className={styles.adsBannerLeft}>
+                <div className={styles.adsBannerEyebrow}>Powered by Meta Business Suite</div>
+                <div className={styles.bentoTitle}>Ads Manager</div>
+                <div className={styles.bentoDesc}>
+                  Run, monitor, and optimize your Meta ad campaigns directly from your dashboard. Real-time spend tracking, audience insights, and performance analytics — all in one place.
+                </div>
+              </div>
+              <div className={styles.adsBannerRight}>
+                <div className={styles.adsStat}><span className={styles.adsStatNum}>3×</span><span className={styles.adsStatLabel}>Average ROAS</span></div>
+                <div className={styles.adsStat}><span className={styles.adsStatNum}>↓40%</span><span className={styles.adsStatLabel}>Cost per lead</span></div>
+                <div className={styles.adsStat}><span className={styles.adsStatNum}>24/7</span><span className={styles.adsStatLabel}>Live reporting</span></div>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
