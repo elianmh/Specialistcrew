@@ -37,7 +37,7 @@ router.get("/admin", async (req, res) => {
 });
 
 router.post("/admin", async (req, res) => {
-  const { title, description, url, category, tags, featured, sortOrder } = req.body;
+  const { title, description, url, imageUrl, category, tags, featured, sortOrder } = req.body;
   if (!title || !url) {
     res.status(400).json({ error: "title and url required" });
     return;
@@ -49,6 +49,7 @@ router.post("/admin", async (req, res) => {
       title,
       description: description || "",
       url,
+      imageUrl: imageUrl || "",
       category: category || "",
       tags: tags || "",
       featured: !!featured,
@@ -63,12 +64,13 @@ router.post("/admin", async (req, res) => {
 
 router.patch("/admin/:id", async (req, res) => {
   const { id } = req.params;
-  const { title, description, url, category, tags, featured, active, sortOrder } = req.body;
+  const { title, description, url, imageUrl, category, tags, featured, active, sortOrder } = req.body;
   try {
     await db.update(portfolioTable).set({
       ...(title !== undefined && { title }),
       ...(description !== undefined && { description }),
       ...(url !== undefined && { url }),
+      ...(imageUrl !== undefined && { imageUrl }),
       ...(category !== undefined && { category }),
       ...(tags !== undefined && { tags }),
       ...(featured !== undefined && { featured: !!featured }),

@@ -14,6 +14,7 @@ type PortfolioItem = {
   title: string;
   description: string | null;
   url: string;
+  imageUrl: string | null;
   category: string | null;
   tags: string | null;
   featured: boolean;
@@ -650,6 +651,11 @@ export default function Home() {
                     rel="noopener noreferrer"
                     className={`${styles.workCard} ${item.featured ? styles.workCardFeatured : ""}`}
                   >
+                    {item.imageUrl && (
+                      <div className={styles.workCardImg}>
+                        <img src={item.imageUrl} alt={item.title} loading="lazy" />
+                      </div>
+                    )}
                     <div className={styles.workCardTop}>
                       {item.category && <span className={styles.workCategory}>{item.category}</span>}
                       <span className={styles.workArrow}>↗</span>
@@ -735,8 +741,6 @@ export default function Home() {
               <div className={styles.footerCol}>
                 <h4>Socials</h4>
                 <a href="https://www.instagram.com/sc_emh/" target="_blank" rel="noopener noreferrer">Instagram</a>
-                <a href="#">X (Twitter)</a>
-                <a href="#">LinkedIn</a>
                 <a href="https://github.com/elianmh/" target="_blank" rel="noopener noreferrer">GitHub</a>
               </div>
               <div className={styles.footerCol}>
@@ -748,9 +752,8 @@ export default function Home() {
               </div>
               <div className={styles.footerCol}>
                 <h4>Legal</h4>
-                <a href="#">Terms & Conditions</a>
-                <a href="#">Privacy Policy</a>
-                <a href="#">Cookie Policy</a>
+                <Link href="/terms">Terms & Conditions</Link>
+                <Link href="/terms#privacy">Privacy Policy</Link>
               </div>
             </div>
           </div>

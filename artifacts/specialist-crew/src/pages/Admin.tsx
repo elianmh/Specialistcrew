@@ -35,7 +35,7 @@ type Invoice = {
   dueDate: string | null; notes: string | null; userId: string | null; createdAt: string;
 };
 type PortfolioItem = {
-  id: string; title: string; description: string; url: string;
+  id: string; title: string; description: string; url: string; imageUrl: string;
   category: string; tags: string; featured: boolean; active: boolean; sortOrder: string;
 };
 
@@ -1687,7 +1687,7 @@ function PortfolioView({ toast }: { toast: (m: string) => void }) {
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState({
-    title: "", url: "", description: "", category: "", tags: "", featured: false,
+    title: "", url: "", imageUrl: "", description: "", category: "", tags: "", featured: false,
     linkType: "direct",
     // subdomain helper fields (not sent to API, used to build url)
     subPrefix: "", subDomain: "myspecialistcrew.com", replitDomain: "",
@@ -1884,6 +1884,11 @@ function PortfolioView({ toast }: { toast: (m: string) => void }) {
             <div className={styles.field}>
               <label className={styles.fieldLabel}>Tags (comma separated)</label>
               <input className={styles.fieldInput} placeholder="React, GSAP, Stripe" value={form.tags} onChange={e => setForm(f => ({ ...f, tags: e.target.value }))} />
+            </div>
+            <div className={`${styles.field} ${styles.fieldFull}`}>
+              <label className={styles.fieldLabel}>Screenshot / Image URL</label>
+              <input className={styles.fieldInput} placeholder="/portfolio/my-project.png  or  https://..." value={form.imageUrl} onChange={e => setForm(f => ({ ...f, imageUrl: e.target.value }))} />
+              <p style={{ fontSize: "0.72rem", color: "#9ca3af", marginTop: 3 }}>URL de la imagen que se muestra en el landing. Puedes usar rutas locales como <code>/portfolio/nombre.png</code>.</p>
             </div>
             <div className={`${styles.field} ${styles.fieldFull}`}>
               <label className={styles.fieldLabel}>Description</label>

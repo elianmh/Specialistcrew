@@ -137,6 +137,7 @@ export const portfolioTable = pgTable("portfolio", {
   title: text("title").notNull(),
   description: text("description").default(""),
   url: text("url").notNull(),
+  imageUrl: text("image_url").default(""),
   category: text("category").default(""),
   tags: text("tags").default(""),
   featured: boolean("featured").notNull().default(false),
