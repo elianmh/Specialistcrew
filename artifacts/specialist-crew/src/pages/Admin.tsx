@@ -1888,7 +1888,7 @@ function PortfolioView({ toast }: { toast: (m: string) => void }) {
             <div className={`${styles.field} ${styles.fieldFull}`}>
               <label className={styles.fieldLabel}>Screenshot / Image URL</label>
               <input className={styles.fieldInput} placeholder="/portfolio/my-project.png  or  https://..." value={form.imageUrl} onChange={e => setForm(f => ({ ...f, imageUrl: e.target.value }))} />
-              <p style={{ fontSize: "0.72rem", color: "#9ca3af", marginTop: 3 }}>URL de la imagen que se muestra en el landing. Puedes usar rutas locales como <code>/portfolio/nombre.png</code>.</p>
+              <p style={{ fontSize: "0.72rem", color: "#9ca3af", marginTop: 3 }}>Image shown on the landing page. Use a local path like <code>/portfolio/name.png</code> or a full URL.</p>
             </div>
             <div className={`${styles.field} ${styles.fieldFull}`}>
               <label className={styles.fieldLabel}>Description</label>
