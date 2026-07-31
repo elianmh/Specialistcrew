@@ -418,14 +418,14 @@ export default function Home() {
         </nav>
         <div className={styles.menuFooter}>
           <div className={styles.menuFooterAuth}>
-            <Link href="/login" className={styles.menuAuthLink} onClick={() => setMenuOpen(false)}>Sign in</Link>
+            <Link href="/sign-in" className={styles.menuAuthLink} onClick={() => setMenuOpen(false)}>Sign in</Link>
             <span className={styles.menuAuthDivider}>/</span>
-            <Link href="/signup" className={styles.menuAuthLink} onClick={() => setMenuOpen(false)}>Sign up</Link>
+            <Link href="/sign-up" className={styles.menuAuthLink} onClick={() => setMenuOpen(false)}>Sign up</Link>
           </div>
           <div className={styles.menuFooterSocials}>
-            <a href="mailto:mainscl@specialistcrewllc.com" className={styles.menuSocialLink} title="Email">
+            <a href="mailto:main@myspecialistcrew.com" className={styles.menuSocialLink} title="Email">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><polyline points="2,4 12,13 22,4"/></svg>
-              <span>mainscl@specialistcrewllc.com</span>
+              <span>main@myspecialistcrew.com</span>
             </a>
             <a href="https://www.instagram.com/elian_madrz/" target="_blank" rel="noopener noreferrer" className={styles.menuSocialLink} title="Instagram">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="2" width="20" height="20" rx="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
@@ -446,9 +446,9 @@ export default function Home() {
         </button>
         <div className={styles.headerActions}>
           <div className={styles.authSplitBtn}>
-            <Link href="/login" className={`${styles.authHalf} ${styles.authSignIn}`}>Sign in</Link>
+            <Link href="/sign-in" className={`${styles.authHalf} ${styles.authSignIn}`}>Sign in</Link>
             <span className={styles.authSlash}>/</span>
-            <Link href="/signup" className={`${styles.authHalf} ${styles.authSignUp}`}>Sign up</Link>
+            <Link href="/sign-up" className={`${styles.authHalf} ${styles.authSignUp}`}>Sign up</Link>
           </div>
           <button className={styles.actionBtn} onClick={scrollToFunnel}>Contact</button>
           <button className={styles.menuBtn} onClick={() => setMenuOpen(true)}>Menu</button>
@@ -719,14 +719,14 @@ export default function Home() {
           <div className={styles.footerLinksWrapper}>
             <div className={styles.footerContact}>
               {/* Email */}
-              <a href="mailto:mainscl@specialistcrewllc.com" className={styles.footerContactItem} title="Email">
+              <a href="mailto:main@myspecialistcrew.com" className={styles.footerContactItem} title="Email">
                 <span className={styles.footerIconBtn}>
                   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <rect x="2" y="4" width="20" height="16" rx="2"/>
                     <polyline points="2,4 12,13 22,4"/>
                   </svg>
                 </span>
-                <span className={styles.footerContactLabel}>mainscl@specialistcrewllc.com</span>
+                <span className={styles.footerContactLabel}>main@myspecialistcrew.com</span>
               </a>
 
               {/* WhatsApp */}

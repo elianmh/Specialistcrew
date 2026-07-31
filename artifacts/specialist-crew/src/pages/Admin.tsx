@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback, useRef } from "react";
 import { useLocation } from "wouter";
-import { useAuth } from "../context/AuthContext";
+import { useUser, useClerk } from "@clerk/react";
 import styles from "../styles/admin.module.css";
 
 /* ── Types ─────────────────────────────────────── */
@@ -3727,7 +3727,7 @@ function ContactsView({ toast, navigate }: {
 }
 
 /* ── Admin Dashboard (main) ─────────────────────── */
-type View = "analytics" | "leads" | "contacts" | "portfolio" | "clients" | "requests" | "invoices" | "faq";
+type View = "analytics" | "leads" | "contacts" | "portfolio" | "clients" | "requests" | "invoices" | "faq" | "meta_ads";
 
 const NAV: { view: View; label: string; section: string }[] = [
   { view: "analytics", label: "Analytics",        section: "Dashboard" },
@@ -3738,7 +3738,88 @@ const NAV: { view: View; label: string; section: string }[] = [
   { view: "faq",       label: "FAQ Questions",    section: "CRM" },
   { view: "invoices",  label: "Invoices",         section: "Billing" },
   { view: "portfolio", label: "Portfolio",        section: "Content" },
+  { view: "meta_ads",  label: "Meta Ads",         section: "Marketing" },
 ];
+
+/* ── Meta Ads View ──────────────────────────────── */
+function MetaAdsView() {
+  const links = [
+    { label: "Campaigns",   url: "https://www.facebook.com/adsmanager/manage/campaigns",  desc: "View and manage all campaigns" },
+    { label: "Ad Sets",     url: "https://www.facebook.com/adsmanager/manage/adsets",     desc: "Audiences, budgets & schedules" },
+    { label: "Ads",         url: "https://www.facebook.com/adsmanager/manage/ads",        desc: "Individual ad creatives" },
+    { label: "Reports",     url: "https://www.facebook.com/adsmanager/reporting",         desc: "Performance & breakdowns" },
+    { label: "Audiences",   url: "https://www.facebook.com/adsmanager/audiences",         desc: "Custom & lookalike audiences" },
+    { label: "Billing",     url: "https://www.facebook.com/adsmanager/billing",           desc: "Spend, invoices & payment methods" },
+    { label: "Business Suite", url: "https://business.facebook.com",                      desc: "Pages, inbox & insights" },
+    { label: "Pixel",       url: "https://www.facebook.com/events_manager",               desc: "Events Manager & pixel data" },
+  ];
+
+  return (
+    <div>
+      {/* Hero CTA */}
+      <div style={{
+        background: "linear-gradient(135deg, #1877f2 0%, #0a5fd4 100%)",
+        borderRadius: 14, padding: "32px 36px", marginBottom: 28,
+        display: "flex", alignItems: "center", justifyContent: "space-between", gap: 24,
+        flexWrap: "wrap",
+      }}>
+        <div>
+          <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="white"><path d="M24 12.073C24 5.405 18.627 0 12 0S0 5.405 0 12.073C0 18.1 4.388 23.094 10.125 24v-8.437H7.078v-3.49h3.047V9.41c0-3.025 1.792-4.697 4.533-4.697 1.312 0 2.686.236 2.686.236v2.97h-1.513c-1.491 0-1.956.93-1.956 1.887v2.267h3.328l-.532 3.49h-2.796V24C19.612 23.094 24 18.1 24 12.073z"/></svg>
+            <span style={{ color: "white", fontWeight: 700, fontSize: "1.2rem" }}>Meta Ads Manager</span>
+          </div>
+          <p style={{ color: "rgba(255,255,255,0.85)", margin: 0, fontSize: "0.95rem" }}>
+            Manage your Facebook & Instagram ad campaigns directly from Meta's platform.
+          </p>
+        </div>
+        <a
+          href="https://www.facebook.com/adsmanager"
+          target="_blank"
+          rel="noopener noreferrer"
+          style={{
+            background: "white", color: "#1877f2", fontWeight: 700,
+            padding: "12px 28px", borderRadius: 9, textDecoration: "none",
+            fontSize: "0.95rem", whiteSpace: "nowrap", flexShrink: 0,
+          }}
+        >
+          Open Ads Manager ↗
+        </a>
+      </div>
+
+      {/* Quick links grid */}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: 14 }}>
+        {links.map(l => (
+          <a
+            key={l.label}
+            href={l.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{
+              display: "block", padding: "18px 20px", borderRadius: 12,
+              border: "1px solid #e5e7eb", background: "white",
+              textDecoration: "none", transition: "box-shadow .15s, border-color .15s",
+            }}
+            onMouseEnter={e => {
+              (e.currentTarget as HTMLElement).style.boxShadow = "0 4px 16px rgba(24,119,242,0.12)";
+              (e.currentTarget as HTMLElement).style.borderColor = "#1877f2";
+            }}
+            onMouseLeave={e => {
+              (e.currentTarget as HTMLElement).style.boxShadow = "none";
+              (e.currentTarget as HTMLElement).style.borderColor = "#e5e7eb";
+            }}
+          >
+            <div style={{ fontWeight: 600, color: "#0a0a0a", marginBottom: 4, fontSize: "0.95rem" }}>{l.label}</div>
+            <div style={{ color: "#6b7280", fontSize: "0.8rem" }}>{l.desc}</div>
+          </a>
+        ))}
+      </div>
+
+      <p style={{ color: "#9ca3af", fontSize: "0.8rem", marginTop: 24, textAlign: "center" }}>
+        Meta Ads Manager requires login to your Facebook Business account. All links open in a new tab.
+      </p>
+    </div>
+  );
+}
 
 const TAB_TITLES: Record<View, string> = {
   analytics: "Analytics",
@@ -3749,9 +3830,10 @@ const TAB_TITLES: Record<View, string> = {
   faq:       "FAQ Questions",
   invoices:  "Invoices",
   portfolio: "Portfolio",
+  meta_ads:  "Meta Ads Manager",
 };
 
-const VALID_VIEWS: View[] = ["analytics", "leads", "contacts", "clients", "requests", "faq", "invoices", "portfolio"];
+const VALID_VIEWS: View[] = ["analytics", "leads", "contacts", "clients", "requests", "faq", "invoices", "portfolio", "meta_ads"];
 
 function readViewFromHash(): View {
   const h = window.location.hash.replace("#", "") as View;
@@ -3759,7 +3841,8 @@ function readViewFromHash(): View {
 }
 
 export default function AdminDashboard() {
-  const { user, loading, signOut } = useAuth();
+  const { user, isLoaded } = useUser();
+  const { signOut } = useClerk();
   const [, setLocation] = useLocation();
   const [view, setView] = useState<View>(readViewFromHash);
   const { msg: toastMsg, show: showToast } = useToast();
@@ -3770,15 +3853,15 @@ export default function AdminDashboard() {
   };
 
   useEffect(() => {
-    if (!loading && !user) setLocation("/login");
-  }, [user, loading]);
+    if (isLoaded && !user) setLocation("/sign-in");
+  }, [user, isLoaded]);
 
   const handleSignOut = async () => {
     await signOut();
-    setLocation("/login");
+    setLocation("/sign-in");
   };
 
-  if (loading || !user) return null;
+  if (!isLoaded || !user) return null;
 
   const sections = [...new Set(NAV.map(n => n.section))];
 
@@ -3807,7 +3890,7 @@ export default function AdminDashboard() {
         ))}
 
         <div className={styles.sidebarFooter}>
-          <div className={styles.sidebarUser}>{user.name || user.email}</div>
+          <div className={styles.sidebarUser}>{user.fullName || user.firstName || user.emailAddresses[0]?.emailAddress}</div>
           <div className={styles.sidebarRole}>Administrator</div>
           <button className={styles.btnLogout} onClick={handleSignOut}>Sign Out</button>
         </div>
@@ -3829,6 +3912,7 @@ export default function AdminDashboard() {
           {view === "leads"     && <LeadsView toast={showToast} />}
           {view === "contacts"  && <ContactsView toast={showToast} navigate={navigate} />}
           {view === "portfolio" && <PortfolioView toast={showToast} />}
+          {view === "meta_ads"  && <MetaAdsView />}
           {view === "clients"   && <ClientsView toast={showToast} />}
           {view === "requests"  && <RequestsView toast={showToast} />}
           {view === "invoices"  && <InvoicesView toast={showToast} />}

@@ -246,7 +246,7 @@ export default function Contact() {
       {/* Footer strip */}
       <footer className={contactStyles.footer}>
         <span>© {new Date().getFullYear()} Specialist Crew LLC</span>
-        <a href="mailto:mainscl@specialistcrewllc.com">mainscl@specialistcrewllc.com</a>
+        <a href="mailto:main@myspecialistcrew.com">main@myspecialistcrew.com</a>
         <a href="https://wa.me/12397105099" target="_blank" rel="noopener noreferrer">+1 (239) 710-5099</a>
       </footer>
     </div>

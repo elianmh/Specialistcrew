@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
-import { useAuth } from "../context/AuthContext";
+import { useUser, useClerk } from "@clerk/react";
 import styles from "../styles/portal.module.css";
 
 type Task = { id: string; title: string; completed: boolean };
@@ -65,7 +65,8 @@ const STATUS_COLORS: Record<string, string> = {
 };
 
 export default function ClientPortal() {
-  const { user, loading, signOut } = useAuth();
+  const { user, isLoaded } = useUser();
+  const { signOut } = useClerk();
   const [, setLocation] = useLocation();
   const [data, setData] = useState<PortalData | null>(null);
   const [activeTab, setActiveTab] = useState<Tab>("overview");
@@ -83,8 +84,8 @@ export default function ClientPortal() {
   const [submitted, setSubmitted] = useState(false);
 
   useEffect(() => {
-    if (!loading && !user) setLocation("/login");
-  }, [user, loading]);
+    if (isLoaded && !user) setLocation("/sign-in");
+  }, [user, isLoaded]);
 
   const fetchData = () => {
     if (!user) return;
@@ -100,7 +101,7 @@ export default function ClientPortal() {
 
   const handleSignOut = async () => {
     await signOut();
-    setLocation("/login");
+    setLocation("/sign-in");
   };
 
   const handleFormChange = (
@@ -136,7 +137,8 @@ export default function ClientPortal() {
     }
   };
 
-  if (loading || !user) return null;
+  if (!isLoaded || !user) return null;
+  const displayName = user.fullName || user.firstName || user.emailAddresses[0]?.emailAddress || "";
 
   const mainProject = data?.projects?.[0];
   const totalTasks = mainProject?.tasks?.length || 0;
@@ -154,9 +156,9 @@ export default function ClientPortal() {
     <div className={styles.notionLayout}>
       <aside className={styles.sidebar}>
         <div className={styles.workspaceSwitcher}>
-          <div className={styles.avatar}>{user.name?.charAt(0).toUpperCase()}</div>
+          <div className={styles.avatar}>{displayName.charAt(0).toUpperCase()}</div>
           <div className={styles.workspaceInfo}>
-            <span className={styles.workspaceName}>{user.name}'s Space</span>
+            <span className={styles.workspaceName}>{displayName}'s Space</span>
             <span className={styles.workspacePlan}>Premium Client</span>
           </div>
         </div>
