@@ -3224,7 +3224,7 @@ function CsvImportWizard({ onClose, onDone, toast: showToast }: {
       if (!h.length) { showToast("No se pudo leer el CSV — verifica el formato del archivo"); return; }
       const autoMap: Record<string, FieldTarget> = {};
       h.forEach(col => { autoMap[col] = autoDetectField(col); });
-      setHeaders(h); setRows(r); setMapping(autoMap);
+      setHeaders(h); setRows(r); setMapping(autoMap); setCustomFieldNames({});
       setStep("map");
     };
     reader.readAsText(file);
@@ -3243,7 +3243,7 @@ function CsvImportWizard({ onClose, onDone, toast: showToast }: {
     headers.forEach((h, i) => {
       const t = mapping[h];
       const val = (row[i] ?? "").trim();
-      if (!val || t === "__skip") return;
+      if (!val || !t || t === "__skip") return;
       if (t === "__custom") { const key = customFieldNames[h]?.trim() || h; custom[key] = val; }
       else { contact[t] = contact[t] ? contact[t] + ", " + val : val; }
     });
