@@ -556,10 +556,10 @@ export default function Home() {
           <div className={`${styles.bentoCard} ${styles.c9} bentoCard`}>
             <div className={styles.adsBannerInner}>
               <div className={styles.adsBannerLeft}>
-                <div className={styles.adsBannerEyebrow}>Powered by Meta Business Suite</div>
-                <div className={styles.bentoTitle}>Ads Manager</div>
+                <div className={styles.adsBannerEyebrow}>Meta Ads · B2B</div>
+                <div className={styles.bentoTitle}>We Run Your Ads. In Your Account.</div>
                 <div className={styles.bentoDesc}>
-                  Run, monitor, and optimize your Meta ad campaigns directly from your dashboard. Real-time spend tracking, audience insights, and performance analytics — all in one place.
+                  We manage Meta ad campaigns directly inside your Business account — building custom strategies designed to reach your ideal client. Every format, every audience, every peso optimized for your specific market.
                 </div>
               </div>
               <div className={styles.adsBannerRight}>
