@@ -1,4 +1,4 @@
-import { pgTable, text, timestamp, boolean, integer } from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, boolean, integer, primaryKey } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
@@ -266,6 +266,23 @@ export const contactsTable = pgTable("contacts", {
 });
 
 export type Contact = typeof contactsTable.$inferSelect;
+
+// ── Contact Groups (folder tree for the address book) ─────────────────────────
+export const contactGroupsTable = pgTable("contact_groups", {
+  id:        text("id").primaryKey(),
+  name:      text("name").notNull(),
+  parentId:  text("parent_id"),
+  position:  integer("position").notNull().default(0),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const contactGroupMembersTable = pgTable("contact_group_members", {
+  groupId:   text("group_id").notNull().references(() => contactGroupsTable.id, { onDelete: "cascade" }),
+  contactId: text("contact_id").notNull().references(() => contactsTable.id, { onDelete: "cascade" }),
+}, (t) => [primaryKey({ columns: [t.groupId, t.contactId] })]);
+
+export type ContactGroup = typeof contactGroupsTable.$inferSelect;
+export type ContactGroupMember = typeof contactGroupMembersTable.$inferSelect;
 
 export const insertUserSchema = createInsertSchema(usersTable).omit({ createdAt: true });
 export const insertProjectSchema = createInsertSchema(projectsTable).omit({ createdAt: true });

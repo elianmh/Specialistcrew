@@ -3212,6 +3212,7 @@ function CsvImportWizard({ onClose, onDone, toast: showToast }: {
   const [mapping, setMapping] = useState<Record<string, FieldTarget>>({});
   const [importing, setImporting] = useState(false);
   const [dragOver, setDragOver] = useState(false);
+  const [customFieldNames, setCustomFieldNames] = useState<Record<string, string>>({});
   const fileRef = useRef<HTMLInputElement>(null);
 
   const handleFile = (file: File) => {
@@ -3243,7 +3244,7 @@ function CsvImportWizard({ onClose, onDone, toast: showToast }: {
       const t = mapping[h];
       const val = (row[i] ?? "").trim();
       if (!val || t === "__skip") return;
-      if (t === "__custom") { custom[h] = val; }
+      if (t === "__custom") { const key = customFieldNames[h]?.trim() || h; custom[key] = val; }
       else { contact[t] = contact[t] ? contact[t] + ", " + val : val; }
     });
     return { contact, custom };
@@ -3356,26 +3357,37 @@ function CsvImportWizard({ onClose, onDone, toast: showToast }: {
                     <div key={h} className={styles.mapRow} style={isSkip ? { opacity: 0.45 } : undefined}>
                       <div className={styles.mapColName}>{h}</div>
                       <div className={styles.mapSamples} title={samples}>{samples || <span style={{ color: "#d1d5db" }}>—</span>}</div>
-                      <select
-                        className={styles.fieldSelect}
-                        value={mapping[h]}
-                        style={{ fontSize: "0.8rem", padding: "5px 8px", color: isCustom ? "#7c3aed" : isSkip ? "#9ca3af" : undefined }}
-                        onChange={e => setMapping(m => ({ ...m, [h]: e.target.value as FieldTarget }))}
-                      >
-                        <option value="__skip">(Omitir esta columna)</option>
-                        <optgroup label="Campo del contacto">
-                          <option value="name">Nombre *</option>
-                          <option value="email">Email</option>
-                          <option value="phone">Teléfono</option>
-                          <option value="company">Empresa</option>
-                          <option value="tags">Etiquetas</option>
-                          <option value="notes">Notas</option>
-                          <option value="source">Fuente</option>
-                        </optgroup>
-                        <optgroup label="Otro">
-                          <option value="__custom">Campo personalizado "{h}"</option>
-                        </optgroup>
-                      </select>
+                      <div style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
+                        <select
+                          className={styles.fieldSelect}
+                          value={mapping[h]}
+                          style={{ fontSize: "0.8rem", padding: "5px 8px", color: isCustom ? "#7c3aed" : isSkip ? "#9ca3af" : undefined }}
+                          onChange={e => setMapping(m => ({ ...m, [h]: e.target.value as FieldTarget }))}
+                        >
+                          <option value="__skip">(Omitir esta columna)</option>
+                          <optgroup label="Campo del contacto">
+                            <option value="name">Nombre *</option>
+                            <option value="email">Email</option>
+                            <option value="phone">Teléfono</option>
+                            <option value="company">Empresa</option>
+                            <option value="tags">Etiquetas</option>
+                            <option value="notes">Notas</option>
+                            <option value="source">Fuente</option>
+                          </optgroup>
+                          <optgroup label="Otro">
+                            <option value="__custom">Campo personalizado</option>
+                          </optgroup>
+                        </select>
+                        {isCustom && (
+                          <input
+                            type="text"
+                            placeholder={`Nombre del campo (predeterminado: "${h}")`}
+                            value={customFieldNames[h] ?? ""}
+                            onChange={e => setCustomFieldNames(m => ({ ...m, [h]: e.target.value }))}
+                            style={{ fontSize: "0.78rem", padding: "4px 8px", borderRadius: 5, border: "1px solid #c4b5fd", outline: "none", color: "#7c3aed", background: "#faf5ff" }}
+                          />
+                        )}
+                      </div>
                     </div>
                   );
                 })}
@@ -3478,18 +3490,33 @@ function CsvImportWizard({ onClose, onDone, toast: showToast }: {
 }
 
 /* ── Contacts View ───────────────────────────────── */
+type ContactGroup = { id: string; name: string; parentId: string | null; position: number; createdAt: string };
+
 function ContactsView({ toast, navigate }: {
   toast: (m: string) => void;
   navigate: (v: "leads" | "contacts" | "analytics" | "portfolio" | "clients" | "requests" | "invoices" | "faq") => void;
 }) {
-  const [contacts,   setContacts]   = useState<Contact[]>([]);
-  const [loading,    setLoading]    = useState(true);
-  const [search,     setSearch]     = useState("");
-  const [selected,   setSelected]   = useState<Set<string>>(new Set());
-  const [dupIds,     setDupIds]     = useState<Set<string>>(new Set());
-  const [modal,             setModal]             = useState<"new" | Contact | null>(null);
+  // ── existing state ──
+  const [contacts,         setContacts]         = useState<Contact[]>([]);
+  const [loading,          setLoading]          = useState(true);
+  const [search,           setSearch]           = useState("");
+  const [selected,         setSelected]         = useState<Set<string>>(new Set());
+  const [dupIds,           setDupIds]           = useState<Set<string>>(new Set());
+  const [modal,            setModal]            = useState<"new" | Contact | null>(null);
   const [showImportWizard, setShowImportWizard] = useState(false);
-  const [filterClients,     setFilterClients]     = useState<"all" | "clients" | "non-clients">("all");
+  const [filterClients,    setFilterClients]    = useState<"all" | "clients" | "non-clients">("all");
+  // ── group state ──
+  const [groups,           setGroups]           = useState<ContactGroup[]>([]);
+  const [groupMembers,     setGroupMembers]     = useState<Record<string, string[]>>({});
+  const [activeGroup,      setActiveGroup]      = useState<string | null>(null);
+  const [expandedGroups,   setExpandedGroups]   = useState<Set<string>>(new Set());
+  const [renamingGroup,    setRenamingGroup]    = useState<string | null>(null);
+  const [renamingValue,    setRenamingValue]    = useState("");
+  const [dragOverGroup,    setDragOverGroup]    = useState<string | null>(null);
+  const [hoveredGroup,     setHoveredGroup]     = useState<string | null>(null);
+  const [showGroupPicker,  setShowGroupPicker]  = useState(false);
+  const [newGroupInput,    setNewGroupInput]    = useState<{ parentId: string | null } | null>(null);
+  const [newGroupName,     setNewGroupName]     = useState("");
 
   const fetchContacts = useCallback(() => {
     setLoading(true);
@@ -3503,9 +3530,17 @@ function ContactsView({ toast, navigate }: {
     }).catch(() => setLoading(false));
   }, []);
 
-  useEffect(() => { fetchContacts(); }, [fetchContacts]);
+  const fetchGroups = useCallback(() => {
+    fetch("/api/admin/contacts/groups", { credentials: "include" })
+      .then(r => r.json())
+      .then(d => { setGroups(d.groups || []); setGroupMembers(d.members || {}); })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => { fetchContacts(); fetchGroups(); }, [fetchContacts, fetchGroups]);
 
   const filtered = contacts.filter(c => {
+    if (activeGroup !== null && !(groupMembers[activeGroup] || []).includes(c.id)) return false;
     if (filterClients === "clients"     && !c.isClient) return false;
     if (filterClients === "non-clients" &&  c.isClient) return false;
     if (!search) return true;
@@ -3519,34 +3554,23 @@ function ContactsView({ toast, navigate }: {
 
   const allSelected = filtered.length > 0 && filtered.every(c => selected.has(c.id));
   const toggleAll   = () => setSelected(allSelected ? new Set() : new Set(filtered.map(c => c.id)));
-  const toggleOne   = (id: string) => setSelected(s => {
-    const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n;
-  });
+  const toggleOne   = (id: string) => setSelected(s => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
 
   const exportCsv = () => {
     const ids = [...selected];
-    const url = ids.length
-      ? `/api/admin/contacts/export.csv?ids=${ids.join(",")}`
-      : `/api/admin/contacts/export.csv`;
-    window.open(url, "_blank");
+    window.open(ids.length ? `/api/admin/contacts/export.csv?ids=${ids.join(",")}` : `/api/admin/contacts/export.csv`, "_blank");
   };
 
   const sendToLead = async (c: Contact) => {
     const res  = await fetch(`/api/admin/contacts/${c.id}/to-lead`, { method: "POST", credentials: "include" });
     const data = await res.json();
-    if (res.ok || data.alreadyExists) {
-      toast(data.alreadyExists ? "Lead already exists — opening Leads" : "Lead created from contact");
-      navigate("leads");
-    } else { toast("Failed to create lead"); }
+    if (res.ok || data.alreadyExists) { toast(data.alreadyExists ? "Lead already exists — opening Leads" : "Lead created"); navigate("leads"); }
+    else toast("Failed to create lead");
   };
 
   const toggleClient = async (c: Contact) => {
-    await fetch(`/api/admin/contacts/${c.id}`, {
-      method: "PATCH", headers: { "Content-Type": "application/json" },
-      credentials: "include", body: JSON.stringify({ isClient: !c.isClient }),
-    });
-    fetchContacts();
-    toast(c.isClient ? "Client status removed" : "Marked as client ★");
+    await fetch(`/api/admin/contacts/${c.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, credentials: "include", body: JSON.stringify({ isClient: !c.isClient }) });
+    fetchContacts(); toast(c.isClient ? "Client status removed" : "Marked as client ★");
   };
 
   const deleteContact = async (id: string) => {
@@ -3555,152 +3579,324 @@ function ContactsView({ toast, navigate }: {
     setModal(null); fetchContacts(); toast("Contact deleted");
   };
 
+  // ── Bulk delete ──
+  const bulkDelete = async () => {
+    const ids = [...selected];
+    if (!confirm(`¿Eliminar ${ids.length} contacto${ids.length > 1 ? "s" : ""}? Esta acción no se puede deshacer.`)) return;
+    await fetch("/api/admin/contacts/bulk", { method: "DELETE", headers: { "Content-Type": "application/json" }, credentials: "include", body: JSON.stringify({ ids }) });
+    setSelected(new Set()); fetchContacts(); fetchGroups();
+    toast(`${ids.length} contacto${ids.length > 1 ? "s" : ""} eliminado${ids.length > 1 ? "s" : ""}`);
+  };
+
+  // ── Group operations ──
+  const addToGroup = async (groupId: string, contactIds: string[]) => {
+    await fetch(`/api/admin/contacts/groups/${groupId}/members`, { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "include", body: JSON.stringify({ contactIds }) });
+    fetchGroups(); setShowGroupPicker(false); setSelected(new Set());
+    const g = groups.find(x => x.id === groupId);
+    toast(`${contactIds.length} contacto${contactIds.length > 1 ? "s" : ""} agregado${contactIds.length > 1 ? "s" : ""} a "${g?.name}"`);
+  };
+
+  const removeFromGroup = async (groupId: string, contactIds: string[]) => {
+    await fetch(`/api/admin/contacts/groups/${groupId}/members`, { method: "DELETE", headers: { "Content-Type": "application/json" }, credentials: "include", body: JSON.stringify({ contactIds }) });
+    fetchGroups();
+    toast(`${contactIds.length} contacto${contactIds.length > 1 ? "s" : ""} eliminado${contactIds.length > 1 ? "s" : ""} de la carpeta`);
+  };
+
+  const createGroup = async (name: string, parentId: string | null) => {
+    if (!name.trim()) { setNewGroupInput(null); setNewGroupName(""); return; }
+    await fetch("/api/admin/contacts/groups", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "include", body: JSON.stringify({ name: name.trim(), parentId }) });
+    setNewGroupInput(null); setNewGroupName(""); fetchGroups();
+    if (parentId) setExpandedGroups(s => { const n = new Set(s); n.add(parentId); return n; });
+  };
+
+  const commitRename = async (id: string) => {
+    if (renamingValue.trim()) {
+      await fetch(`/api/admin/contacts/groups/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, credentials: "include", body: JSON.stringify({ name: renamingValue.trim() }) });
+      fetchGroups();
+    }
+    setRenamingGroup(null);
+  };
+
+  const deleteGroup = async (id: string) => {
+    if (!confirm("¿Eliminar esta carpeta? Los contactos no serán eliminados.")) return;
+    await fetch(`/api/admin/contacts/groups/${id}`, { method: "DELETE", credentials: "include" });
+    if (activeGroup === id) setActiveGroup(null);
+    fetchGroups();
+  };
+
+  // ── Drag ──
+  const handleContactDragStart = (e: React.DragEvent, c: Contact) => {
+    const ids = selected.has(c.id) ? [...selected] : [c.id];
+    e.dataTransfer.setData("contactIds", JSON.stringify(ids));
+    e.dataTransfer.effectAllowed = "copy";
+  };
+
+  // ── Recursive group tree ──
+  const renderGroupTree = (parentId: string | null, depth = 0): React.ReactNode => {
+    const children = groups.filter(g => g.parentId === parentId);
+    if (!children.length && !(newGroupInput?.parentId === parentId && parentId !== null)) return null;
+    return (
+      <>
+        {children.map(g => {
+          const hasChildren = groups.some(x => x.parentId === g.id);
+          const isExpanded  = expandedGroups.has(g.id);
+          const isActive    = activeGroup === g.id;
+          const isOver      = dragOverGroup === g.id;
+          const isHovered   = hoveredGroup === g.id;
+          const isRenaming  = renamingGroup === g.id;
+          const memberCount = (groupMembers[g.id] || []).length;
+          const indent      = 12 + depth * 14;
+
+          return (
+            <div key={g.id}>
+              <div
+                style={{ display: "flex", alignItems: "center", paddingLeft: indent, paddingRight: 4, background: isOver ? "#dbeafe" : isActive ? "#eff6ff" : "transparent", minHeight: 30 }}
+                onMouseEnter={() => setHoveredGroup(g.id)} onMouseLeave={() => setHoveredGroup(null)}
+                onDragOver={e => { e.preventDefault(); setDragOverGroup(g.id); }}
+                onDragLeave={() => setDragOverGroup(null)}
+                onDrop={e => { e.preventDefault(); setDragOverGroup(null); const ids = JSON.parse(e.dataTransfer.getData("contactIds") || "[]") as string[]; if (ids.length) addToGroup(g.id, ids); }}
+              >
+                {/* Chevron */}
+                <button
+                  onClick={() => setExpandedGroups(s => { const n = new Set(s); n.has(g.id) ? n.delete(g.id) : n.add(g.id); return n; })}
+                  style={{ background: "none", border: "none", cursor: "pointer", padding: "2px 2px", fontSize: "0.62rem", color: "#9ca3af", width: 16, flexShrink: 0, opacity: hasChildren ? 1 : 0 }}>
+                  {isExpanded ? "▾" : "▸"}
+                </button>
+
+                {/* Name / rename input */}
+                {isRenaming ? (
+                  <input autoFocus value={renamingValue} onChange={e => setRenamingValue(e.target.value)}
+                    onKeyDown={e => { if (e.key === "Enter") commitRename(g.id); if (e.key === "Escape") setRenamingGroup(null); }}
+                    onBlur={() => commitRename(g.id)}
+                    style={{ flex: 1, fontSize: "0.82rem", padding: "2px 5px", borderRadius: 4, border: "1px solid #93c5fd", outline: "none", minWidth: 0 }}
+                    onClick={e => e.stopPropagation()} />
+                ) : (
+                  <button onClick={() => setActiveGroup(isActive ? null : g.id)}
+                    style={{ flex: 1, textAlign: "left", padding: "4px 3px", background: "none", border: "none", cursor: "pointer",
+                      fontSize: "0.82rem", color: isActive ? "#2563eb" : "#374151", fontWeight: isActive ? 600 : 400,
+                      display: "flex", alignItems: "center", gap: 5, overflow: "hidden" }}>
+                    <span style={{ flexShrink: 0 }}>{hasChildren && isExpanded ? "📂" : "📁"}</span>
+                    <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{g.name}</span>
+                    {memberCount > 0 && <span style={{ color: "#9ca3af", fontWeight: 400, marginLeft: "auto", fontSize: "0.72rem", flexShrink: 0 }}>{memberCount}</span>}
+                  </button>
+                )}
+
+                {/* Hover actions */}
+                {isHovered && !isRenaming && (
+                  <div style={{ display: "flex", gap: 0, flexShrink: 0 }}>
+                    <button title="Renombrar" onClick={e => { e.stopPropagation(); setRenamingGroup(g.id); setRenamingValue(g.name); }}
+                      style={{ background: "none", border: "none", cursor: "pointer", padding: "2px 3px", fontSize: "0.65rem", color: "#9ca3af" }}>✏</button>
+                    <button title="Subcarpeta" onClick={e => { e.stopPropagation(); setNewGroupInput({ parentId: g.id }); setNewGroupName(""); setExpandedGroups(s => { const n = new Set(s); n.add(g.id); return n; }); }}
+                      style={{ background: "none", border: "none", cursor: "pointer", padding: "2px 3px", fontSize: "0.65rem", color: "#9ca3af" }}>📁+</button>
+                    <button title="Eliminar carpeta" onClick={e => { e.stopPropagation(); deleteGroup(g.id); }}
+                      style={{ background: "none", border: "none", cursor: "pointer", padding: "2px 3px", fontSize: "0.65rem", color: "#9ca3af" }}>✕</button>
+                  </div>
+                )}
+              </div>
+
+              {/* Inline new-sub-group input */}
+              {newGroupInput?.parentId === g.id && (
+                <div style={{ paddingLeft: indent + 16, paddingRight: 8, paddingTop: 3, paddingBottom: 3 }}>
+                  <input autoFocus placeholder="Nombre…" value={newGroupName} onChange={e => setNewGroupName(e.target.value)}
+                    onKeyDown={e => { if (e.key === "Enter") createGroup(newGroupName, g.id); if (e.key === "Escape") { setNewGroupInput(null); setNewGroupName(""); } }}
+                    onBlur={() => createGroup(newGroupName, g.id)}
+                    style={{ width: "100%", fontSize: "0.8rem", padding: "3px 7px", borderRadius: 5, border: "1px solid #93c5fd", outline: "none" }} />
+                </div>
+              )}
+
+              {isExpanded && renderGroupTree(g.id, depth + 1)}
+            </div>
+          );
+        })}
+
+        {/* Inline new-root-group input */}
+        {newGroupInput?.parentId === parentId && parentId === null && (
+          <div style={{ padding: "4px 8px" }}>
+            <input autoFocus placeholder="Nombre de la carpeta…" value={newGroupName} onChange={e => setNewGroupName(e.target.value)}
+              onKeyDown={e => { if (e.key === "Enter") createGroup(newGroupName, null); if (e.key === "Escape") { setNewGroupInput(null); setNewGroupName(""); } }}
+              onBlur={() => createGroup(newGroupName, null)}
+              style={{ width: "100%", fontSize: "0.8rem", padding: "4px 8px", borderRadius: 5, border: "1px solid #93c5fd", outline: "none" }} />
+          </div>
+        )}
+      </>
+    );
+  };
+
   const dupCount = contacts.filter(c => dupIds.has(c.id)).length;
-  const srcMeta = (s: string) => CONTACT_SOURCE_META[s] ?? { label: s, color: "#9ca3af" };
+  const srcMeta  = (s: string) => CONTACT_SOURCE_META[s] ?? { label: s, color: "#9ca3af" };
 
   return (
     <>
       {/* Stats row */}
       <div className={styles.statsGrid}>
-        <div className={styles.statCard}>
-          <div className={styles.statLabel}>Total Contacts</div>
-          <div className={styles.statValue}>{contacts.length}</div>
-        </div>
-        <div className={styles.statCard}>
-          <div className={styles.statLabel}>Clients</div>
-          <div className={styles.statValue}>{contacts.filter(c => c.isClient).length}</div>
-        </div>
-        <div className={styles.statCard}>
-          <div className={styles.statLabel}>Linked to Leads</div>
-          <div className={styles.statValue}>{contacts.filter(c => c.leadId).length}</div>
-        </div>
-        <div className={styles.statCard}>
-          <div className={styles.statLabel}>Possible Duplicates</div>
-          <div className={styles.statValue} style={{ color: dupCount > 0 ? "#ef4444" : undefined }}>{dupCount}</div>
-        </div>
+        <div className={styles.statCard}><div className={styles.statLabel}>Total Contacts</div><div className={styles.statValue}>{contacts.length}</div></div>
+        <div className={styles.statCard}><div className={styles.statLabel}>Clients</div><div className={styles.statValue}>{contacts.filter(c => c.isClient).length}</div></div>
+        <div className={styles.statCard}><div className={styles.statLabel}>Linked to Leads</div><div className={styles.statValue}>{contacts.filter(c => c.leadId).length}</div></div>
+        <div className={styles.statCard}><div className={styles.statLabel}>Possible Duplicates</div><div className={styles.statValue} style={{ color: dupCount > 0 ? "#ef4444" : undefined }}>{dupCount}</div></div>
       </div>
 
-      {/* Duplicate warning banner */}
-      {dupCount > 0 && (
-        <div className={styles.dupWarning}>
-          ⚠ {dupCount} contacts share an email or phone with another contact — possible duplicates are highlighted in red.
+      {dupCount > 0 && <div className={styles.dupWarning}>⚠ {dupCount} contacts share an email or phone with another contact — possible duplicates are highlighted in red.</div>}
+      {showImportWizard && <CsvImportWizard toast={toast} onClose={() => setShowImportWizard(false)} onDone={() => { setShowImportWizard(false); fetchContacts(); }} />}
+
+      {/* Two-column layout */}
+      <div style={{ display: "flex", gap: 14, alignItems: "flex-start", marginTop: 18 }}>
+
+        {/* LEFT: Group sidebar */}
+        <div style={{ width: 210, flexShrink: 0, background: "#f9fafb", border: "1px solid #e5e7eb", borderRadius: 10, overflow: "hidden" }}>
+          <div style={{ padding: "9px 12px 8px", display: "flex", alignItems: "center", justifyContent: "space-between", borderBottom: "1px solid #e5e7eb" }}>
+            <span style={{ fontSize: "0.67rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.07em", color: "#9ca3af" }}>Carpetas</span>
+            <button onClick={() => { setNewGroupInput({ parentId: null }); setNewGroupName(""); }}
+              style={{ fontSize: "0.7rem", color: "#6b7280", background: "none", border: "none", cursor: "pointer", padding: "2px 6px", borderRadius: 4, lineHeight: 1.4 }}>
+              + Nueva
+            </button>
+          </div>
+
+          {/* All contacts */}
+          <button onClick={() => setActiveGroup(null)}
+            style={{ width: "100%", textAlign: "left", padding: "7px 12px", background: activeGroup === null ? "#eff6ff" : "none",
+              border: "none", cursor: "pointer", fontSize: "0.83rem", color: activeGroup === null ? "#2563eb" : "#374151",
+              fontWeight: activeGroup === null ? 600 : 400, display: "flex", alignItems: "center", gap: 6 }}>
+            <span>📋</span><span>Todos</span>
+            <span style={{ color: "#9ca3af", fontWeight: 400, marginLeft: "auto", fontSize: "0.75rem" }}>{contacts.length}</span>
+          </button>
+
+          {/* Tree */}
+          <div style={{ paddingBottom: 8 }}
+            onDragOver={e => e.preventDefault()}
+            onDrop={e => { e.preventDefault(); /* dropped on root of sidebar, no-op */ }}>
+            {groups.length === 0 && !newGroupInput
+              ? <div style={{ fontSize: "0.75rem", color: "#9ca3af", padding: "6px 12px" }}>Crea una carpeta con "+ Nueva"</div>
+              : renderGroupTree(null)
+            }
+          </div>
         </div>
-      )}
 
-      {/* CSV Import Wizard */}
-      {showImportWizard && (
-        <CsvImportWizard
-          toast={toast}
-          onClose={() => setShowImportWizard(false)}
-          onDone={() => { setShowImportWizard(false); fetchContacts(); }}
-        />
-      )}
+        {/* RIGHT: Table area */}
+        <div style={{ flex: 1, minWidth: 0 }}>
 
-      {/* Table */}
-      <div className={styles.tableWrap}>
-        <div className={styles.tableHeader}>
-          <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-            <span className={styles.tableTitle}>
-              Contacts ({filtered.length})
-              {selected.size > 0 && <span style={{ color: "#6b7280", fontWeight: 400, marginLeft: 8 }}>{selected.size} selected</span>}
-            </span>
-            <div className={styles.contactFilterPills}>
-              {(["all", "clients", "non-clients"] as const).map(f => (
-                <button key={f} onClick={() => setFilterClients(f)}
-                  className={`${styles.filterPill} ${filterClients === f ? styles.filterPillActive : ""}`}>
-                  {f === "all" ? "All" : f === "clients" ? "Clients only" : "Non-clients"}
+          {/* Bulk action bar */}
+          {selected.size > 0 && (
+            <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 12px", background: "#eff6ff", borderRadius: 8, marginBottom: 10, border: "1px solid #bfdbfe", flexWrap: "wrap" }}>
+              <span style={{ fontSize: "0.83rem", fontWeight: 600, color: "#2563eb" }}>{selected.size} seleccionado{selected.size > 1 ? "s" : ""}</span>
+              <div style={{ flex: 1 }} />
+
+              {/* Add to group */}
+              <div style={{ position: "relative" }}>
+                <button onClick={() => setShowGroupPicker(s => !s)} className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`}>
+                  📁 Agregar a carpeta ▾
                 </button>
-              ))}
+                {showGroupPicker && (
+                  <div style={{ position: "absolute", top: "110%", right: 0, background: "white", border: "1px solid #e5e7eb", borderRadius: 8, boxShadow: "0 4px 12px rgba(0,0,0,0.1)", zIndex: 50, minWidth: 200, maxHeight: 240, overflowY: "auto" }}>
+                    {groups.length === 0
+                      ? <div style={{ padding: "10px 14px", fontSize: "0.8rem", color: "#9ca3af" }}>Sin carpetas. Crea una primero.</div>
+                      : groups.map(g => (
+                        <button key={g.id} onClick={() => addToGroup(g.id, [...selected])}
+                          style={{ width: "100%", textAlign: "left", padding: "7px 14px", background: "none", border: "none", cursor: "pointer", fontSize: "0.83rem", color: "#374151", display: "flex", alignItems: "center", gap: 6 }}
+                          onMouseEnter={e => (e.currentTarget.style.background = "#f3f4f6")}
+                          onMouseLeave={e => (e.currentTarget.style.background = "none")}>
+                          📁 {g.name}
+                          <span style={{ marginLeft: "auto", fontSize: "0.72rem", color: "#9ca3af" }}>{(groupMembers[g.id] || []).length}</span>
+                        </button>
+                      ))
+                    }
+                  </div>
+                )}
+              </div>
+
+              {/* Remove from current group */}
+              {activeGroup && (
+                <button onClick={() => removeFromGroup(activeGroup, [...selected])} className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`}>
+                  📁✕ Quitar de carpeta
+                </button>
+              )}
+
+              {/* Bulk delete */}
+              <button onClick={bulkDelete} className={`${styles.btn} ${styles.btnDanger} ${styles.btnSm}`}>
+                🗑 Eliminar ({selected.size})
+              </button>
+              <button onClick={() => { setSelected(new Set()); setShowGroupPicker(false); }} className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`}>
+                ✕ Limpiar
+              </button>
             </div>
-          </div>
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            <input className={styles.searchBar} placeholder="Search name, email, phone…" value={search}
-              onChange={e => { setSearch(e.target.value); setSelected(new Set()); }} />
-            <button className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`} onClick={exportCsv}>
-              ↓ {selected.size > 0 ? `Export (${selected.size})` : "Export CSV"}
-            </button>
-            <button className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`} onClick={() => setShowImportWizard(true)}>
-              ↑ Import CSV
-            </button>
-            <button className={`${styles.btn} ${styles.btnPrimary} ${styles.btnSm}`} onClick={() => setModal("new")}>
-              + New Contact
-            </button>
+          )}
+
+          <div className={styles.tableWrap}>
+            <div className={styles.tableHeader}>
+              <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+                <span className={styles.tableTitle}>
+                  {activeGroup ? `📁 ${groups.find(g => g.id === activeGroup)?.name ?? "Carpeta"}` : "Contacts"} ({filtered.length})
+                  {selected.size > 0 && <span style={{ color: "#6b7280", fontWeight: 400, marginLeft: 8 }}>{selected.size} selected</span>}
+                </span>
+                <div className={styles.contactFilterPills}>
+                  {(["all", "clients", "non-clients"] as const).map(f => (
+                    <button key={f} onClick={() => setFilterClients(f)} className={`${styles.filterPill} ${filterClients === f ? styles.filterPillActive : ""}`}>
+                      {f === "all" ? "All" : f === "clients" ? "Clients only" : "Non-clients"}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                <input className={styles.searchBar} placeholder="Search name, email, phone…" value={search} onChange={e => { setSearch(e.target.value); setSelected(new Set()); }} />
+                <button className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`} onClick={exportCsv}>↓ {selected.size > 0 ? `Export (${selected.size})` : "Export CSV"}</button>
+                <button className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`} onClick={() => setShowImportWizard(true)}>↑ Import CSV</button>
+                <button className={`${styles.btn} ${styles.btnPrimary} ${styles.btnSm}`} onClick={() => setModal("new")}>+ New Contact</button>
+              </div>
+            </div>
+
+            {loading ? (
+              <div className={styles.empty}>Loading contacts…</div>
+            ) : filtered.length === 0 ? (
+              <div className={styles.empty}>
+                {activeGroup
+                  ? "Sin contactos en esta carpeta. Arrastra filas desde la tabla o usa «Agregar a carpeta»."
+                  : "No contacts found. Add one manually or import from CSV."}
+              </div>
+            ) : (
+              <table>
+                <thead>
+                  <tr>
+                    <th style={{ width: 32 }}><input type="checkbox" checked={allSelected} onChange={toggleAll} /></th>
+                    <th>Name</th><th>Email</th><th>Phone</th><th>Company</th><th>Source</th><th>Tags</th>
+                    <th style={{ width: 148 }}></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filtered.map(c => {
+                    const meta = srcMeta(c.source);
+                    return (
+                      <tr key={c.id} className={dupIds.has(c.id) ? styles.dupRow : undefined}
+                        draggable onDragStart={e => handleContactDragStart(e, c)}
+                        style={{ cursor: "grab" }}>
+                        <td><input type="checkbox" checked={selected.has(c.id)} onChange={() => toggleOne(c.id)} /></td>
+                        <td>
+                          <div style={{ display: "flex", alignItems: "center", gap: 5, flexWrap: "wrap" }}>
+                            <button className={styles.contactNameBtn} onClick={() => setModal(c)}>{c.name}</button>
+                            {c.isClient && <span className={styles.clientBadge}>Client ★</span>}
+                            {dupIds.has(c.id) && <span className={styles.dupBadge}>Dup</span>}
+                          </div>
+                        </td>
+                        <td className={styles.contactMeta}>{c.email || <span style={{ color: "#d1d5db" }}>—</span>}</td>
+                        <td className={styles.contactMeta}>{c.phone || <span style={{ color: "#d1d5db" }}>—</span>}</td>
+                        <td className={styles.contactMeta}>{c.company || <span style={{ color: "#d1d5db" }}>—</span>}</td>
+                        <td><span style={{ fontSize: "0.7rem", fontWeight: 600, padding: "2px 7px", borderRadius: 4, background: meta.color + "22", color: meta.color }}>{meta.label}</span></td>
+                        <td className={styles.contactMeta} style={{ maxWidth: 120 }}>
+                          {c.tags ? <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", display: "block" }}>{c.tags}</span> : <span style={{ color: "#d1d5db" }}>—</span>}
+                        </td>
+                        <td>
+                          <div style={{ display: "flex", gap: 3 }}>
+                            <button className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`} style={{ fontSize: "0.68rem", padding: "2px 6px" }} onClick={() => sendToLead(c)} title={c.leadId ? "Open linked lead" : "Convert to lead"}>{c.leadId ? "→ Lead ✓" : "→ Lead"}</button>
+                            <button className={`${styles.btn} ${c.isClient ? styles.btnPrimary : styles.btnSecondary} ${styles.btnSm}`} style={{ fontSize: "0.68rem", padding: "2px 6px" }} onClick={() => toggleClient(c)} title={c.isClient ? "Remove client status" : "Mark as client"}>{c.isClient ? "★" : "☆"}</button>
+                            <button className={`${styles.btn} ${styles.btnDanger} ${styles.btnSm}`} style={{ fontSize: "0.68rem", padding: "2px 6px" }} onClick={() => deleteContact(c.id)}>✕</button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            )}
           </div>
         </div>
-
-        {loading ? (
-          <div className={styles.empty}>Loading contacts…</div>
-        ) : filtered.length === 0 ? (
-          <div className={styles.empty}>No contacts found. Add one manually or import from CSV.</div>
-        ) : (
-          <table>
-            <thead>
-              <tr>
-                <th style={{ width: 32 }}>
-                  <input type="checkbox" checked={allSelected} onChange={toggleAll} />
-                </th>
-                <th>Name</th>
-                <th>Email</th>
-                <th>Phone</th>
-                <th>Company</th>
-                <th>Source</th>
-                <th>Tags</th>
-                <th style={{ width: 148 }}></th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.map(c => {
-                const meta = srcMeta(c.source);
-                return (
-                  <tr key={c.id} className={dupIds.has(c.id) ? styles.dupRow : undefined}>
-                    <td><input type="checkbox" checked={selected.has(c.id)} onChange={() => toggleOne(c.id)} /></td>
-                    <td>
-                      <div style={{ display: "flex", alignItems: "center", gap: 5, flexWrap: "wrap" }}>
-                        <button className={styles.contactNameBtn} onClick={() => setModal(c)}>{c.name}</button>
-                        {c.isClient && <span className={styles.clientBadge}>Client ★</span>}
-                        {dupIds.has(c.id) && <span className={styles.dupBadge}>Dup</span>}
-                      </div>
-                    </td>
-                    <td className={styles.contactMeta}>{c.email || <span style={{ color: "#d1d5db" }}>—</span>}</td>
-                    <td className={styles.contactMeta}>{c.phone || <span style={{ color: "#d1d5db" }}>—</span>}</td>
-                    <td className={styles.contactMeta}>{c.company || <span style={{ color: "#d1d5db" }}>—</span>}</td>
-                    <td>
-                      <span style={{ fontSize: "0.7rem", fontWeight: 600, padding: "2px 7px", borderRadius: 4,
-                        background: meta.color + "22", color: meta.color }}>
-                        {meta.label}
-                      </span>
-                    </td>
-                    <td className={styles.contactMeta} style={{ maxWidth: 120 }}>
-                      {c.tags ? (
-                        <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", display: "block" }}>
-                          {c.tags}
-                        </span>
-                      ) : <span style={{ color: "#d1d5db" }}>—</span>}
-                    </td>
-                    <td>
-                      <div style={{ display: "flex", gap: 3 }}>
-                        <button className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`}
-                          style={{ fontSize: "0.68rem", padding: "2px 6px" }}
-                          onClick={() => sendToLead(c)} title={c.leadId ? "Open linked lead" : "Convert to lead"}>
-                          {c.leadId ? "→ Lead ✓" : "→ Lead"}
-                        </button>
-                        <button
-                          className={`${styles.btn} ${c.isClient ? styles.btnPrimary : styles.btnSecondary} ${styles.btnSm}`}
-                          style={{ fontSize: "0.68rem", padding: "2px 6px" }}
-                          onClick={() => toggleClient(c)} title={c.isClient ? "Remove client status" : "Mark as client"}>
-                          {c.isClient ? "★" : "☆"}
-                        </button>
-                        <button className={`${styles.btn} ${styles.btnDanger} ${styles.btnSm}`}
-                          style={{ fontSize: "0.68rem", padding: "2px 6px" }}
-                          onClick={() => deleteContact(c.id)}>✕</button>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        )}
       </div>
 
       {/* New / Edit modal */}
@@ -3711,11 +3907,7 @@ function ContactsView({ toast, navigate }: {
           onSave={async (data) => {
             const isNew = modal === "new";
             const url   = isNew ? "/api/admin/contacts" : `/api/admin/contacts/${(modal as Contact).id}`;
-            await fetch(url, {
-              method: isNew ? "POST" : "PATCH",
-              headers: { "Content-Type": "application/json" },
-              credentials: "include", body: JSON.stringify(data),
-            });
+            await fetch(url, { method: isNew ? "POST" : "PATCH", headers: { "Content-Type": "application/json" }, credentials: "include", body: JSON.stringify(data) });
             toast(isNew ? "Contact created" : "Contact saved");
             setModal(null); fetchContacts();
           }}

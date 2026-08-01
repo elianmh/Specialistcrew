@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { db, contactsTable, leadsTable } from "@workspace/db";
+import { db, contactsTable, leadsTable, contactGroupsTable, contactGroupMembersTable } from "@workspace/db";
 import { eq, or, desc, and, ne } from "drizzle-orm";
 import { randomUUID } from "crypto";
 import { requireAuth, requireAdmin } from "../middleware/auth";
@@ -167,6 +167,115 @@ router.post("/import", async (req, res) => {
   }
 
   res.json({ created: created.length, skipped: skipped.length });
+});
+
+/* ── Bulk Delete ── */
+router.delete("/bulk", async (req, res) => {
+  const { ids } = req.body as { ids: string[] };
+  if (!Array.isArray(ids) || !ids.length) { res.status(400).json({ error: "No IDs provided" }); return; }
+  try {
+    // Remove from groups first (cascade handles it, but be explicit)
+    await db.delete(contactGroupMembersTable).where(or(...ids.map(id => eq(contactGroupMembersTable.contactId, id))));
+    await db.delete(contactsTable).where(or(...ids.map(id => eq(contactsTable.id, id))));
+    res.json({ deleted: ids.length });
+  } catch (err) {
+    req.log.error({ err }, "bulk delete error");
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
+/* ── Groups ── */
+router.get("/groups", async (req, res) => {
+  try {
+    const groups = await db.query.contactGroupsTable.findMany({ orderBy: (g, { asc }) => [asc(g.position), asc(g.name)] });
+    const allMembers = await db.query.contactGroupMembersTable.findMany();
+    const members: Record<string, string[]> = {};
+    for (const m of allMembers) {
+      if (!members[m.groupId]) members[m.groupId] = [];
+      members[m.groupId].push(m.contactId);
+    }
+    res.json({ groups, members });
+  } catch (err) {
+    req.log.error({ err }, "list groups error");
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
+router.post("/groups", async (req, res) => {
+  const { name, parentId } = req.body;
+  if (!name?.trim()) { res.status(400).json({ error: "Name required" }); return; }
+  try {
+    const id = randomUUID();
+    await db.insert(contactGroupsTable).values({ id, name: name.trim(), parentId: parentId || null });
+    const group = await db.query.contactGroupsTable.findFirst({ where: eq(contactGroupsTable.id, id) });
+    res.status(201).json({ group });
+  } catch (err) {
+    req.log.error({ err }, "create group error");
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
+router.patch("/groups/:gid", async (req, res) => {
+  const { gid } = req.params;
+  const { name, parentId } = req.body;
+  try {
+    const updates: Record<string, unknown> = {};
+    if (name     !== undefined) updates.name     = name;
+    if (parentId !== undefined) updates.parentId = parentId || null;
+    await db.update(contactGroupsTable).set(updates).where(eq(contactGroupsTable.id, gid));
+    const group = await db.query.contactGroupsTable.findFirst({ where: eq(contactGroupsTable.id, gid) });
+    if (!group) { res.status(404).json({ error: "Not found" }); return; }
+    res.json({ group });
+  } catch (err) {
+    req.log.error({ err }, "update group error");
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
+router.delete("/groups/:gid", async (req, res) => {
+  const { gid } = req.params;
+  try {
+    // Orphan child groups to root
+    await db.update(contactGroupsTable).set({ parentId: null }).where(eq(contactGroupsTable.parentId, gid));
+    await db.delete(contactGroupsTable).where(eq(contactGroupsTable.id, gid));
+    res.json({ ok: true });
+  } catch (err) {
+    req.log.error({ err }, "delete group error");
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
+router.post("/groups/:gid/members", async (req, res) => {
+  const { gid } = req.params;
+  const { contactIds } = req.body as { contactIds: string[] };
+  if (!Array.isArray(contactIds) || !contactIds.length) { res.status(400).json({ error: "No contactIds" }); return; }
+  try {
+    const existing = await db.query.contactGroupMembersTable.findMany({ where: eq(contactGroupMembersTable.groupId, gid) });
+    const existingSet = new Set(existing.map(m => m.contactId));
+    const toInsert = contactIds.filter(id => !existingSet.has(id));
+    if (toInsert.length) {
+      await db.insert(contactGroupMembersTable).values(toInsert.map(contactId => ({ groupId: gid, contactId })));
+    }
+    res.json({ added: toInsert.length, alreadyPresent: contactIds.length - toInsert.length });
+  } catch (err) {
+    req.log.error({ err }, "add group members error");
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
+router.delete("/groups/:gid/members", async (req, res) => {
+  const { gid } = req.params;
+  const { contactIds } = req.body as { contactIds: string[] };
+  if (!Array.isArray(contactIds) || !contactIds.length) { res.status(400).json({ error: "No contactIds" }); return; }
+  try {
+    await db.delete(contactGroupMembersTable).where(
+      and(eq(contactGroupMembersTable.groupId, gid), or(...contactIds.map(id => eq(contactGroupMembersTable.contactId, id))))
+    );
+    res.json({ ok: true });
+  } catch (err) {
+    req.log.error({ err }, "remove group members error");
+    res.status(500).json({ error: "Server error" });
+  }
 });
 
 /* ── Create ── */
