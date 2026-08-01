@@ -3517,6 +3517,7 @@ function ContactsView({ toast, navigate }: {
   const [showGroupPicker,  setShowGroupPicker]  = useState(false);
   const [newGroupInput,    setNewGroupInput]    = useState<{ parentId: string | null } | null>(null);
   const [newGroupName,     setNewGroupName]     = useState("");
+  const groupSubmitting = useRef(false);
 
   const fetchContacts = useCallback(() => {
     setLoading(true);
@@ -3604,9 +3605,15 @@ function ContactsView({ toast, navigate }: {
 
   const createGroup = async (name: string, parentId: string | null) => {
     if (!name.trim()) { setNewGroupInput(null); setNewGroupName(""); return; }
-    await fetch("/api/admin/contacts/groups", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "include", body: JSON.stringify({ name: name.trim(), parentId }) });
-    setNewGroupInput(null); setNewGroupName(""); fetchGroups();
-    if (parentId) setExpandedGroups(s => { const n = new Set(s); n.add(parentId); return n; });
+    if (groupSubmitting.current) return;
+    groupSubmitting.current = true;
+    try {
+      await fetch("/api/admin/contacts/groups", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "include", body: JSON.stringify({ name: name.trim(), parentId }) });
+      setNewGroupInput(null); setNewGroupName(""); fetchGroups();
+      if (parentId) setExpandedGroups(s => { const n = new Set(s); n.add(parentId); return n; });
+    } finally {
+      groupSubmitting.current = false;
+    }
   };
 
   const commitRename = async (id: string) => {
@@ -3634,7 +3641,7 @@ function ContactsView({ toast, navigate }: {
   // ── Recursive group tree ──
   const renderGroupTree = (parentId: string | null, depth = 0): React.ReactNode => {
     const children = groups.filter(g => g.parentId === parentId);
-    if (!children.length && !(newGroupInput?.parentId === parentId && parentId !== null)) return null;
+    if (!children.length && newGroupInput?.parentId !== parentId) return null;
     return (
       <>
         {children.map(g => {
