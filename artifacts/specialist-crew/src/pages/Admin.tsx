@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback, useRef } from "react";
+import { useEffect, useState, useCallback, useRef, useMemo } from "react";
 import { useLocation } from "wouter";
 import { useUser, useClerk } from "@clerk/react";
 import styles from "../styles/admin.module.css";
@@ -1985,7 +1985,10 @@ function ClientsView({ toast }: { toast: (m: string) => void }) {
   const [newProjectTitle, setNewProjectTitle] = useState<Record<string, string>>({});
   const [addingProject, setAddingProject] = useState<string | null>(null);
   const [newTaskTitle, setNewTaskTitle] = useState<Record<string, string>>({});
-  const [addingTask, setAddingTask] = useState<string | null>(null);
+  const [addingTask,        setAddingTask]        = useState<string | null>(null);
+  const [editingTaskId,     setEditingTaskId]     = useState<string | null>(null);
+  const [editingTaskTitle,  setEditingTaskTitle]  = useState("");
+  const [convertingUser,    setConvertingUser]    = useState<string | null>(null);
 
   const fetchUsers = useCallback(() => {
     setLoading(true);
@@ -2057,6 +2060,31 @@ function ClientsView({ toast }: { toast: (m: string) => void }) {
     setNewTaskTitle(p => ({ ...p, [projectId]: "" }));
     setAddingTask(null);
     fetchUsers(); toast("Task added");
+  };
+
+  const handleRenameTask = async (taskId: string, title: string) => {
+    if (!title.trim()) { setEditingTaskId(null); return; }
+    await fetch(`/api/admin/tasks/${taskId}`, {
+      method: "PATCH", headers: { "Content-Type": "application/json" },
+      credentials: "include", body: JSON.stringify({ title: title.trim() }),
+    });
+    setEditingTaskId(null); fetchUsers();
+  };
+
+  const handleClientToContact = async (u: UserRecord) => {
+    if (!u.name && !u.email) { toast("El usuario no tiene nombre ni email"); return; }
+    setConvertingUser(u.id);
+    try {
+      const res = await fetch("/api/admin/contacts", {
+        method: "POST", headers: { "Content-Type": "application/json" }, credentials: "include",
+        body: JSON.stringify({ name: u.name || u.email, email: u.email, source: "MANUAL" }),
+      });
+      if (res.ok)             toast("Contacto creado ✓");
+      else if (res.status === 409) toast("Ya existe un contacto con ese email");
+      else                    toast("Error al crear contacto");
+    } finally {
+      setConvertingUser(null);
+    }
   };
 
   const filtered = users.filter(u => {
@@ -2175,7 +2203,14 @@ function ClientsView({ toast }: { toast: (m: string) => void }) {
                         <td colSpan={6} style={{ padding: 0 }}>
                           <div className={styles.clientDetail}>
                             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
-                              <div className={styles.clientDetailTitle} style={{ marginBottom: 0 }}>Projects</div>
+                              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                                <div className={styles.clientDetailTitle} style={{ marginBottom: 0 }}>Projects</div>
+                                <button className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`} style={{ fontSize: "0.7rem", opacity: 0.8 }}
+                                  onClick={e => { e.stopPropagation(); handleClientToContact(u); }}
+                                  disabled={convertingUser === u.id} title="Crear contacto desde este cliente">
+                                  {convertingUser === u.id ? "…" : "→ Contactos"}
+                                </button>
+                              </div>
                               {addingProject !== u.id ? (
                                 <button className={`${styles.btn} ${styles.btnPrimary} ${styles.btnSm}`}
                                   onClick={e => { e.stopPropagation(); setAddingProject(u.id); }}>
@@ -2221,16 +2256,27 @@ function ClientsView({ toast }: { toast: (m: string) => void }) {
 
                                 {proj.tasks.map(task => (
                                   <div key={task.id} style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                                    <label
-                                      className={styles.taskItem}
-                                      style={{ flex: 1 }}
-                                      onClick={e => { e.stopPropagation(); handleToggleTask(task.id, task.completed); }}
-                                    >
-                                      <input type="checkbox" checked={task.completed} readOnly />
-                                      <span className={task.completed ? styles.taskDone : ""}>{task.title}</span>
-                                    </label>
+                                    {editingTaskId === task.id ? (
+                                      <div style={{ flex: 1, display: "flex", gap: 4 }} onClick={e => e.stopPropagation()}>
+                                        <input autoFocus value={editingTaskTitle}
+                                          onChange={e => setEditingTaskTitle(e.target.value)}
+                                          onKeyDown={e => { if (e.key === "Enter") handleRenameTask(task.id, editingTaskTitle); if (e.key === "Escape") setEditingTaskId(null); }}
+                                          onBlur={() => { if (editingTaskTitle.trim()) handleRenameTask(task.id, editingTaskTitle); else setEditingTaskId(null); }}
+                                          style={{ flex: 1, padding: "2px 8px", fontSize: "0.82rem", borderRadius: 4, border: "1px solid rgba(255,255,255,0.25)", outline: "none", background: "rgba(255,255,255,0.1)", color: "#f9fafb" }} />
+                                      </div>
+                                    ) : (
+                                      <label className={styles.taskItem} style={{ flex: 1 }}
+                                        onClick={e => { e.stopPropagation(); handleToggleTask(task.id, task.completed); }}>
+                                        <input type="checkbox" checked={task.completed} readOnly />
+                                        <span className={task.completed ? styles.taskDone : ""}
+                                          onDoubleClick={e => { e.stopPropagation(); setEditingTaskId(task.id); setEditingTaskTitle(task.title); }}
+                                          title="Doble-clic para renombrar">
+                                          {task.title}
+                                        </span>
+                                      </label>
+                                    )}
                                     <button
-                                      style={{ background: "none", border: "none", color: "#d1d5db", cursor: "pointer", fontSize: "0.75rem", padding: "0 2px" }}
+                                      style={{ background: "none", border: "none", color: "#d1d5db", cursor: "pointer", fontSize: "0.75rem", padding: "0 2px", flexShrink: 0 }}
                                       onClick={e => { e.stopPropagation(); handleDeleteTask(task.id); }}
                                       title="Remove task"
                                     >✕</button>
@@ -2730,7 +2776,7 @@ function FaqView({ toast }: { toast: (m: string) => void }) {
       .catch(() => setQLoading(false));
   }, []);
 
-  useEffect(() => { fetchQuestions(); }, [fetchQuestions]);
+  useEffect(() => { fetchQuestions(); fetchItems(); }, [fetchQuestions, fetchItems]);
 
   const handleAnswer = async (id: string) => {
     const answer = answerDraft[id]?.trim();
@@ -2770,6 +2816,7 @@ function FaqView({ toast }: { toast: (m: string) => void }) {
       .catch(() => setILoading(false));
   }, []);
 
+  // Items loaded on mount via combined effect above; re-fetch on tab switch to stay fresh
   useEffect(() => { if (tab === "content") fetchItems(); }, [tab, fetchItems]);
 
   const handleAddItem = async () => {
@@ -3055,13 +3102,20 @@ const CONTACT_SOURCE_META: Record<string, { label: string; color: string }> = {
 };
 
 /* ── Contact modal ───────────────────────────────── */
+type KVPair = { key: string; value: string };
+function parseCFPairs(s: string): KVPair[] {
+  try { const o = JSON.parse(s || "{}"); return Object.entries(o).map(([key, value]) => ({ key, value: String(value) })); }
+  catch { return []; }
+}
+
 function ContactModal({
-  contact, onClose, onSave, onDelete,
+  contact, onClose, onSave, onDelete, toast,
 }: {
   contact: Contact | null;
   onClose: () => void;
   onSave: (data: Record<string, unknown>) => Promise<void>;
   onDelete?: () => void;
+  toast?: (m: string) => void;
 }) {
   const isNew = !contact?.id;
   const [form, setForm] = useState({
@@ -3072,16 +3126,40 @@ function ContactModal({
     tags:    contact?.tags    || "",
     notes:   contact?.notes   || "",
   });
-  const [saving, setSaving] = useState(false);
-  const [err, setErr]       = useState("");
+  const [saving, setSaving]   = useState(false);
+  const [err, setErr]         = useState("");
   const set = (k: string, v: string) => setForm(f => ({ ...f, [k]: v }));
+
+  // Custom fields
+  const [cfPairs, setCfPairs] = useState<KVPair[]>(() => parseCFPairs(contact?.customFields || "{}"));
+
+  // Portal account creation
+  const [showPortal,    setShowPortal]    = useState(false);
+  const [portalPwd,     setPortalPwd]     = useState("");
+  const [portalSaving,  setPortalSaving]  = useState(false);
+  const [portalMsg,     setPortalMsg]     = useState("");
+
+  const createPortalAccount = async () => {
+    if (portalPwd.length < 6) { setPortalMsg("Mínimo 6 caracteres"); return; }
+    setPortalSaving(true); setPortalMsg("");
+    const res = await fetch("/api/admin/users", {
+      method: "POST", headers: { "Content-Type": "application/json" }, credentials: "include",
+      body: JSON.stringify({ name: form.name || contact?.name, email: form.email || contact?.email, password: portalPwd }),
+    });
+    setPortalSaving(false);
+    if (res.ok) { setPortalMsg("✓ Cuenta creada"); setShowPortal(false); toast?.("Cuenta de cliente creada ✓"); }
+    else { const d = await res.json(); setPortalMsg(d.error || "Error al crear cuenta"); }
+  };
 
   const save = async () => {
     if (!form.name.trim()) { setErr("Name is required"); return; }
     setSaving(true); setErr("");
+    const cfObj: Record<string, string> = {};
+    cfPairs.filter(p => p.key.trim()).forEach(p => { cfObj[p.key.trim()] = p.value; });
     await onSave({
       name: form.name.trim(), email: form.email || null, phone: form.phone || null,
       company: form.company || null, tags: form.tags, notes: form.notes,
+      customFields: JSON.stringify(cfObj),
     });
     setSaving(false);
   };
@@ -3120,6 +3198,61 @@ function ContactModal({
               <label className={styles.fieldLabel}>Notes</label>
               <textarea className={styles.fieldTextarea} value={form.notes || ""} onChange={e => set("notes", e.target.value)} rows={3} placeholder="Internal notes…" />
             </div>
+
+            {/* ── Custom fields ── */}
+            <div className={`${styles.field} ${styles.fieldFull}`}>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 6 }}>
+                <label className={styles.fieldLabel}>Campos adicionales</label>
+                <button type="button" style={{ fontSize: "0.72rem", color: "#6366f1", background: "none", border: "1px dashed #c7d2fe", borderRadius: 4, padding: "2px 8px", cursor: "pointer" }}
+                  onClick={() => setCfPairs(p => [...p, { key: "", value: "" }])}>
+                  + Campo
+                </button>
+              </div>
+              {cfPairs.length === 0
+                ? <div style={{ fontSize: "0.78rem", color: "#9ca3af" }}>Sin campos. Haz clic en "+ Campo" para agregar.</div>
+                : cfPairs.map((pair, i) => (
+                  <div key={i} style={{ display: "flex", gap: 6, marginBottom: 5 }}>
+                    <input className={styles.fieldInput} style={{ flex: "0 0 38%" }} placeholder="Nombre del campo" value={pair.key}
+                      onChange={e => setCfPairs(ps => ps.map((p, j) => j === i ? { ...p, key: e.target.value } : p))} />
+                    <input className={styles.fieldInput} style={{ flex: 1 }} placeholder="Valor" value={pair.value}
+                      onChange={e => setCfPairs(ps => ps.map((p, j) => j === i ? { ...p, value: e.target.value } : p))} />
+                    <button type="button" style={{ background: "none", border: "none", color: "#9ca3af", cursor: "pointer", padding: "0 6px", fontSize: "1rem", flexShrink: 0 }}
+                      onClick={() => setCfPairs(ps => ps.filter((_, j) => j !== i))}>✕</button>
+                  </div>
+                ))
+              }
+            </div>
+
+            {/* ── Portal account (existing contacts only) ── */}
+            {!isNew && (
+              <div className={`${styles.field} ${styles.fieldFull}`} style={{ borderTop: "1px solid rgba(255,255,255,0.07)", paddingTop: 12, marginTop: 4 }}>
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                  <label className={styles.fieldLabel}>Portal de cliente</label>
+                  <button type="button" className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`} style={{ fontSize: "0.72rem" }}
+                    onClick={() => { setShowPortal(v => !v); setPortalMsg(""); }}>
+                    {showPortal ? "Cancelar" : "Crear cuenta portal"}
+                  </button>
+                </div>
+                {showPortal && (
+                  <div style={{ display: "flex", gap: 8, alignItems: "flex-end", marginTop: 8 }}>
+                    <div style={{ flex: 1 }}>
+                      <label className={styles.fieldLabel} style={{ marginBottom: 4 }}>Contraseña temporal *</label>
+                      <input className={styles.fieldInput} type="password" placeholder="Mínimo 6 caracteres" value={portalPwd}
+                        onChange={e => setPortalPwd(e.target.value)}
+                        onKeyDown={e => { if (e.key === "Enter") createPortalAccount(); }}
+                        autoFocus />
+                    </div>
+                    <button type="button" className={`${styles.btn} ${styles.btnPrimary} ${styles.btnSm}`}
+                      onClick={createPortalAccount} disabled={portalSaving}>
+                      {portalSaving ? "Creando…" : "Crear"}
+                    </button>
+                  </div>
+                )}
+                {portalMsg && (
+                  <div style={{ fontSize: "0.78rem", marginTop: 6, color: portalMsg.startsWith("✓") ? "#22c55e" : "#ef4444" }}>{portalMsg}</div>
+                )}
+              </div>
+            )}
           </div>
         </div>
         <div className={styles.modalFooter}>
@@ -3200,10 +3333,11 @@ function parseCsvRobust(text: string): { headers: string[]; rows: string[][] } {
   return { headers, rows };
 }
 
-function CsvImportWizard({ onClose, onDone, toast: showToast }: {
+function CsvImportWizard({ onClose, onDone, toast: showToast, groupId }: {
   onClose: () => void;
   onDone: () => void;
   toast: (m: string) => void;
+  groupId?: string | null;
 }) {
   const [step, setStep] = useState<"upload" | "map" | "preview">("upload");
   const [fileName, setFileName] = useState("");
@@ -3273,7 +3407,7 @@ function CsvImportWizard({ onClose, onDone, toast: showToast }: {
       .filter(Boolean);
     const res = await fetch("/api/admin/contacts/import", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      credentials: "include", body: JSON.stringify(contacts),
+      credentials: "include", body: JSON.stringify({ contacts, groupId: groupId ?? null }),
     });
     const data = await res.json();
     setImporting(false);
@@ -3492,6 +3626,20 @@ function CsvImportWizard({ onClose, onDone, toast: showToast }: {
 /* ── Contacts View ───────────────────────────────── */
 type ContactGroup = { id: string; name: string; parentId: string | null; position: number; createdAt: string };
 
+/* ── Column definitions for contacts table ── */
+type ColId = "name" | "email" | "phone" | "company" | "source" | "tags" | "folder" | "notes";
+const COL_DEFS: { id: ColId; label: string; defaultW: number }[] = [
+  { id: "name",    label: "Nombre",   defaultW: 180 },
+  { id: "email",   label: "Email",    defaultW: 170 },
+  { id: "phone",   label: "Teléfono", defaultW: 130 },
+  { id: "company", label: "Empresa",  defaultW: 140 },
+  { id: "source",  label: "Origen",   defaultW: 100 },
+  { id: "tags",    label: "Tags",     defaultW: 120 },
+  { id: "folder",  label: "Carpeta",  defaultW: 140 },
+  { id: "notes",   label: "Notas",    defaultW: 160 },
+];
+const DEFAULT_COLS: ColId[] = ["name", "email", "phone", "company", "source", "tags"];
+
 function ContactsView({ toast, navigate }: {
   toast: (m: string) => void;
   navigate: (v: "leads" | "contacts" | "analytics" | "portfolio" | "clients" | "requests" | "invoices" | "faq") => void;
@@ -3518,6 +3666,15 @@ function ContactsView({ toast, navigate }: {
   const [newGroupInput,    setNewGroupInput]    = useState<{ parentId: string | null } | null>(null);
   const [newGroupName,     setNewGroupName]     = useState("");
   const groupSubmitting = useRef(false);
+  // ── Column system ──
+  const [colOrder,      setColOrder]      = useState<ColId[]>(DEFAULT_COLS);
+  const [colWidths,     setColWidths]     = useState<Record<ColId, number>>(
+    () => Object.fromEntries(COL_DEFS.map(c => [c.id, c.defaultW])) as Record<ColId, number>
+  );
+  const [showColPicker, setShowColPicker] = useState(false);
+  const [dragOverCol,   setDragOverCol]   = useState<ColId | null>(null);
+  const colResizeRef = useRef<{ colId: ColId; startX: number; startW: number } | null>(null);
+  const colDragRef   = useRef<ColId | null>(null);
 
   const fetchContacts = useCallback(() => {
     setLoading(true);
@@ -3539,6 +3696,44 @@ function ContactsView({ toast, navigate }: {
   }, []);
 
   useEffect(() => { fetchContacts(); fetchGroups(); }, [fetchContacts, fetchGroups]);
+
+  // Column resize – global mouse tracking
+  useEffect(() => {
+    const onMove = (e: MouseEvent) => {
+      if (!colResizeRef.current) return;
+      const { colId, startX, startW } = colResizeRef.current;
+      setColWidths(w => ({ ...w, [colId]: Math.max(60, startW + e.clientX - startX) }));
+    };
+    const onUp = () => {
+      colResizeRef.current = null;
+      document.body.style.cursor = "";
+      document.body.style.userSelect = "";
+    };
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseup", onUp);
+    return () => { window.removeEventListener("mousemove", onMove); window.removeEventListener("mouseup", onUp); };
+  }, []);
+
+  // contact → groups index
+  const contactGroups = useMemo(() => {
+    const map: Record<string, string[]> = {};
+    Object.entries(groupMembers).forEach(([gId, cIds]) => {
+      cIds.forEach(cId => { (map[cId] ??= []).push(gId); });
+    });
+    return map;
+  }, [groupMembers]);
+
+  const getGroupPath = (groupId: string): string => {
+    const parts: string[] = [];
+    let cur: string | null = groupId;
+    while (cur) {
+      const g = groups.find(x => x.id === cur);
+      if (!g) break;
+      parts.unshift(g.name);
+      cur = g.parentId ?? null;
+    }
+    return parts.join(" › ");
+  };
 
   const filtered = contacts.filter(c => {
     if (activeGroup !== null && !(groupMembers[activeGroup] || []).includes(c.id)) return false;
@@ -3743,7 +3938,7 @@ function ContactsView({ toast, navigate }: {
       </div>
 
       {dupCount > 0 && <div className={styles.dupWarning}>⚠ {dupCount} contacts share an email or phone with another contact — possible duplicates are highlighted in red.</div>}
-      {showImportWizard && <CsvImportWizard toast={toast} onClose={() => setShowImportWizard(false)} onDone={() => { setShowImportWizard(false); fetchContacts(); }} />}
+      {showImportWizard && <CsvImportWizard toast={toast} groupId={activeGroup} onClose={() => setShowImportWizard(false)} onDone={() => { setShowImportWizard(false); fetchContacts(); fetchGroups(); }} />}
 
       {/* Two-column layout */}
       <div style={{ display: "flex", gap: 14, alignItems: "flex-start", marginTop: 18 }}>
@@ -3846,6 +4041,32 @@ function ContactsView({ toast, navigate }: {
                 <input className={styles.searchBar} placeholder="Search name, email, phone…" value={search} onChange={e => { setSearch(e.target.value); setSelected(new Set()); }} />
                 <button className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`} onClick={exportCsv}>↓ {selected.size > 0 ? `Export (${selected.size})` : "Export CSV"}</button>
                 <button className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`} onClick={() => setShowImportWizard(true)}>↑ Import CSV</button>
+                {/* Column picker */}
+                <div style={{ position: "relative" }}>
+                  <button className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`} onClick={() => setShowColPicker(s => !s)} title="Elegir columnas">⊞ Columnas</button>
+                  {showColPicker && (
+                    <div style={{ position: "absolute", top: "110%", right: 0, background: "white", border: "1px solid #e5e7eb", borderRadius: 8, boxShadow: "0 4px 16px rgba(0,0,0,0.12)", zIndex: 60, minWidth: 180, padding: "6px 0" }}
+                      onMouseLeave={() => setShowColPicker(false)}>
+                      <div style={{ padding: "4px 12px 6px", fontSize: "0.68rem", fontWeight: 700, color: "#9ca3af", textTransform: "uppercase", letterSpacing: "0.07em" }}>Columnas visibles</div>
+                      {COL_DEFS.map(def => {
+                        const isVisible  = colOrder.includes(def.id);
+                        const isRequired = def.id === "name";
+                        return (
+                          <label key={def.id} style={{ display: "flex", alignItems: "center", gap: 8, padding: "5px 12px", cursor: isRequired ? "default" : "pointer", fontSize: "0.83rem", color: "#374151" }}
+                            onMouseEnter={e => { if (!isRequired) (e.currentTarget as HTMLElement).style.background = "#f3f4f6"; }}
+                            onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = ""; }}>
+                            <input type="checkbox" checked={isVisible} disabled={isRequired}
+                              onChange={() => {
+                                if (isRequired) return;
+                                setColOrder(order => order.includes(def.id) ? order.filter(id => id !== def.id) : [...order, def.id]);
+                              }} />
+                            {def.label}
+                          </label>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
                 <button className={`${styles.btn} ${styles.btnPrimary} ${styles.btnSm}`} onClick={() => setModal("new")}>+ New Contact</button>
               </div>
             </div>
@@ -3859,36 +4080,99 @@ function ContactsView({ toast, navigate }: {
                   : "No contacts found. Add one manually or import from CSV."}
               </div>
             ) : (
-              <table>
+              <table style={{ tableLayout: "fixed", width: "100%" }}>
+                <colgroup>
+                  <col style={{ width: 32 }} />
+                  {colOrder.map(colId => <col key={colId} style={{ width: colWidths[colId] }} />)}
+                  <col style={{ width: 148 }} />
+                </colgroup>
                 <thead>
                   <tr>
-                    <th style={{ width: 32 }}><input type="checkbox" checked={allSelected} onChange={toggleAll} /></th>
-                    <th>Name</th><th>Email</th><th>Phone</th><th>Company</th><th>Source</th><th>Tags</th>
+                    <th style={{ width: 32 }}>
+                      <input type="checkbox" checked={allSelected} onChange={toggleAll} />
+                    </th>
+                    {colOrder.map(colId => {
+                      const def = COL_DEFS.find(c => c.id === colId)!;
+                      const isOver = dragOverCol === colId;
+                      return (
+                        <th key={colId}
+                          style={{ position: "relative", userSelect: "none", cursor: "grab", background: isOver ? "#dbeafe" : undefined, outline: isOver ? "2px solid #3b82f6" : "none" }}
+                          draggable
+                          onDragStart={e => { colDragRef.current = colId; e.dataTransfer.effectAllowed = "move"; }}
+                          onDragOver={e => { e.preventDefault(); if (colDragRef.current && colDragRef.current !== colId) setDragOverCol(colId); }}
+                          onDragLeave={() => setDragOverCol(null)}
+                          onDrop={e => {
+                            e.preventDefault(); setDragOverCol(null);
+                            const from = colDragRef.current; colDragRef.current = null;
+                            if (!from || from === colId) return;
+                            setColOrder(order => {
+                              const next = [...order];
+                              const fi = next.indexOf(from), ti = next.indexOf(colId);
+                              if (fi < 0 || ti < 0) return order;
+                              next.splice(fi, 1); next.splice(ti, 0, from);
+                              return next;
+                            });
+                          }}
+                        >
+                          <span style={{ pointerEvents: "none" }}>{def.label}</span>
+                          {/* resize handle */}
+                          <div
+                            style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: 6, cursor: "col-resize", zIndex: 1 }}
+                            onMouseDown={e => {
+                              e.preventDefault(); e.stopPropagation();
+                              colResizeRef.current = { colId, startX: e.clientX, startW: colWidths[colId] };
+                              document.body.style.cursor = "col-resize";
+                              document.body.style.userSelect = "none";
+                            }}
+                          />
+                        </th>
+                      );
+                    })}
                     <th style={{ width: 148 }}></th>
                   </tr>
                 </thead>
                 <tbody>
                   {filtered.map(c => {
                     const meta = srcMeta(c.source);
-                    return (
-                      <tr key={c.id} className={dupIds.has(c.id) ? styles.dupRow : undefined}
-                        draggable onDragStart={e => handleContactDragStart(e, c)}
-                        style={{ cursor: "grab" }}>
-                        <td><input type="checkbox" checked={selected.has(c.id)} onChange={() => toggleOne(c.id)} /></td>
-                        <td>
+                    const renderCell = (col: ColId) => {
+                      switch (col) {
+                        case "name": return (
                           <div style={{ display: "flex", alignItems: "center", gap: 5, flexWrap: "wrap" }}>
                             <button className={styles.contactNameBtn} onClick={() => setModal(c)}>{c.name}</button>
                             {c.isClient && <span className={styles.clientBadge}>Client ★</span>}
                             {dupIds.has(c.id) && <span className={styles.dupBadge}>Dup</span>}
                           </div>
-                        </td>
-                        <td className={styles.contactMeta}>{c.email || <span style={{ color: "#d1d5db" }}>—</span>}</td>
-                        <td className={styles.contactMeta}>{c.phone || <span style={{ color: "#d1d5db" }}>—</span>}</td>
-                        <td className={styles.contactMeta}>{c.company || <span style={{ color: "#d1d5db" }}>—</span>}</td>
-                        <td><span style={{ fontSize: "0.7rem", fontWeight: 600, padding: "2px 7px", borderRadius: 4, background: meta.color + "22", color: meta.color }}>{meta.label}</span></td>
-                        <td className={styles.contactMeta} style={{ maxWidth: 120 }}>
-                          {c.tags ? <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", display: "block" }}>{c.tags}</span> : <span style={{ color: "#d1d5db" }}>—</span>}
-                        </td>
+                        );
+                        case "email":   return c.email   || <span style={{ color: "#d1d5db" }}>—</span>;
+                        case "phone":   return c.phone   || <span style={{ color: "#d1d5db" }}>—</span>;
+                        case "company": return c.company || <span style={{ color: "#d1d5db" }}>—</span>;
+                        case "source":  return <span style={{ fontSize: "0.7rem", fontWeight: 600, padding: "2px 7px", borderRadius: 4, background: meta.color + "22", color: meta.color }}>{meta.label}</span>;
+                        case "tags":    return c.tags
+                          ? <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", display: "block" }}>{c.tags}</span>
+                          : <span style={{ color: "#d1d5db" }}>—</span>;
+                        case "folder": {
+                          const cgs = contactGroups[c.id] || [];
+                          return cgs.length > 0
+                            ? <span style={{ fontSize: "0.76rem", color: "#6b7280" }}>{cgs.map(getGroupPath).join(", ")}</span>
+                            : <span style={{ color: "#d1d5db" }}>—</span>;
+                        }
+                        case "notes": return c.notes
+                          ? <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", display: "block" }}>{c.notes}</span>
+                          : <span style={{ color: "#d1d5db" }}>—</span>;
+                        default: return null;
+                      }
+                    };
+                    return (
+                      <tr key={c.id} className={dupIds.has(c.id) ? styles.dupRow : undefined}
+                        draggable onDragStart={e => handleContactDragStart(e, c)}
+                        style={{ cursor: "grab" }}>
+                        <td><input type="checkbox" checked={selected.has(c.id)} onChange={() => toggleOne(c.id)} /></td>
+                        {colOrder.map(colId => (
+                          <td key={colId} className={colId !== "name" && colId !== "source" ? styles.contactMeta : undefined}
+                            style={{ overflow: "hidden", textOverflow: "ellipsis" }}>
+                            {renderCell(colId)}
+                          </td>
+                        ))}
                         <td>
                           <div style={{ display: "flex", gap: 3 }}>
                             <button className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`} style={{ fontSize: "0.68rem", padding: "2px 6px" }} onClick={() => sendToLead(c)} title={c.leadId ? "Open linked lead" : "Convert to lead"}>{c.leadId ? "→ Lead ✓" : "→ Lead"}</button>
@@ -3919,6 +4203,7 @@ function ContactsView({ toast, navigate }: {
             setModal(null); fetchContacts();
           }}
           onDelete={modal !== "new" ? async () => deleteContact((modal as Contact).id) : undefined}
+          toast={toast}
         />
       )}
     </>

@@ -131,6 +131,7 @@ router.get("/export.csv", async (req, res) => {
 
 /* ── Import (JSON array of contacts with optional customFields) ── */
 router.post("/import", async (req, res) => {
+  const groupId: string | null = Array.isArray(req.body) ? null : (req.body.groupId || null);
   const rows: {
     name?: string; email?: string; phone?: string; company?: string;
     tags?: string; notes?: string; source?: string; customFields?: string;
@@ -164,6 +165,13 @@ router.post("/import", async (req, res) => {
       tags: row.tags || "", notes: row.notes || "", customFields,
     });
     created.push(id);
+  }
+
+  // Auto-assign to group if one was active during import
+  if (groupId && created.length) {
+    await db.insert(contactGroupMembersTable)
+      .values(created.map(cId => ({ groupId, contactId: cId })))
+      .onConflictDoNothing();
   }
 
   res.json({ created: created.length, skipped: skipped.length });
