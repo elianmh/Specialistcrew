@@ -3640,6 +3640,31 @@ const COL_DEFS: { id: ColId; label: string; defaultW: number }[] = [
 ];
 const DEFAULT_COLS: ColId[] = ["name", "email", "phone", "company", "source", "tags"];
 
+const COL_LAYOUT_KEY = "sc_col_layout";
+
+function loadColLayout(): { colOrder: ColId[]; colWidths: Record<ColId, number> } {
+  const defaultWidths = Object.fromEntries(COL_DEFS.map(c => [c.id, c.defaultW])) as Record<ColId, number>;
+  try {
+    const raw = localStorage.getItem(COL_LAYOUT_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      const order: ColId[] = Array.isArray(parsed.colOrder) ? parsed.colOrder.filter((id: string) => COL_DEFS.some(c => c.id === id)) : DEFAULT_COLS;
+      const widths: Record<ColId, number> = { ...defaultWidths };
+      if (parsed.colWidths && typeof parsed.colWidths === "object") {
+        for (const col of COL_DEFS) {
+          if (typeof parsed.colWidths[col.id] === "number") widths[col.id] = parsed.colWidths[col.id];
+        }
+      }
+      return { colOrder: order.length > 0 ? order : DEFAULT_COLS, colWidths: widths };
+    }
+  } catch {}
+  return { colOrder: DEFAULT_COLS, colWidths: defaultWidths };
+}
+
+function saveColLayout(colOrder: ColId[], colWidths: Record<ColId, number>) {
+  try { localStorage.setItem(COL_LAYOUT_KEY, JSON.stringify({ colOrder, colWidths })); } catch {}
+}
+
 function ContactsView({ toast, navigate }: {
   toast: (m: string) => void;
   navigate: (v: "leads" | "contacts" | "analytics" | "portfolio" | "clients" | "requests" | "invoices" | "faq") => void;
@@ -3667,11 +3692,12 @@ function ContactsView({ toast, navigate }: {
   const [newGroupName,     setNewGroupName]     = useState("");
   const groupSubmitting = useRef(false);
   // ── Column system ──
-  const [colOrder,      setColOrder]      = useState<ColId[]>(DEFAULT_COLS);
-  const [colWidths,     setColWidths]     = useState<Record<ColId, number>>(
-    () => Object.fromEntries(COL_DEFS.map(c => [c.id, c.defaultW])) as Record<ColId, number>
-  );
+  const [colOrder,      setColOrder]      = useState<ColId[]>(() => loadColLayout().colOrder);
+  const [colWidths,     setColWidths]     = useState<Record<ColId, number>>(() => loadColLayout().colWidths);
   const [showColPicker, setShowColPicker] = useState(false);
+
+  // Persist column layout to localStorage on every change
+  useEffect(() => { saveColLayout(colOrder, colWidths); }, [colOrder, colWidths]);
   const [dragOverCol,   setDragOverCol]   = useState<ColId | null>(null);
   const colResizeRef = useRef<{ colId: ColId; startX: number; startW: number } | null>(null);
   const colDragRef   = useRef<ColId | null>(null);
