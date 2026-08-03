@@ -5,18 +5,19 @@ import { requireAuth, requireAdmin } from "../middleware/auth";
 
 const router = Router();
 
-/* ── Default card data pre-populated with Elian's Blinq data ── */
 const DEFAULT_CARD = {
-  id:           "default",
-  name:         "Elian Madrazo",
-  title:        "Founder",
-  company:      "Specialist Crew",
-  tagline:      "Meta Ads Manager\nWeb Dev",
-  tags:         JSON.stringify(["Engineer"]),
-  profileImage: null as string | null,
-  bannerColor:  "#FF3C00",
-  accentColor:  "#FF3C00",
-  slug:         "me",
+  id:               "default",
+  name:             "Elian Madrazo",
+  title:            "Founder",
+  company:          "Specialist Crew",
+  tagline:          "Meta Ads Manager\nWeb Dev",
+  tags:             JSON.stringify(["Engineer"]),
+  profileImage:     null as string | null,
+  bannerImage:      null as string | null,
+  bannerColor:      "#FF3C00",
+  accentColor:      "#FF3C00",
+  slug:             "me",
+  profilePhotoSize: 92,
   links: JSON.stringify([
     { id: "1", type: "phone",     label: "Mobile",                  value: "+12397105099" },
     { id: "2", type: "email",     label: "Business eMail",          value: "main@myspecialistcrew.com" },
@@ -32,9 +33,7 @@ const DEFAULT_CARD = {
 type CardRow = typeof businessCardTable.$inferSelect;
 
 async function getOrCreateCard(): Promise<CardRow> {
-  let card = await db.query.businessCardTable.findFirst({
-    where: eq(businessCardTable.id, "default"),
-  });
+  let card = await db.query.businessCardTable.findFirst({ where: eq(businessCardTable.id, "default") });
   if (!card) {
     await db.insert(businessCardTable).values(DEFAULT_CARD);
     card = await db.query.businessCardTable.findFirst({ where: eq(businessCardTable.id, "default") });
@@ -50,44 +49,44 @@ function parseCard(raw: CardRow) {
   };
 }
 
-/* ── Public GET (no auth) ────────────────────────────── */
+/* ── Public GET ── */
 router.get("/", async (req, res) => {
   try {
-    const card = await getOrCreateCard();
-    res.json({ card: parseCard(card) });
+    res.json({ card: parseCard(await getOrCreateCard()) });
   } catch (err) {
     req.log.error({ err }, "get card error");
     res.status(500).json({ error: "Server error" });
   }
 });
 
-/* ── Admin GET ───────────────────────────────────────── */
+/* ── Admin GET ── */
 router.get("/config", requireAuth, requireAdmin, async (req, res) => {
   try {
-    const card = await getOrCreateCard();
-    res.json({ card: parseCard(card) });
+    res.json({ card: parseCard(await getOrCreateCard()) });
   } catch (err) {
     req.log.error({ err }, "admin get card error");
     res.status(500).json({ error: "Server error" });
   }
 });
 
-/* ── Admin PUT ───────────────────────────────────────── */
+/* ── Admin PUT ── */
 router.put("/config", requireAuth, requireAdmin, async (req, res) => {
-  const { name, title, company, tagline, tags, profileImage, bannerColor, accentColor, slug, links } = req.body;
+  const { name, title, company, tagline, tags, profileImage, bannerImage, bannerColor, accentColor, slug, links, profilePhotoSize } = req.body;
   try {
     await getOrCreateCard();
     const update: Record<string, unknown> = { updatedAt: new Date() };
-    if (name         !== undefined) update.name         = name;
-    if (title        !== undefined) update.title        = title;
-    if (company      !== undefined) update.company      = company;
-    if (tagline      !== undefined) update.tagline      = tagline;
-    if (tags         !== undefined) update.tags         = JSON.stringify(tags);
-    if (profileImage !== undefined) update.profileImage = profileImage || null;
-    if (bannerColor  !== undefined) update.bannerColor  = bannerColor;
-    if (accentColor  !== undefined) update.accentColor  = accentColor;
-    if (slug         !== undefined) update.slug         = slug;
-    if (links        !== undefined) update.links        = JSON.stringify(links);
+    if (name             !== undefined) update.name             = name;
+    if (title            !== undefined) update.title            = title;
+    if (company          !== undefined) update.company          = company;
+    if (tagline          !== undefined) update.tagline          = tagline;
+    if (tags             !== undefined) update.tags             = JSON.stringify(tags);
+    if (profileImage     !== undefined) update.profileImage     = profileImage || null;
+    if (bannerImage      !== undefined) update.bannerImage      = bannerImage  || null;
+    if (bannerColor      !== undefined) update.bannerColor      = bannerColor;
+    if (accentColor      !== undefined) update.accentColor      = accentColor;
+    if (slug             !== undefined) update.slug             = slug;
+    if (links            !== undefined) update.links            = JSON.stringify(links);
+    if (profilePhotoSize !== undefined) update.profilePhotoSize = Number(profilePhotoSize);
     await db.update(businessCardTable).set(update).where(eq(businessCardTable.id, "default"));
     const card = await db.query.businessCardTable.findFirst({ where: eq(businessCardTable.id, "default") });
     res.json({ card: parseCard(card!) });

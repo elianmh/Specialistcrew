@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback, useRef, useMemo } from "react";
+import { CardPreview, type CardPreviewData } from "../components/CardPreview";
 import { useLocation } from "wouter";
 import { useUser, useClerk } from "@clerk/react";
 import styles from "../styles/admin.module.css";
@@ -94,7 +95,7 @@ function saveCardPrefs(p: CardPrefs) {
 }
 
 /* ── Card preview (live preview in customize panel) ─ */
-function CardPreview({ prefs }: { prefs: CardPrefs }) {
+function LeadCardPreview({ prefs }: { prefs: CardPrefs }) {
   const demo = {
     name: "John Doe", opportunityName: "AI Chatbot + Landing Page",
     company: "Tech Innovators Inc.", source: "FORM", value: "5000",
@@ -211,7 +212,7 @@ function CardCustomizePanel({
         <div className={styles.customizePanelBody}>
           {/* Live card preview */}
           <div className={styles.customizeSectionTitle}>Card preview</div>
-          <CardPreview prefs={prefs} />
+          <LeadCardPreview prefs={prefs} />
 
           {/* Layout toggle */}
           <div className={styles.customizeSectionTitle} style={{ marginTop: 16 }}>Card layout</div>
@@ -4346,34 +4347,61 @@ const CARD_LINK_TYPES = [
   { value: "custom", label: "Enlace personalizado" },
 ];
 
+/* ── Canvas resize → JPEG base64 ── */
+function resizeImage(file: File, maxW: number, maxH: number): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = reject;
+    reader.onload = ev => {
+      const img = new Image();
+      img.onerror = reject;
+      img.onload = () => {
+        const scale = Math.min(1, maxW / img.width, maxH / img.height);
+        const canvas = document.createElement("canvas");
+        canvas.width  = Math.round(img.width  * scale);
+        canvas.height = Math.round(img.height * scale);
+        canvas.getContext("2d")!.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL("image/jpeg", 0.85));
+      };
+      img.src = ev.target!.result as string;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
 function CardEditorView({ toast }: { toast: (m: string) => void }) {
   const [loading, setLoading] = useState(true);
   const [saving,  setSaving]  = useState(false);
   const [tab,     setTab]     = useState<"profile" | "links" | "appearance">("profile");
   const [copied,  setCopied]  = useState(false);
 
-  // Profile fields
-  const [name, setName] = useState("");
-  const [title, setTitle] = useState("");
-  const [company, setCompany] = useState("");
-  const [tagline, setTagline] = useState("");
-  const [tagsInput, setTagsInput] = useState("");
+  /* profile */
+  const [name,         setName]         = useState("");
+  const [title,        setTitle]        = useState("");
+  const [company,      setCompany]      = useState("");
+  const [tagline,      setTagline]      = useState("");
+  const [tagsInput,    setTagsInput]    = useState("");
   const [profileImage, setProfileImage] = useState("");
 
-  // Appearance
-  const [bannerColor, setBannerColor] = useState("#FF3C00");
-  const [accentColor, setAccentColor] = useState("#FF3C00");
+  /* appearance */
+  const [bannerColor,      setBannerColor]      = useState("#FF3C00");
+  const [bannerImage,      setBannerImage]      = useState("");
+  const [accentColor,      setAccentColor]      = useState("#FF3C00");
+  const [profilePhotoSize, setProfilePhotoSize] = useState(92);
 
-  // Links
-  const [links, setLinks] = useState<CardEditorLink[]>([]);
-  const [addingLink, setAddingLink] = useState(false);
-  const [newLinkType, setNewLinkType] = useState("phone");
-  const [newLinkLabel, setNewLinkLabel] = useState("");
-  const [newLinkValue, setNewLinkValue] = useState("");
-  const [editingLinkId, setEditingLinkId] = useState<string | null>(null);
-  const [editLinkType, setEditLinkType] = useState("");
-  const [editLinkLabel, setEditLinkLabel] = useState("");
-  const [editLinkValue, setEditLinkValue] = useState("");
+  /* links */
+  const [links,          setLinks]          = useState<CardEditorLink[]>([]);
+  const [addingLink,     setAddingLink]     = useState(false);
+  const [newLinkType,    setNewLinkType]    = useState("phone");
+  const [newLinkLabel,   setNewLinkLabel]   = useState("");
+  const [newLinkValue,   setNewLinkValue]   = useState("");
+  const [editingLinkId,  setEditingLinkId]  = useState<string | null>(null);
+  const [editLinkType,   setEditLinkType]   = useState("");
+  const [editLinkLabel,  setEditLinkLabel]  = useState("");
+  const [editLinkValue,  setEditLinkValue]  = useState("");
+
+  const profileFileRef = useRef<HTMLInputElement>(null);
+  const bannerFileRef  = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     fetch("/api/card/config", { credentials: "include" })
@@ -4383,12 +4411,28 @@ function CardEditorView({ toast }: { toast: (m: string) => void }) {
         setName(c.name); setTitle(c.title); setCompany(c.company);
         setTagline(c.tagline); setTagsInput((c.tags as string[]).join(", "));
         setProfileImage(c.profileImage || "");
+        setBannerImage(c.bannerImage   || "");
         setBannerColor(c.bannerColor); setAccentColor(c.accentColor);
+        setProfilePhotoSize(c.profilePhotoSize || 92);
         setLinks(c.links || []);
         setLoading(false);
       })
       .catch(() => setLoading(false));
   }, []);
+
+  const handleProfileImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0]; if (!f) return;
+    try { setProfileImage(await resizeImage(f, 600, 600)); }
+    catch { toast("Error al procesar imagen"); }
+    e.target.value = "";
+  };
+
+  const handleBannerImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0]; if (!f) return;
+    try { setBannerImage(await resizeImage(f, 1400, 560)); }
+    catch { toast("Error al procesar imagen"); }
+    e.target.value = "";
+  };
 
   const handleSave = async () => {
     setSaving(true);
@@ -4396,8 +4440,9 @@ function CardEditorView({ toast }: { toast: (m: string) => void }) {
       method: "PUT", headers: { "Content-Type": "application/json" }, credentials: "include",
       body: JSON.stringify({
         name, title, company, tagline,
-        tags: tagsInput.split(",").map(t => t.trim()).filter(Boolean),
-        profileImage: profileImage || null, bannerColor, accentColor, links,
+        tags: tagsInput.split(",").map((t: string) => t.trim()).filter(Boolean),
+        profileImage: profileImage || null, bannerImage: bannerImage || null,
+        bannerColor, accentColor, links, profilePhotoSize,
       }),
     });
     setSaving(false);
@@ -4407,14 +4452,13 @@ function CardEditorView({ toast }: { toast: (m: string) => void }) {
 
   const addLink = () => {
     if (!newLinkValue.trim()) return;
-    setLinks(ls => [...ls, { id: `lnk_${Date.now()}`, type: newLinkType, label: newLinkLabel, value: newLinkValue }]);
+    setLinks((ls: CardEditorLink[]) => [...ls, { id: `lnk_${Date.now()}`, type: newLinkType, label: newLinkLabel, value: newLinkValue }]);
     setAddingLink(false); setNewLinkType("phone"); setNewLinkLabel(""); setNewLinkValue("");
   };
-  const deleteLink = (id: string) => setLinks(ls => ls.filter(l => l.id !== id));
+  const deleteLink = (id: string) => setLinks((ls: CardEditorLink[]) => ls.filter((l: CardEditorLink) => l.id !== id));
   const moveLink = (id: string, dir: -1 | 1) => {
-    setLinks(ls => {
-      const i = ls.findIndex(l => l.id === id);
-      if (i < 0) return ls;
+    setLinks((ls: CardEditorLink[]) => {
+      const i = ls.findIndex((l: CardEditorLink) => l.id === id); if (i < 0) return ls;
       const a = [...ls]; const s = i + dir;
       if (s < 0 || s >= a.length) return ls;
       [a[i], a[s]] = [a[s], a[i]]; return a;
@@ -4424,7 +4468,7 @@ function CardEditorView({ toast }: { toast: (m: string) => void }) {
     setEditingLinkId(l.id); setEditLinkType(l.type); setEditLinkLabel(l.label); setEditLinkValue(l.value);
   };
   const saveEdit = () => {
-    setLinks(ls => ls.map(l => l.id === editingLinkId ? { ...l, type: editLinkType, label: editLinkLabel, value: editLinkValue } : l));
+    setLinks((ls: CardEditorLink[]) => ls.map((l: CardEditorLink) => l.id === editingLinkId ? { ...l, type: editLinkType, label: editLinkLabel, value: editLinkValue } : l));
     setEditingLinkId(null);
   };
 
@@ -4434,6 +4478,17 @@ function CardEditorView({ toast }: { toast: (m: string) => void }) {
   const iS: React.CSSProperties = { width: "100%", padding: "7px 10px", background: "#1a1a1a", border: "1px solid #333", borderRadius: 6, color: "#fff", fontSize: "0.85rem", fontFamily: "inherit", boxSizing: "border-box", outline: "none" };
   const taS: React.CSSProperties = { ...iS, resize: "vertical" };
   const btnTab = (t: string) => `${styles.btn} ${styles.btnSm} ${tab === t ? styles.btnPrimary : styles.btnSecondary}`;
+
+  const previewData: CardPreviewData = {
+    name, title, company, tagline,
+    tags: tagsInput.split(",").map((t: string) => t.trim()).filter(Boolean),
+    profileImage: profileImage || null, bannerImage: bannerImage || null,
+    bannerColor, accentColor, links, profilePhotoSize,
+  };
+
+  const PREVIEW_W = 310;
+  const CARD_W    = 460;
+  const scale     = PREVIEW_W / CARD_W;
 
   if (loading) return <div className={styles.empty}>Cargando tarjeta...</div>;
 
@@ -4453,171 +4508,241 @@ function CardEditorView({ toast }: { toast: (m: string) => void }) {
         </a>
       </div>
 
-      {/* Tabs */}
-      <div style={{ display: "flex", gap: 6, marginBottom: 20 }}>
-        <button className={btnTab("profile")} onClick={() => setTab("profile")}>Perfil</button>
-        <button className={btnTab("links")} onClick={() => setTab("links")}>Links ({links.length})</button>
-        <button className={btnTab("appearance")} onClick={() => setTab("appearance")}>Apariencia</button>
-      </div>
+      {/* Two-column layout */}
+      <div style={{ display: "flex", gap: 28, alignItems: "flex-start" }}>
 
-      {/* ── Profile ── */}
-      {tab === "profile" && (
-        <div className={styles.formPanel}>
-          <div className={styles.formRow}>
-            <div className={styles.field}>
-              <label className={styles.fieldLabel}>Nombre completo</label>
-              <input style={iS} value={name} onChange={e => setName(e.target.value)} placeholder="Elian Madrazo" />
-            </div>
-            <div className={styles.field}>
-              <label className={styles.fieldLabel}>Cargo</label>
-              <input style={iS} value={title} onChange={e => setTitle(e.target.value)} placeholder="Founder" />
-            </div>
-            <div className={styles.field}>
-              <label className={styles.fieldLabel}>Empresa</label>
-              <input style={iS} value={company} onChange={e => setCompany(e.target.value)} placeholder="Specialist Crew" />
-            </div>
-            <div className={styles.field}>
-              <label className={styles.fieldLabel}>Tags (separados por coma)</label>
-              <input style={iS} value={tagsInput} onChange={e => setTagsInput(e.target.value)} placeholder="Engineer, Developer" />
-            </div>
-            <div className={`${styles.field} ${styles.fieldFull}`}>
-              <label className={styles.fieldLabel}>Subtítulo (una línea por línea)</label>
-              <textarea style={taS} rows={3} value={tagline} onChange={e => setTagline(e.target.value)} placeholder={"Meta Ads Manager\nWeb Dev"} />
-            </div>
-            <div className={`${styles.field} ${styles.fieldFull}`}>
-              <label className={styles.fieldLabel}>Foto de perfil (URL)</label>
-              <input style={iS} value={profileImage} onChange={e => setProfileImage(e.target.value)} placeholder="https://example.com/photo.jpg" />
-              {profileImage && (
-                <img src={profileImage} alt="" style={{ marginTop: 8, width: 64, height: 64, borderRadius: "50%", objectFit: "cover", border: "2px solid #333" }}
-                  onError={e => { (e.target as HTMLImageElement).style.display = "none"; }} />
-              )}
-            </div>
+        {/* ── Editor ── */}
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ display: "flex", gap: 6, marginBottom: 20 }}>
+            <button className={btnTab("profile")} onClick={() => setTab("profile")}>Perfil</button>
+            <button className={btnTab("links")} onClick={() => setTab("links")}>Links ({links.length})</button>
+            <button className={btnTab("appearance")} onClick={() => setTab("appearance")}>Apariencia</button>
           </div>
-        </div>
-      )}
 
-      {/* ── Links ── */}
-      {tab === "links" && (
-        <>
-          {addingLink && (
-            <div className={styles.formPanel} style={{ marginBottom: 16 }}>
-              <div className={styles.formPanelTitle}>Agregar enlace</div>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 8, marginBottom: 10 }}>
-                <div>
-                  <label className={styles.fieldLabel}>Tipo</label>
-                  <select style={iS} value={newLinkType} onChange={e => setNewLinkType(e.target.value)}>
-                    {CARD_LINK_TYPES.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
-                  </select>
+          {/* hidden file inputs */}
+          <input ref={profileFileRef} type="file" accept="image/*" style={{ display: "none" }} onChange={handleProfileImageUpload} />
+          <input ref={bannerFileRef}  type="file" accept="image/*" style={{ display: "none" }} onChange={handleBannerImageUpload} />
+
+          {/* Profile tab */}
+          {tab === "profile" && (
+            <div className={styles.formPanel}>
+              <div className={styles.formRow}>
+                <div className={styles.field}>
+                  <label className={styles.fieldLabel}>Nombre completo</label>
+                  <input style={iS} value={name} onChange={e => setName(e.target.value)} placeholder="Elian Madrazo" />
                 </div>
-                <div>
-                  <label className={styles.fieldLabel}>Etiqueta (visible al usuario)</label>
-                  <input style={iS} value={newLinkLabel} onChange={e => setNewLinkLabel(e.target.value)} placeholder="Mobile, My Web..." />
+                <div className={styles.field}>
+                  <label className={styles.fieldLabel}>Cargo</label>
+                  <input style={iS} value={title} onChange={e => setTitle(e.target.value)} placeholder="Founder" />
                 </div>
-                <div>
-                  <label className={styles.fieldLabel}>Valor *</label>
-                  <input style={iS} value={newLinkValue} onChange={e => setNewLinkValue(e.target.value)} placeholder="+1 239 710 5099" />
+                <div className={styles.field}>
+                  <label className={styles.fieldLabel}>Empresa</label>
+                  <input style={iS} value={company} onChange={e => setCompany(e.target.value)} placeholder="Specialist Crew" />
                 </div>
-              </div>
-              <div style={{ display: "flex", gap: 8 }}>
-                <button className={`${styles.btn} ${styles.btnPrimary} ${styles.btnSm}`} onClick={addLink}>Agregar</button>
-                <button className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`} onClick={() => { setAddingLink(false); setNewLinkValue(""); setNewLinkLabel(""); }}>Cancelar</button>
+                <div className={styles.field}>
+                  <label className={styles.fieldLabel}>Tags (separados por coma)</label>
+                  <input style={iS} value={tagsInput} onChange={e => setTagsInput(e.target.value)} placeholder="Engineer, Developer" />
+                </div>
+                <div className={`${styles.field} ${styles.fieldFull}`}>
+                  <label className={styles.fieldLabel}>Subtítulo (una línea por línea)</label>
+                  <textarea style={taS} rows={3} value={tagline} onChange={e => setTagline(e.target.value)} placeholder={"Meta Ads Manager\nWeb Dev"} />
+                </div>
+                <div className={`${styles.field} ${styles.fieldFull}`}>
+                  <label className={styles.fieldLabel}>Foto de perfil</label>
+                  <div style={{ display: "flex", alignItems: "center", gap: 14, marginTop: 4 }}>
+                    {profileImage ? (
+                      <img src={profileImage} alt="" style={{ width: 76, height: 76, borderRadius: "50%", objectFit: "cover", border: "2px solid #444", flexShrink: 0 }} />
+                    ) : (
+                      <div style={{ width: 76, height: 76, borderRadius: "50%", background: "#1a1a1a", border: "2px dashed #444", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "1.8rem", flexShrink: 0 }}>👤</div>
+                    )}
+                    <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                      <button className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`} onClick={() => profileFileRef.current?.click()}>
+                        {profileImage ? "Cambiar foto" : "Subir foto desde tu dispositivo"}
+                      </button>
+                      {profileImage && (
+                        <button className={`${styles.btn} ${styles.btnDanger} ${styles.btnSm}`} onClick={() => setProfileImage("")}>
+                          Eliminar foto
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           )}
-          <div className={styles.tableWrap}>
-            <div className={styles.tableHeader}>
-              <span className={styles.tableTitle}>Links de contacto ({links.length})</span>
-              <button className={`${styles.btn} ${styles.btnPrimary} ${styles.btnSm}`} onClick={() => setAddingLink(v => !v)}>
-                {addingLink ? "Cancelar" : "+ Agregar"}
-              </button>
-            </div>
-            {links.length === 0
-              ? <div className={styles.empty}>Sin links. Clic en "+ Agregar".</div>
-              : (
-                <div style={{ display: "flex", flexDirection: "column", gap: 6, padding: "10px 0" }}>
-                  {links.map((link, idx) => (
-                    <div key={link.id} style={{ background: "#111", border: "1px solid #222", borderRadius: 10, padding: "12px 14px" }}>
-                      {editingLinkId === link.id ? (
-                        <div>
-                          <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 8, marginBottom: 8 }}>
-                            <div><label className={styles.fieldLabel}>Tipo</label><select style={iS} value={editLinkType} onChange={e => setEditLinkType(e.target.value)}>{CARD_LINK_TYPES.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}</select></div>
-                            <div><label className={styles.fieldLabel}>Etiqueta</label><input style={iS} value={editLinkLabel} onChange={e => setEditLinkLabel(e.target.value)} /></div>
-                            <div><label className={styles.fieldLabel}>Valor</label><input style={iS} value={editLinkValue} onChange={e => setEditLinkValue(e.target.value)} /></div>
-                          </div>
-                          <div style={{ display: "flex", gap: 8 }}>
-                            <button className={`${styles.btn} ${styles.btnPrimary} ${styles.btnSm}`} onClick={saveEdit}>Guardar</button>
-                            <button className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`} onClick={() => setEditingLinkId(null)}>Cancelar</button>
-                          </div>
-                        </div>
-                      ) : (
-                        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                          <div style={{ width: 34, height: 34, borderRadius: "50%", background: accentColor, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-                            <span style={{ color: "#fff", fontSize: "0.65rem", fontWeight: 800, textTransform: "uppercase" }}>
-                              {(CARD_LINK_TYPES.find(t => t.value === link.type)?.label || link.type).slice(0, 2)}
-                            </span>
-                          </div>
-                          <div style={{ flex: 1, minWidth: 0 }}>
-                            <div style={{ fontSize: "0.88rem", fontWeight: 600, color: "#f9fafb", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{link.value}</div>
-                            <div style={{ fontSize: "0.74rem", color: "#9ca3af" }}>{CARD_LINK_TYPES.find(t => t.value === link.type)?.label}{link.label ? ` · ${link.label}` : ""}</div>
-                          </div>
-                          <div style={{ display: "flex", gap: 4, flexShrink: 0 }}>
-                            <button className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`} style={{ fontSize: "0.65rem", padding: "2px 6px" }} onClick={() => moveLink(link.id, -1)} disabled={idx === 0}>↑</button>
-                            <button className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`} style={{ fontSize: "0.65rem", padding: "2px 6px" }} onClick={() => moveLink(link.id, 1)} disabled={idx === links.length - 1}>↓</button>
-                            <button className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`} onClick={() => startEdit(link)}>Editar</button>
-                            <button className={`${styles.btn} ${styles.btnDanger} ${styles.btnSm}`} onClick={() => deleteLink(link.id)}>✕</button>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              )
-            }
-          </div>
-        </>
-      )}
 
-      {/* ── Appearance ── */}
-      {tab === "appearance" && (
-        <div className={styles.formPanel}>
-          <div className={styles.formRow}>
-            <div className={styles.field}>
-              <label className={styles.fieldLabel}>Color del banner</label>
-              <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
-                <input type="color" value={bannerColor} onChange={e => setBannerColor(e.target.value)} style={{ width: 44, height: 34, cursor: "pointer", borderRadius: 6, border: "1px solid #333", padding: 2 }} />
-                <input style={{ ...iS, flex: 1 }} value={bannerColor} onChange={e => setBannerColor(e.target.value)} placeholder="#FF3C00" />
+          {/* Links tab */}
+          {tab === "links" && (
+            <>
+              {addingLink && (
+                <div className={styles.formPanel} style={{ marginBottom: 16 }}>
+                  <div className={styles.formPanelTitle}>Agregar enlace</div>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 8, marginBottom: 10 }}>
+                    <div>
+                      <label className={styles.fieldLabel}>Tipo</label>
+                      <select style={iS} value={newLinkType} onChange={e => setNewLinkType(e.target.value)}>
+                        {CARD_LINK_TYPES.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
+                      </select>
+                    </div>
+                    <div>
+                      <label className={styles.fieldLabel}>Etiqueta (visible)</label>
+                      <input style={iS} value={newLinkLabel} onChange={e => setNewLinkLabel(e.target.value)} placeholder="Mobile, My Web..." />
+                    </div>
+                    <div>
+                      <label className={styles.fieldLabel}>Valor *</label>
+                      <input style={iS} value={newLinkValue} onChange={e => setNewLinkValue(e.target.value)} placeholder="+1 239 710 5099" />
+                    </div>
+                  </div>
+                  <div style={{ display: "flex", gap: 8 }}>
+                    <button className={`${styles.btn} ${styles.btnPrimary} ${styles.btnSm}`} onClick={addLink}>Agregar</button>
+                    <button className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`} onClick={() => { setAddingLink(false); setNewLinkValue(""); setNewLinkLabel(""); }}>Cancelar</button>
+                  </div>
+                </div>
+              )}
+              <div className={styles.tableWrap}>
+                <div className={styles.tableHeader}>
+                  <span className={styles.tableTitle}>Links ({links.length})</span>
+                  <button className={`${styles.btn} ${styles.btnPrimary} ${styles.btnSm}`} onClick={() => setAddingLink((v: boolean) => !v)}>
+                    {addingLink ? "Cancelar" : "+ Agregar"}
+                  </button>
+                </div>
+                {links.length === 0 ? (
+                  <div className={styles.empty}>Sin links. Clic en "+ Agregar".</div>
+                ) : (
+                  <div style={{ display: "flex", flexDirection: "column", gap: 6, padding: "10px 0" }}>
+                    {links.map((link: CardEditorLink, idx: number) => (
+                      <div key={link.id} style={{ background: "#111", border: "1px solid #222", borderRadius: 10, padding: "12px 14px" }}>
+                        {editingLinkId === link.id ? (
+                          <div>
+                            <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 8, marginBottom: 8 }}>
+                              <div><label className={styles.fieldLabel}>Tipo</label><select style={iS} value={editLinkType} onChange={e => setEditLinkType(e.target.value)}>{CARD_LINK_TYPES.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}</select></div>
+                              <div><label className={styles.fieldLabel}>Etiqueta</label><input style={iS} value={editLinkLabel} onChange={e => setEditLinkLabel(e.target.value)} /></div>
+                              <div><label className={styles.fieldLabel}>Valor</label><input style={iS} value={editLinkValue} onChange={e => setEditLinkValue(e.target.value)} /></div>
+                            </div>
+                            <div style={{ display: "flex", gap: 8 }}>
+                              <button className={`${styles.btn} ${styles.btnPrimary} ${styles.btnSm}`} onClick={saveEdit}>Guardar</button>
+                              <button className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`} onClick={() => setEditingLinkId(null)}>Cancelar</button>
+                            </div>
+                          </div>
+                        ) : (
+                          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                            <div style={{ width: 34, height: 34, borderRadius: "50%", background: accentColor, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                              <span style={{ color: "#fff", fontSize: "0.65rem", fontWeight: 800, textTransform: "uppercase" }}>
+                                {(CARD_LINK_TYPES.find(t => t.value === link.type)?.label || link.type).slice(0, 2)}
+                              </span>
+                            </div>
+                            <div style={{ flex: 1, minWidth: 0 }}>
+                              <div style={{ fontSize: "0.88rem", fontWeight: 600, color: "#f9fafb", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{link.value}</div>
+                              <div style={{ fontSize: "0.74rem", color: "#9ca3af" }}>{CARD_LINK_TYPES.find(t => t.value === link.type)?.label}{link.label ? ` · ${link.label}` : ""}</div>
+                            </div>
+                            <div style={{ display: "flex", gap: 4, flexShrink: 0 }}>
+                              <button className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`} style={{ fontSize: "0.65rem", padding: "2px 6px" }} onClick={() => moveLink(link.id, -1)} disabled={idx === 0}>↑</button>
+                              <button className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`} style={{ fontSize: "0.65rem", padding: "2px 6px" }} onClick={() => moveLink(link.id, 1)} disabled={idx === links.length - 1}>↓</button>
+                              <button className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`} onClick={() => startEdit(link)}>Editar</button>
+                              <button className={`${styles.btn} ${styles.btnDanger} ${styles.btnSm}`} onClick={() => deleteLink(link.id)}>✕</button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
-              <div style={{ height: 40, borderRadius: 8, background: bannerColor, border: "1px solid #333" }} />
+            </>
+          )}
+
+          {/* Appearance tab */}
+          {tab === "appearance" && (
+            <div className={styles.formPanel}>
+              <div className={styles.formRow}>
+                <div className={`${styles.field} ${styles.fieldFull}`}>
+                  <label className={styles.fieldLabel}>Imagen del banner</label>
+                  <div style={{ marginTop: 4 }}>
+                    {bannerImage ? (
+                      <div style={{ position: "relative", marginBottom: 10 }}>
+                        <img src={bannerImage} alt="" style={{ width: "100%", height: 80, objectFit: "cover", borderRadius: 8, border: "1px solid #333", display: "block" }} />
+                        <button className={`${styles.btn} ${styles.btnDanger} ${styles.btnSm}`}
+                          style={{ position: "absolute", top: 6, right: 6, fontSize: "0.7rem" }}
+                          onClick={() => setBannerImage("")}>
+                          Eliminar imagen
+                        </button>
+                      </div>
+                    ) : (
+                      <div style={{ height: 50, borderRadius: 8, background: bannerColor, border: "1px solid #333", display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 8 }}>
+                        <span style={{ color: "rgba(255,255,255,0.55)", fontSize: "0.78rem" }}>Sin imagen — usando color sólido</span>
+                      </div>
+                    )}
+                    <button className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`} onClick={() => bannerFileRef.current?.click()}>
+                      {bannerImage ? "Cambiar imagen del banner" : "Subir imagen del banner"}
+                    </button>
+                  </div>
+                </div>
+                <div className={styles.field}>
+                  <label className={styles.fieldLabel}>Color del banner</label>
+                  <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 6 }}>
+                    <input type="color" value={bannerColor} onChange={e => setBannerColor(e.target.value)} style={{ width: 44, height: 34, cursor: "pointer", borderRadius: 6, border: "1px solid #333", padding: 2 }} />
+                    <input style={{ ...iS, flex: 1 }} value={bannerColor} onChange={e => setBannerColor(e.target.value)} placeholder="#FF3C00" />
+                  </div>
+                </div>
+                <div className={styles.field}>
+                  <label className={styles.fieldLabel}>Color de acento (iconos y botón)</label>
+                  <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
+                    <input type="color" value={accentColor} onChange={e => setAccentColor(e.target.value)} style={{ width: 44, height: 34, cursor: "pointer", borderRadius: 6, border: "1px solid #333", padding: 2 }} />
+                    <input style={{ ...iS, flex: 1 }} value={accentColor} onChange={e => setAccentColor(e.target.value)} placeholder="#FF3C00" />
+                  </div>
+                  <div style={{ display: "flex", gap: 8 }}>
+                    {["#FF3C00","#1877f2","#22c55e","#8b5cf6","#f59e0b","#111111","#374151"].map((c: string) => (
+                      <button key={c} onClick={() => { setBannerColor(c); setAccentColor(c); }}
+                        style={{ width: 28, height: 28, borderRadius: "50%", background: c, border: accentColor === c ? "3px solid #fff" : "2px solid transparent", cursor: "pointer" }} title={c} />
+                    ))}
+                  </div>
+                </div>
+                <div className={`${styles.field} ${styles.fieldFull}`}>
+                  <label className={styles.fieldLabel}>Tamaño de la foto de perfil: {profilePhotoSize}px</label>
+                  <input
+                    type="range" min={60} max={140} step={4} value={profilePhotoSize}
+                    onChange={e => setProfilePhotoSize(Number(e.target.value))}
+                    style={{ width: "100%", accentColor: accentColor, marginTop: 6 }}
+                  />
+                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.72rem", color: "#6b7280", marginTop: 2 }}>
+                    <span>Pequeño (60px)</span><span>Grande (140px)</span>
+                  </div>
+                </div>
+              </div>
             </div>
-            <div className={styles.field}>
-              <label className={styles.fieldLabel}>Color de acento (iconos y botón)</label>
-              <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
-                <input type="color" value={accentColor} onChange={e => setAccentColor(e.target.value)} style={{ width: 44, height: 34, cursor: "pointer", borderRadius: 6, border: "1px solid #333", padding: 2 }} />
-                <input style={{ ...iS, flex: 1 }} value={accentColor} onChange={e => setAccentColor(e.target.value)} placeholder="#FF3C00" />
-              </div>
-              <div style={{ display: "flex", gap: 8 }}>
-                {["#FF3C00","#1877f2","#22c55e","#8b5cf6","#f59e0b","#111111","#374151"].map(c => (
-                  <button key={c} onClick={() => { setBannerColor(c); setAccentColor(c); }}
-                    style={{ width: 28, height: 28, borderRadius: "50%", background: c, border: accentColor === c ? "3px solid #fff" : "2px solid transparent", cursor: "pointer" }} title={c} />
-                ))}
-              </div>
-            </div>
+          )}
+
+          {/* Save */}
+          <div style={{ marginTop: 24, display: "flex", gap: 10 }}>
+            <button className={`${styles.btn} ${styles.btnPrimary}`} onClick={handleSave} disabled={saving}>
+              {saving ? "Guardando…" : "Guardar tarjeta"}
+            </button>
+            <a href="/me" target="_blank" rel="noopener noreferrer" className={`${styles.btn} ${styles.btnSecondary}`} style={{ textDecoration: "none" }}>
+              Ver tarjeta →
+            </a>
           </div>
         </div>
-      )}
 
-      {/* Save row */}
-      <div style={{ marginTop: 24, display: "flex", gap: 10 }}>
-        <button className={`${styles.btn} ${styles.btnPrimary}`} onClick={handleSave} disabled={saving}>
-          {saving ? "Guardando…" : "Guardar tarjeta"}
-        </button>
-        <a href="/me" target="_blank" rel="noopener noreferrer" className={`${styles.btn} ${styles.btnSecondary}`} style={{ textDecoration: "none" }}>
-          Ver tarjeta →
-        </a>
+        {/* ── Live preview ── */}
+        <div style={{ width: PREVIEW_W, flexShrink: 0, position: "sticky", top: 24, alignSelf: "flex-start" }}>
+          <div style={{ fontSize: "0.73rem", color: "#6b7280", marginBottom: 8, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.07em", textAlign: "center" }}>
+            Vista Previa en Vivo
+          </div>
+          <div style={{ width: PREVIEW_W, height: 640, overflow: "hidden", borderRadius: 16, boxShadow: "0 8px 40px rgba(0,0,0,0.5)", border: "1px solid #2a2a2a" }}>
+            <div style={{ width: CARD_W, transform: `scale(${scale})`, transformOrigin: "top left" }}>
+              <CardPreview data={previewData} />
+            </div>
+          </div>
+          <div style={{ marginTop: 6, fontSize: "0.66rem", color: "#4b5563", textAlign: "center" }}>
+            Los cambios se reflejan en tiempo real
+          </div>
+        </div>
+
       </div>
     </>
   );
 }
+
 
 const TAB_TITLES: Record<View, string> = {
   analytics: "Analytics",
