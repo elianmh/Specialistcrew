@@ -18,6 +18,9 @@ const DEFAULT_CARD = {
   accentColor:      "#FF3C00",
   slug:             "me",
   profilePhotoSize: 92,
+  bannerBgColor:    "#000000",
+  bannerPositionX:  50,
+  bannerPositionY:  50,
   links: JSON.stringify([
     { id: "1", type: "phone",     label: "Mobile",                  value: "+12397105099" },
     { id: "2", type: "email",     label: "Business eMail",          value: "main@myspecialistcrew.com" },
@@ -71,7 +74,7 @@ router.get("/config", requireAuth, requireAdmin, async (req, res) => {
 
 /* ── Admin PUT ── */
 router.put("/config", requireAuth, requireAdmin, async (req, res) => {
-  const { name, title, company, tagline, tags, profileImage, bannerImage, bannerColor, accentColor, slug, links, profilePhotoSize } = req.body;
+  const { name, title, company, tagline, tags, profileImage, bannerImage, bannerColor, accentColor, slug, links, profilePhotoSize, bannerBgColor, bannerPositionX, bannerPositionY } = req.body;
   try {
     await getOrCreateCard();
     const update: Record<string, unknown> = { updatedAt: new Date() };
@@ -87,6 +90,9 @@ router.put("/config", requireAuth, requireAdmin, async (req, res) => {
     if (slug             !== undefined) update.slug             = slug;
     if (links            !== undefined) update.links            = JSON.stringify(links);
     if (profilePhotoSize !== undefined) update.profilePhotoSize = Number(profilePhotoSize);
+    if (bannerBgColor    !== undefined) update.bannerBgColor    = bannerBgColor;
+    if (bannerPositionX  !== undefined) update.bannerPositionX  = Number(bannerPositionX);
+    if (bannerPositionY  !== undefined) update.bannerPositionY  = Number(bannerPositionY);
     await db.update(businessCardTable).set(update).where(eq(businessCardTable.id, "default"));
     const card = await db.query.businessCardTable.findFirst({ where: eq(businessCardTable.id, "default") });
     res.json({ card: parseCard(card!) });

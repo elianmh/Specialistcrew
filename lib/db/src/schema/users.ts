@@ -311,6 +311,9 @@ export const businessCardTable = pgTable("business_card", {
   slug:             text("slug").notNull().default("me"),
   links:            text("links").notNull().default("[]"),
   profilePhotoSize: integer("profile_photo_size").notNull().default(92),
+  bannerBgColor:    text("banner_bg_color").notNull().default("#000000"),
+  bannerPositionX:  integer("banner_position_x").notNull().default(50),
+  bannerPositionY:  integer("banner_position_y").notNull().default(50),
   updatedAt:        timestamp("updated_at").defaultNow().notNull(),
 });
 

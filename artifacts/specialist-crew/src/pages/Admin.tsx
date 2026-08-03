@@ -4386,6 +4386,9 @@ function CardEditorView({ toast }: { toast: (m: string) => void }) {
   /* appearance */
   const [bannerColor,      setBannerColor]      = useState("#FF3C00");
   const [bannerImage,      setBannerImage]      = useState("");
+  const [bannerBgColor,    setBannerBgColor]    = useState("#000000");
+  const [bannerPositionX,  setBannerPositionX]  = useState(50);
+  const [bannerPositionY,  setBannerPositionY]  = useState(50);
   const [accentColor,      setAccentColor]      = useState("#FF3C00");
   const [profilePhotoSize, setProfilePhotoSize] = useState(92);
 
@@ -4402,6 +4405,7 @@ function CardEditorView({ toast }: { toast: (m: string) => void }) {
 
   const profileFileRef = useRef<HTMLInputElement>(null);
   const bannerFileRef  = useRef<HTMLInputElement>(null);
+  const bannerDragRef  = useRef<{ active: boolean; sx: number; sy: number; spx: number; spy: number }>({ active: false, sx: 0, sy: 0, spx: 50, spy: 50 });
 
   useEffect(() => {
     fetch("/api/card/config", { credentials: "include" })
@@ -4414,6 +4418,9 @@ function CardEditorView({ toast }: { toast: (m: string) => void }) {
         setBannerImage(c.bannerImage   || "");
         setBannerColor(c.bannerColor); setAccentColor(c.accentColor);
         setProfilePhotoSize(c.profilePhotoSize || 92);
+        setBannerBgColor(c.bannerBgColor   || "#000000");
+        setBannerPositionX(c.bannerPositionX ?? 50);
+        setBannerPositionY(c.bannerPositionY ?? 50);
         setLinks(c.links || []);
         setLoading(false);
       })
@@ -4442,7 +4449,7 @@ function CardEditorView({ toast }: { toast: (m: string) => void }) {
         name, title, company, tagline,
         tags: tagsInput.split(",").map((t: string) => t.trim()).filter(Boolean),
         profileImage: profileImage || null, bannerImage: bannerImage || null,
-        bannerColor, accentColor, links, profilePhotoSize,
+        bannerColor, accentColor, links, profilePhotoSize, bannerBgColor, bannerPositionX, bannerPositionY,
       }),
     });
     setSaving(false);
@@ -4659,22 +4666,77 @@ function CardEditorView({ toast }: { toast: (m: string) => void }) {
                   <label className={styles.fieldLabel}>Imagen del banner</label>
                   <div style={{ marginTop: 4 }}>
                     {bannerImage ? (
-                      <div style={{ position: "relative", marginBottom: 10 }}>
-                        <img src={bannerImage} alt="" style={{ width: "100%", height: 80, objectFit: "cover", borderRadius: 8, border: "1px solid #333", display: "block" }} />
-                        <button className={`${styles.btn} ${styles.btnDanger} ${styles.btnSm}`}
-                          style={{ position: "absolute", top: 6, right: 6, fontSize: "0.7rem" }}
-                          onClick={() => setBannerImage("")}>
-                          Eliminar imagen
-                        </button>
+                      <div style={{ position: "relative", marginBottom: 10, borderRadius: 10, overflow: "hidden", border: "1px solid #333", background: bannerBgColor }}>
+                        {/* drag-to-reposition area */}
+                        <div
+                          style={{ position: "relative", height: 120, cursor: "grab", userSelect: "none", touchAction: "none" }}
+                          onMouseDown={e => {
+                            e.preventDefault();
+                            const el = e.currentTarget;
+                            bannerDragRef.current = { active: true, sx: e.clientX, sy: e.clientY, spx: bannerPositionX, spy: bannerPositionY };
+                            const onMove = (ev: MouseEvent) => {
+                              if (!bannerDragRef.current.active) return;
+                              const dx = ev.clientX - bannerDragRef.current.sx;
+                              const dy = ev.clientY - bannerDragRef.current.sy;
+                              const newX = Math.max(0, Math.min(100, bannerDragRef.current.spx - (dx / el.offsetWidth)  * 100));
+                              const newY = Math.max(0, Math.min(100, bannerDragRef.current.spy - (dy / el.offsetHeight) * 100));
+                              setBannerPositionX(Math.round(newX));
+                              setBannerPositionY(Math.round(newY));
+                            };
+                            const onUp = () => { bannerDragRef.current.active = false; window.removeEventListener("mousemove", onMove); window.removeEventListener("mouseup", onUp); };
+                            window.addEventListener("mousemove", onMove);
+                            window.addEventListener("mouseup", onUp);
+                          }}
+                        >
+                          <img
+                            src={bannerImage} alt=""
+                            style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: `${bannerPositionX}% ${bannerPositionY}%`, display: "block", pointerEvents: "none", userSelect: "none" }}
+                          />
+                          {/* overlay hint */}
+                          <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(0,0,0,0.25)", opacity: 0, transition: "opacity 0.2s" }}
+                            onMouseEnter={e => { (e.currentTarget as HTMLElement).style.opacity = "1"; }}
+                            onMouseLeave={e => { (e.currentTarget as HTMLElement).style.opacity = "0"; }}>
+                            <span style={{ color: "#fff", fontSize: "0.78rem", fontWeight: 700, background: "rgba(0,0,0,0.55)", padding: "5px 12px", borderRadius: 20 }}>
+                              ✥ Arrastra para reposicionar
+                            </span>
+                          </div>
+                        </div>
+                        {/* position readout + delete */}
+                        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "6px 10px", background: "#0d0d0d" }}>
+                          <span style={{ fontSize: "0.7rem", color: "#6b7280", fontFamily: "monospace" }}>
+                            posición: {bannerPositionX}% / {bannerPositionY}%
+                          </span>
+                          <button className={`${styles.btn} ${styles.btnDanger} ${styles.btnSm}`} style={{ fontSize: "0.68rem", padding: "2px 8px" }} onClick={() => setBannerImage("")}>
+                            Eliminar imagen
+                          </button>
+                        </div>
                       </div>
                     ) : (
-                      <div style={{ height: 50, borderRadius: 8, background: bannerColor, border: "1px solid #333", display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 8 }}>
-                        <span style={{ color: "rgba(255,255,255,0.55)", fontSize: "0.78rem" }}>Sin imagen — usando color sólido</span>
+                      <div style={{ height: 60, borderRadius: 8, background: bannerBgColor || bannerColor, border: "1px solid #333", display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 8 }}>
+                        <span style={{ color: "rgba(255,255,255,0.55)", fontSize: "0.78rem" }}>Sin imagen — usando color de fondo</span>
                       </div>
                     )}
                     <button className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`} onClick={() => bannerFileRef.current?.click()}>
                       {bannerImage ? "Cambiar imagen del banner" : "Subir imagen del banner"}
                     </button>
+                  </div>
+                </div>
+
+                {/* Banner background color (behind transparent PNG) */}
+                <div className={styles.field}>
+                  <label className={styles.fieldLabel}>Color de fondo del banner</label>
+                  <div style={{ fontSize: "0.72rem", color: "#6b7280", marginBottom: 6 }}>
+                    Se ve detrás de imágenes PNG transparentes
+                  </div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 6 }}>
+                    <input type="color" value={bannerBgColor} onChange={e => setBannerBgColor(e.target.value)} style={{ width: 44, height: 34, cursor: "pointer", borderRadius: 6, border: "1px solid #333", padding: 2 }} />
+                    <input style={{ ...iS, flex: 1 }} value={bannerBgColor} onChange={e => setBannerBgColor(e.target.value)} placeholder="#000000" />
+                  </div>
+                  <div style={{ display: "flex", gap: 8 }}>
+                    {["#000000","#111111","#1a1a2e","#0f3460","#ffffff","#f9fafb","#FF3C00"].map((c: string) => (
+                      <button key={c} onClick={() => setBannerBgColor(c)}
+                        style={{ width: 26, height: 26, borderRadius: "50%", background: c, border: bannerBgColor === c ? "3px solid #fff" : "2px solid #444", cursor: "pointer" }} title={c} />
+                    ))}
                   </div>
                 </div>
                 <div className={styles.field}>

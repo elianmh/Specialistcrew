@@ -7,6 +7,9 @@ export type CardPreviewData = {
   tags: string[]; profileImage: string | null; bannerImage: string | null;
   bannerColor: string; accentColor: string; links: CardPreviewLink[];
   profilePhotoSize?: number;
+  bannerBgColor?: string;
+  bannerPositionX?: number;
+  bannerPositionY?: number;
 };
 
 /* ─── SVG icon paths (24×24 viewBox) ────────────────────────── */
@@ -58,6 +61,9 @@ export function CardPreview({
   const [saved, setSaved] = useState(false);
   const photoSize = data.profilePhotoSize || 92;
   const accent    = data.accentColor || "#FF3C00";
+  const posX      = data.bannerPositionX ?? 50;
+  const posY      = data.bannerPositionY ?? 50;
+  const bgColor   = data.bannerBgColor   ?? "#000000";
 
   const handleSave = () => {
     if (!onSave) return;
@@ -71,18 +77,34 @@ export function CardPreview({
 
       {/* ── Banner ── */}
       <div style={{
-        background: data.bannerImage ? undefined : (data.bannerColor || "#FF3C00"),
-        backgroundImage: data.bannerImage ? `url("${data.bannerImage}")` : undefined,
-        backgroundSize: "cover", backgroundPosition: "center",
-        height: 200,
-        display: "flex", alignItems: "center", justifyContent: "center",
+        height: 240,
         overflow: "hidden",
-        position: "relative", zIndex: 1,
+        position: "relative",
+        zIndex: 1,
+        backgroundColor: data.bannerImage ? bgColor : (data.bannerColor || "#FF3C00"),
       }}>
-        {!data.bannerImage && (
-          <img src="/brand/icon-w.png" alt=""
-            style={{ height: 130, opacity: 0.92, objectFit: "contain", userSelect: "none" }}
-            onError={e => { (e.target as HTMLImageElement).style.display = "none"; }} />
+        {data.bannerImage ? (
+          <img
+            src={data.bannerImage}
+            alt=""
+            style={{
+              width: "100%", height: "100%",
+              objectFit: "cover",
+              objectPosition: `${posX}% ${posY}%`,
+              display: "block",
+              userSelect: "none",
+            }}
+          />
+        ) : (
+          <div style={{
+            width: "100%", height: "100%",
+            background: data.bannerColor || "#FF3C00",
+            display: "flex", alignItems: "center", justifyContent: "center",
+          }}>
+            <img src="/brand/icon-w.png" alt=""
+              style={{ height: 150, opacity: 0.92, objectFit: "contain", userSelect: "none" }}
+              onError={e => { (e.target as HTMLImageElement).style.display = "none"; }} />
+          </div>
         )}
       </div>
 
