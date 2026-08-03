@@ -1,0 +1,68 @@
+16 steps
+16 steps
+
+Ya exploré a fondo el editor de tarjeta personal de Blinq (dash.blinq.me). Aquí está el resumen de cómo está construida la app, sección por sección:
+
+Estructura general de la tarjeta
+
+Dos vistas: "Card View" (vista previa en vivo de la tarjeta) y "QR Code" (código QR que enlaza a la URL pública de la tarjeta).
+Botón "Settings" con opciones: agregar automáticamente el detalle "dónde nos conocimos", quitar la marca Blinq al exportar el contacto (función premium), y mostrar un logo dentro del QR (premium).
+"Label this card": una etiqueta interna para identificar la tarjeta (ej. "Work") cuando el usuario tiene varias tarjetas.
+
+Imágenes y diseño
+
+"Add images": logo/imagen de cabecera, foto de perfil circular, y botón para foto de portada (cover).
+"Change Layout": un carrusel con 8 plantillas que combinan la posición de la portada, el estilo del avatar (superpuesto o no) y la posición del logo.
+"Choose a theme": paleta de colores predefinidos (arcoíris, rojo, naranja, amarillo, dorado, verde, turquesa, azul, índigo, morado, rosa, negro, gris) que tiñe botones e iconos.
+
+Campos de contenido ("Add fields"), agrupados por categorías:
+
+Personal: Nombre, Puesto, Departamento, Empresa, Acreditaciones, Titular/Headline.
+General: Email, Teléfono, URL de empresa, Enlace, Dirección.
+Social: X, Instagram, Threads, LinkedIn, Facebook, YouTube, Snapchat, TikTok, Twitch, Yelp.
+Mensajería: WhatsApp, Signal, Discord, Skype, Telegram.
+Business: GitHub, Calendly.
+Pago: PayPal, Venmo, Cash App.
+
+Cada campo, al agregarlo, abre un modal con un campo "Value", un campo "Label" opcional con sugerencias tipo chip (ej. para dirección: "Office Address", "Home Address"...), y botones Guardar/Cancelar/Eliminar. La vista previa se actualiza en vivo mostrando ícono + valor + etiqueta.
+
+Con esto tengo claro el patrón de funcionamiento: es esencialmente un editor de "link-in-bio / tarjeta de presentación digital" con foto de portada + avatar, tema de color, lista configurable de campos de contacto con iconos, y generación de QR hacia la URL pública.
+
+Puedo construirte una versión simplificada para tu propia web (una tarjeta de presentación digital con foto, datos de contacto, iconos sociales, selector de tema de color, y QR con opción de descargar vCard). Para eso necesito saber: ¿en qué tecnología está tu web (HTML/CSS/JS plano, WordPress, React, etc.) y prefieres que te entregue el código para integrarlo directamente, o un archivo de ejemplo que puedas probar primero?
+
+copia todos mis datos reunlos y dame los en el  chat
+
+17 steps
+17 steps
+
+Aquí tienes todos los datos reunidos de tu tarjeta personal de Blinq:
+
+Datos personales
+
+Nombre: Elian Madrazo
+Puesto: Founder
+Empresa: Specialist Crew
+Headline/etiquetas: "Meta adds manager", "Web dev"
+Departamento/badge: Engineer
+
+Contacto
+
+Teléfono (Mobile): +1 239 710 5099
+Email (Bussines eMail): main@myspecialistcrew.com
+Web (Company URL): https://myspecialistcrew.com/
+Dirección: Cape Coral, Florida, USA
+
+Redes y otros
+
+Instagram: @elian_madrz
+TikTok: @elian.madrazo
+WhatsApp: +1 239 710 5099 (mismo número que el teléfono)
+Cash App: $ElianMadrazo
+
+Diseño de la tarjeta
+
+Tema de color: rojo/naranja (el segundo swatch de la paleta)
+Imagen de portada: logo "SC" en fondo naranja
+Foto de perfil: tu foto circular actual
+
+Con esto ya tienes todo el contenido listo para poblar la versión simplificada de tu tarjeta digital en tu propia web. ¿Quieres que ahora te construya el código (HTML/CSS/JS) usando estos mismos datos como ejemplo?

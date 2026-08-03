@@ -11,6 +11,7 @@ import Admin from "./pages/Admin";
 import Contact from "./pages/Contact";
 import FAQ from "./pages/FAQ";
 import Terms from "./pages/Terms";
+import Card from "./pages/Card";
 import NotFound from "./pages/not-found";
 import PageTracker from "./components/PageTracker";
 import "./styles/globals.css";
@@ -123,6 +124,7 @@ function Router() {
           <Route path="/contact" component={Contact} />
           <Route path="/faq" component={FAQ} />
           <Route path="/terms" component={Terms} />
+          <Route path="/me" component={Card} />
           <Route component={NotFound} />
         </Switch>
       </QueryClientProvider>

@@ -295,3 +295,21 @@ export type Project = typeof projectsTable.$inferSelect;
 export type Task = typeof tasksTable.$inferSelect;
 export type Chat = typeof chatsTable.$inferSelect;
 export type Lead = typeof leadsTable.$inferSelect;
+
+/* ── Digital Business Card ─────────────────────────────────── */
+export const businessCardTable = pgTable("business_card", {
+  id:           text("id").primaryKey().default("default"),
+  name:         text("name").notNull().default(""),
+  title:        text("title").notNull().default(""),
+  company:      text("company").notNull().default(""),
+  tagline:      text("tagline").notNull().default(""),
+  tags:         text("tags").notNull().default("[]"),
+  profileImage: text("profile_image"),
+  bannerColor:  text("banner_color").notNull().default("#FF3C00"),
+  accentColor:  text("accent_color").notNull().default("#FF3C00"),
+  slug:         text("slug").notNull().default("me"),
+  links:        text("links").notNull().default("[]"),
+  updatedAt:    timestamp("updated_at").defaultNow().notNull(),
+});
+
+export type BusinessCard = typeof businessCardTable.$inferSelect;
