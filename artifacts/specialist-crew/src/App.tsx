@@ -8,6 +8,7 @@ import { useClerk } from "@clerk/react";
 import Home from "./pages/Home";
 import Portal from "./pages/Portal";
 import Admin from "./pages/Admin";
+import AuthCallback from "./pages/AuthCallback";
 import Contact from "./pages/Contact";
 import FAQ from "./pages/FAQ";
 import Terms from "./pages/Terms";
@@ -61,7 +62,7 @@ const clerkAppearance = {
 function SignInPage() {
   return (
     <div style={{ background: "#f9fafb", minHeight: "100dvh", display: "flex", alignItems: "center", justifyContent: "center" }}>
-      <SignIn routing="path" path={`${basePath}/sign-in`} signUpUrl={`${basePath}/sign-up`} fallbackRedirectUrl={`${basePath}/portal`} />
+      <SignIn routing="path" path={`${basePath}/sign-in`} signUpUrl={`${basePath}/sign-up`} fallbackRedirectUrl={`${basePath}/auth/callback`} />
     </div>
   );
 }
@@ -101,6 +102,8 @@ function Router() {
       appearance={clerkAppearance}
       signInUrl={`${basePath}/sign-in`}
       signUpUrl={`${basePath}/sign-up`}
+      afterSignInUrl={`${basePath}/auth/callback`}
+      afterSignUpUrl={`${basePath}/auth/callback`}
       localization={{
         signIn: { start: { title: "Welcome back", subtitle: "Sign in to your Specialist Crew account" } },
         signUp: { start: { title: "Create your account", subtitle: "Join Specialist Crew and manage your projects" } },
@@ -116,6 +119,7 @@ function Router() {
           {/* REQUIRED — /*? is the only wouter syntax that matches Clerk's OAuth sub-paths */}
           <Route path="/sign-in/*?" component={SignInPage} />
           <Route path="/sign-up/*?" component={SignUpPage} />
+          <Route path="/auth/callback" component={AuthCallback} />
           {/* Legacy redirects */}
           <Route path="/login">{() => { window.location.replace(`${basePath}/sign-in`); return null; }}</Route>
           <Route path="/signup">{() => { window.location.replace(`${basePath}/sign-up`); return null; }}</Route>

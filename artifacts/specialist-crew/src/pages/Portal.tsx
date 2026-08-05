@@ -70,6 +70,7 @@ export default function ClientPortal() {
   const [, setLocation] = useLocation();
   const [data, setData] = useState<PortalData | null>(null);
   const [activeTab, setActiveTab] = useState<Tab>("overview");
+  const [isAdmin, setIsAdmin] = useState(false);
 
   // Request form state
   const [form, setForm] = useState({
@@ -97,6 +98,12 @@ export default function ClientPortal() {
 
   useEffect(() => {
     fetchData();
+    if (user) {
+      fetch("/api/admin/me", { credentials: "include" })
+        .then(r => r.json())
+        .then(d => { if (d.user?.role === "ADMIN") setIsAdmin(true); })
+        .catch(() => {});
+    }
   }, [user]);
 
   const handleSignOut = async () => {
@@ -201,6 +208,20 @@ export default function ClientPortal() {
         </nav>
 
         <div className={styles.sidebarFooter}>
+          {isAdmin && (
+            <a
+              href="/admin"
+              style={{
+                display: "flex", alignItems: "center", gap: 7, padding: "7px 10px",
+                marginBottom: 6, borderRadius: 6, background: "#f59e0b22",
+                color: "#f59e0b", fontSize: "0.8rem", fontWeight: 600,
+                textDecoration: "none", border: "1px solid #f59e0b44",
+              }}
+            >
+              <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" strokeWidth="2" fill="none"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+              Panel de administración
+            </a>
+          )}
           <button className={styles.signOutSidebar} onClick={handleSignOut}>
             <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" strokeWidth="2" fill="none"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
             Sign out
