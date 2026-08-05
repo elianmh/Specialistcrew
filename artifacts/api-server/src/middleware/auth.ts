@@ -1,8 +1,35 @@
 import { Request, Response, NextFunction } from "express";
 import { getAuth, clerkClient } from "@clerk/express";
-import { db, usersTable, mobileSessionsTable } from "@workspace/db";
+import { db, usersTable, mobileSessionsTable, appSettingsTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
 import { randomUUID } from "crypto";
+import { sendSignupNotification, sendSigninNotification } from "../lib/email";
+
+const SIX_HOURS = 6 * 60 * 60 * 1000;
+
+async function maybeNotify(event: "signup" | "signin", user: { name: string | null; email: string; id: string; lastSigninNotifiedAt: Date | null }) {
+  try {
+    const settings = await db.query.appSettingsTable.findFirst({ where: eq(appSettingsTable.id, "default") });
+    if (!settings) return;
+    const adminEmail = settings.adminEmail || "elianmh21@gmail.com";
+    const displayName = user.name || user.email;
+
+    if (event === "signup" && settings.notifySignup) {
+      sendSignupNotification({ name: displayName, email: user.email }, adminEmail).catch(() => {});
+      return;
+    }
+    if (event === "signin" && settings.notifySignin) {
+      const now = Date.now();
+      const last = user.lastSigninNotifiedAt ? user.lastSigninNotifiedAt.getTime() : 0;
+      if (now - last > SIX_HOURS) {
+        await db.update(usersTable).set({ lastSigninNotifiedAt: new Date() }).where(eq(usersTable.id, user.id));
+        sendSigninNotification({ name: displayName, email: user.email }, adminEmail).catch(() => {});
+      }
+    }
+  } catch {
+    // notifications are best-effort — never block the request
+  }
+}
 
 declare global {
   namespace Express {
@@ -23,7 +50,11 @@ async function resolveClerkUser(clerkUserId: string) {
   let user = await db.query.usersTable.findFirst({
     where: eq(usersTable.clerkId, clerkUserId),
   });
-  if (user) return user;
+  if (user) {
+    // Existing user — trigger sign-in notification (rate-limited to once per 6h)
+    maybeNotify("signin", user).catch(() => {});
+    return user;
+  }
 
   // 2. Fetch profile from Clerk to get email
   const clerkUser = await clerkClient.users.getUser(clerkUserId);
@@ -40,7 +71,9 @@ async function resolveClerkUser(clerkUserId: string) {
     });
     if (existing) {
       await db.update(usersTable).set({ clerkId: clerkUserId }).where(eq(usersTable.id, existing.id));
-      return { ...existing, clerkId: clerkUserId };
+      const linked = { ...existing, clerkId: clerkUserId };
+      maybeNotify("signin", linked).catch(() => {});
+      return linked;
     }
   }
 
@@ -53,7 +86,9 @@ async function resolveClerkUser(clerkUserId: string) {
     name: name || null,
     role: "USER",
   });
-  return db.query.usersTable.findFirst({ where: eq(usersTable.id, id) });
+  const newUser = await db.query.usersTable.findFirst({ where: eq(usersTable.id, id) });
+  if (newUser) maybeNotify("signup", newUser).catch(() => {});
+  return newUser;
 }
 
 export async function requireAuth(req: Request, res: Response, next: NextFunction) {

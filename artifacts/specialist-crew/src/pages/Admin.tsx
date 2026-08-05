@@ -2777,7 +2777,7 @@ function FaqView({ toast }: { toast: (m: string) => void }) {
       .catch(() => setQLoading(false));
   }, []);
 
-  useEffect(() => { fetchQuestions(); fetchItems(); }, [fetchQuestions, fetchItems]);
+  useEffect(() => { fetchQuestions(); }, [fetchQuestions]);
 
   const handleAnswer = async (id: string) => {
     const answer = answerDraft[id]?.trim();
@@ -4806,6 +4806,103 @@ function CardEditorView({ toast }: { toast: (m: string) => void }) {
 }
 
 
+
+/* ── Notifications Settings ─────────────────────────── */
+function NotificationsView({ toast }: { toast: (m: string) => void }) {
+  const [loading,       setLoading]       = useState(true);
+  const [saving,        setSaving]        = useState(false);
+  const [notifySignup,  setNotifySignup]  = useState(true);
+  const [notifySignin,  setNotifySignin]  = useState(false);
+  const [adminEmail,    setAdminEmail]    = useState("elianmh21@gmail.com");
+
+  useEffect(() => {
+    fetch("/api/admin/settings", { credentials: "include" })
+      .then(r => r.json())
+      .then(d => {
+        const s = d.settings;
+        setNotifySignup(s.notifySignup);
+        setNotifySignin(s.notifySignin);
+        setAdminEmail(s.adminEmail || "");
+        setLoading(false);
+      })
+      .catch(() => setLoading(false));
+  }, []);
+
+  const handleSave = async () => {
+    setSaving(true);
+    const res = await fetch("/api/admin/settings", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify({ notifySignup, notifySignin, adminEmail }),
+    });
+    setSaving(false);
+    if (res.ok) toast("Configuración guardada ✓");
+    else toast("Error al guardar");
+  };
+
+  const iS: React.CSSProperties = { width: "100%", padding: "7px 10px", background: "#1a1a1a", border: "1px solid #333", borderRadius: 6, color: "#fff", fontSize: "0.85rem", fontFamily: "inherit", boxSizing: "border-box", outline: "none" };
+
+  const Toggle = ({ label, desc, value, onChange }: { label: string; desc: string; value: boolean; onChange: (v: boolean) => void }) => (
+    <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 20, padding: "18px 0", borderBottom: "1px solid #1a1a1a" }}>
+      <div>
+        <div style={{ fontWeight: 600, fontSize: "0.9rem", color: "#f9fafb", marginBottom: 4 }}>{label}</div>
+        <div style={{ fontSize: "0.78rem", color: "#6b7280", lineHeight: 1.5 }}>{desc}</div>
+      </div>
+      <button
+        onClick={() => onChange(!value)}
+        style={{
+          width: 48, height: 26, borderRadius: 13, border: "none", cursor: "pointer", flexShrink: 0, marginTop: 2,
+          background: value ? "#f84125" : "#374151",
+          position: "relative", transition: "background 0.2s",
+        }}
+      >
+        <span style={{
+          position: "absolute", top: 3, left: value ? 26 : 4,
+          width: 20, height: 20, borderRadius: "50%", background: "#fff",
+          transition: "left 0.2s", display: "block",
+        }} />
+      </button>
+    </div>
+  );
+
+  if (loading) return <div className={styles.empty}>Cargando…</div>;
+
+  return (
+    <div style={{ maxWidth: 600 }}>
+      <div className={styles.formPanel} style={{ marginBottom: 20 }}>
+        <div className={styles.formPanelTitle} style={{ marginBottom: 4 }}>Email de destino</div>
+        <div style={{ fontSize: "0.78rem", color: "#6b7280", marginBottom: 12 }}>
+          Las notificaciones se enviarán a esta dirección de correo.
+        </div>
+        <input style={iS} type="email" value={adminEmail} onChange={e => setAdminEmail(e.target.value)} placeholder="elianmh21@gmail.com" />
+      </div>
+
+      <div className={styles.formPanel}>
+        <div className={styles.formPanelTitle}>Alertas de acceso</div>
+        <Toggle
+          label="Nuevo registro"
+          desc="Recibir email cuando alguien crea una cuenta nueva en la plataforma."
+          value={notifySignup}
+          onChange={setNotifySignup}
+        />
+        <Toggle
+          label="Inicio de sesión"
+          desc="Recibir email cuando un usuario existente inicia sesión (máximo una alerta por usuario cada 6 horas)."
+          value={notifySignin}
+          onChange={setNotifySignin}
+        />
+      </div>
+
+      <div style={{ marginTop: 24 }}>
+        <button className={`${styles.btn} ${styles.btnPrimary}`} onClick={handleSave} disabled={saving}>
+          {saving ? "Guardando…" : "Guardar configuración"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 const TAB_TITLES: Record<View, string> = {
   analytics: "Analytics",
   leads:     "Leads CRM",
@@ -4819,7 +4916,7 @@ const TAB_TITLES: Record<View, string> = {
   card:      "Mi Tarjeta Digital",
 };
 
-const VALID_VIEWS: View[] = ["analytics", "leads", "contacts", "clients", "requests", "faq", "invoices", "portfolio", "meta_ads", "card"];
+const VALID_VIEWS: View[] = ["analytics", "leads", "contacts", "clients", "requests", "faq", "invoices", "portfolio", "meta_ads", "card", "notifications"];
 
 function readViewFromHash(): View {
   const h = window.location.hash.replace("#", "") as View;
@@ -4832,6 +4929,7 @@ export default function AdminDashboard() {
   const [, setLocation] = useLocation();
   const [view, setView] = useState<View>(readViewFromHash);
   const { msg: toastMsg, show: showToast } = useToast();
+  const [roleStatus, setRoleStatus] = useState<"loading" | "admin" | "denied">("loading");
 
   const navigate = (v: View) => {
     setView(v);
@@ -4839,7 +4937,16 @@ export default function AdminDashboard() {
   };
 
   useEffect(() => {
-    if (isLoaded && !user) setLocation("/sign-in");
+    if (!isLoaded) return;
+    if (!user) { setLocation("/sign-in"); return; }
+    // Verify ADMIN role against DB (Clerk identity alone is not enough)
+    fetch("/api/admin/me", { credentials: "include" })
+      .then(r => r.ok ? r.json() : Promise.reject(r.status))
+      .then(d => {
+        if (d.user?.role === "ADMIN") setRoleStatus("admin");
+        else setRoleStatus("denied");
+      })
+      .catch(() => setRoleStatus("denied"));
   }, [user, isLoaded]);
 
   const handleSignOut = async () => {
@@ -4847,7 +4954,33 @@ export default function AdminDashboard() {
     setLocation("/sign-in");
   };
 
-  if (!isLoaded || !user) return null;
+  if (!isLoaded || !user || roleStatus === "loading") {
+    return (
+      <div style={{ minHeight: "100dvh", display: "flex", alignItems: "center", justifyContent: "center", background: "#0a0a0a" }}>
+        <div style={{ color: "#6b7280", fontSize: "0.9rem" }}>Verificando acceso…</div>
+      </div>
+    );
+  }
+
+  if (roleStatus === "denied") {
+    return (
+      <div style={{ minHeight: "100dvh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", background: "#0a0a0a", gap: 18 }}>
+        <div style={{ fontSize: "2.5rem" }}>🔒</div>
+        <div style={{ color: "#f9fafb", fontWeight: 700, fontSize: "1.2rem" }}>Acceso restringido</div>
+        <div style={{ color: "#9ca3af", fontSize: "0.9rem", textAlign: "center", maxWidth: 340 }}>
+          Tu cuenta no tiene permisos de administrador. Si crees que esto es un error, contacta al administrador del sistema.
+        </div>
+        <div style={{ display: "flex", gap: 10 }}>
+          <a href="/" style={{ padding: "10px 20px", background: "#1a1a1a", color: "#f9fafb", borderRadius: 8, textDecoration: "none", fontSize: "0.9rem", border: "1px solid #333" }}>
+            Ir al inicio
+          </a>
+          <button onClick={handleSignOut} style={{ padding: "10px 20px", background: "#f84125", color: "#fff", border: "none", borderRadius: 8, cursor: "pointer", fontSize: "0.9rem", fontFamily: "inherit" }}>
+            Cerrar sesión
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   const sections = [...new Set(NAV.map(n => n.section))];
 
@@ -4903,7 +5036,8 @@ export default function AdminDashboard() {
           {view === "requests"  && <RequestsView toast={showToast} />}
           {view === "invoices"  && <InvoicesView toast={showToast} />}
           {view === "faq"       && <FaqView toast={showToast} />}
-          {view === "card"      && <CardEditorView toast={showToast} />}
+          {view === "card"          && <CardEditorView toast={showToast} />}
+          {view === "notifications"  && <NotificationsView toast={showToast} />}
         </div>
       </main>
 

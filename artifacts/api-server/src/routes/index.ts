@@ -10,6 +10,7 @@ import portfolioRouter from "./portfolio";
 import faqRouter from "./faq";
 import trackRouter from "./track";
 import cardRouter from "./card";
+import settingsRouter from "./settings";
 
 const router: IRouter = Router();
 
@@ -24,5 +25,6 @@ router.use("/portfolio", portfolioRouter);
 router.use("/faq", faqRouter);
 router.use("/track", trackRouter);
 router.use("/card", cardRouter);
+router.use("/admin/settings", settingsRouter);
 
 export default router;

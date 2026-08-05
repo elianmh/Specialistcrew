@@ -9,6 +9,12 @@ import { requireAuth, requireAdmin } from "../middleware/auth";
 const router = Router();
 
 router.use(requireAuth);
+
+/* ── Me (role check — available to any authenticated user) ── */
+router.get("/me", (req, res) => {
+  res.json({ user: req.authedUser });
+});
+
 router.use(requireAdmin);
 
 /* ── Users ── */

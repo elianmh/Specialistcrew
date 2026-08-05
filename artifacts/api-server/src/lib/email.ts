@@ -176,4 +176,50 @@ export async function sendInvoiceNotification(client: {
   });
 }
 
+/* ── 5. Admin — new user signed up ── */
+export async function sendSignupNotification(
+  user:  { name: string; email: string },
+  adminEmail: string,
+) {
+  const body = `
+    <h2>👤 New sign-up: ${user.name}</h2>
+    <p>A new user just created an account on <strong>Specialist Crew</strong>.</p>
+    <div class="highlight">
+      <span class="field"><strong>Name:</strong> ${user.name}</span>
+      <span class="field"><strong>Email:</strong> ${user.email}</span>
+      <span class="field"><strong>Time:</strong> ${new Date().toLocaleString("en-US", { timeZone: "America/New_York" })} ET</span>
+    </div>
+    <a href="https://myspecialistcrew.com/admin#clients" class="btn">View in Admin Panel →</a>
+  `;
+  await transporter.sendMail({
+    from: FROM,
+    to: adminEmail,
+    subject: `New sign-up: ${user.name} (${user.email})`,
+    html: layout(body),
+  });
+}
+
+/* ── 6. Admin — existing user signed in ── */
+export async function sendSigninNotification(
+  user:  { name: string; email: string },
+  adminEmail: string,
+) {
+  const body = `
+    <h2>🔑 Sign-in: ${user.name}</h2>
+    <p>A user just signed in to <strong>Specialist Crew</strong>.</p>
+    <div class="highlight">
+      <span class="field"><strong>Name:</strong> ${user.name}</span>
+      <span class="field"><strong>Email:</strong> ${user.email}</span>
+      <span class="field"><strong>Time:</strong> ${new Date().toLocaleString("en-US", { timeZone: "America/New_York" })} ET</span>
+    </div>
+    <a href="https://myspecialistcrew.com/admin#clients" class="btn">View in Admin Panel →</a>
+  `;
+  await transporter.sendMail({
+    from: FROM,
+    to: adminEmail,
+    subject: `Sign-in: ${user.name} (${user.email})`,
+    html: layout(body),
+  });
+}
+
 export { transporter };

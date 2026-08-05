@@ -10,6 +10,7 @@ export const usersTable = pgTable("users", {
   passwordHash: text("password_hash"),
   clerkId: text("clerk_id").unique(),
   role: text("role").notNull().default("USER"),
+  lastSigninNotifiedAt: timestamp("last_signin_notified_at"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
@@ -318,3 +319,13 @@ export const businessCardTable = pgTable("business_card", {
 });
 
 export type BusinessCard = typeof businessCardTable.$inferSelect;
+
+/* ── App settings (single row, id = "default") ── */
+export const appSettingsTable = pgTable("app_settings", {
+  id:            text("id").primaryKey().default("default"),
+  notifySignup:  boolean("notify_signup").notNull().default(true),
+  notifySignin:  boolean("notify_signin").notNull().default(false),
+  adminEmail:    text("admin_email").notNull().default("elianmh21@gmail.com"),
+  updatedAt:     timestamp("updated_at").defaultNow().notNull(),
+});
+export type AppSettings = typeof appSettingsTable.$inferSelect;
