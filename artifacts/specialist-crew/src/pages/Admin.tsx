@@ -4238,7 +4238,7 @@ function ContactsView({ toast, navigate }: {
 }
 
 /* ── Admin Dashboard (main) ─────────────────────── */
-type View = "analytics" | "leads" | "contacts" | "portfolio" | "clients" | "requests" | "invoices" | "faq" | "meta_ads" | "card";
+type View = "analytics" | "leads" | "contacts" | "portfolio" | "clients" | "requests" | "invoices" | "faq" | "meta_ads" | "card" | "notifications";
 
 const NAV: { view: View; label: string; section: string }[] = [
   { view: "analytics", label: "Analytics",        section: "Dashboard" },
@@ -4904,16 +4904,17 @@ function NotificationsView({ toast }: { toast: (m: string) => void }) {
 }
 
 const TAB_TITLES: Record<View, string> = {
-  analytics: "Analytics",
-  leads:     "Leads CRM",
-  contacts:  "Contacts",
-  clients:   "Clients",
-  requests:  "Project Requests",
-  faq:       "FAQ Questions",
-  invoices:  "Invoices",
-  portfolio: "Portfolio",
-  meta_ads:  "Meta Ads Manager",
-  card:      "Mi Tarjeta Digital",
+  analytics:     "Analytics",
+  leads:         "Leads CRM",
+  contacts:      "Contacts",
+  clients:       "Clients",
+  requests:      "Project Requests",
+  faq:           "FAQ Questions",
+  invoices:      "Invoices",
+  portfolio:     "Portfolio",
+  meta_ads:      "Meta Ads Manager",
+  card:          "Mi Tarjeta Digital",
+  notifications: "Notificaciones",
 };
 
 const VALID_VIEWS: View[] = ["analytics", "leads", "contacts", "clients", "requests", "faq", "invoices", "portfolio", "meta_ads", "card", "notifications"];
