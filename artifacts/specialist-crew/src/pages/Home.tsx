@@ -738,14 +738,22 @@ export default function Home() {
         <style>{`
           @keyframes scFadeUp { from { opacity:0; transform:translateY(6px) } to { opacity:1; transform:translateY(0) } }
           .sc-meta-row:hover { background: #fafafa !important; }
-          .sc-meta-table { width: 100%; border-collapse: collapse; min-width: 860px; }
+          .sc-meta-table { width: 100%; border-collapse: collapse; }
           .sc-meta-table thead tr { background: #ffffff !important; }
           .sc-meta-table thead th {
-            padding: 13px 18px; text-align: left; font-size: 0.66rem; font-weight: 700;
+            padding: 12px 16px; text-align: left; font-size: 0.65rem; font-weight: 700;
             color: #6b7280; text-transform: uppercase; letter-spacing: 0.1em;
             white-space: nowrap; border-bottom: 1.5px solid #111; background: #ffffff;
           }
-          .sc-meta-table tbody td { background: transparent; }
+          .sc-meta-table tbody td { background: transparent; padding: 12px 16px; }
+          /* Hide secondary columns on mobile — keep Industry, CTR, Key Result, Ad Spend */
+          @media (max-width: 640px) {
+            .sc-meta-col-reach,
+            .sc-meta-col-imp,
+            .sc-meta-col-clicks { display: none; }
+            .sc-meta-table thead th { padding: 10px 12px; font-size: 0.6rem; }
+            .sc-meta-table tbody td { padding: 11px 12px; }
+          }
         `}</style>
         <div style={{ maxWidth: 1160, margin: "0 auto", padding: "0 28px" }}>
 
@@ -795,11 +803,10 @@ export default function Home() {
               <table className="sc-meta-table">
                 <thead>
                   <tr>
-                    <th style={{ width: 56 }}>Logo</th>
                     <th>Industry</th>
-                    <th>Reach</th>
-                    <th>Impressions</th>
-                    <th>Clicks</th>
+                    <th className="sc-meta-col-reach">Reach</th>
+                    <th className="sc-meta-col-imp">Impressions</th>
+                    <th className="sc-meta-col-clicks">Clicks</th>
                     <th>CTR</th>
                     <th>Key Result</th>
                     <th>Ad Spend</th>
@@ -808,13 +815,13 @@ export default function Home() {
                 <tbody>
                   {metaAdsLoading ? (
                     <tr>
-                      <td colSpan={8} style={{ padding: "28px 18px", fontSize: "0.85rem", color: "#9ca3af", textAlign: "center", borderTop: "1px solid #111" }}>
+                      <td colSpan={7} style={{ fontSize: "0.85rem", color: "#9ca3af", textAlign: "center", borderTop: "1px solid #111" }}>
                         Loading results…
                       </td>
                     </tr>
                   ) : metaAdsRows.length === 0 ? (
                     <tr>
-                      <td colSpan={8} style={{ padding: "40px 18px", textAlign: "center", borderTop: "1px solid #111" }}>
+                      <td colSpan={7} style={{ textAlign: "center", borderTop: "1px solid #111" }}>
                         <div style={{ fontSize: "0.9rem", color: "#374151", marginBottom: 6 }}>Results coming soon.</div>
                         <div style={{ fontSize: "0.78rem", color: "#9ca3af" }}>We're compiling verified campaign data — check back shortly.</div>
                       </td>
@@ -823,32 +830,22 @@ export default function Home() {
                     metaAdsRows.map((row, i) => (
                       <tr key={row.id} className="sc-meta-row"
                         style={{ borderTop: "1px solid #111", transition: "background 0.12s" }}>
-                        {/* Logo */}
-                        <td style={{ padding: "13px 18px" }}>
-                          {row.imageUrl ? (
-                            <img src={row.imageUrl} alt={row.sector} style={{ width: 38, height: 38, borderRadius: 8, objectFit: "cover", border: "1px solid #e5e7eb" }} />
-                          ) : (
-                            <div style={{ width: 38, height: 38, borderRadius: 8, background: "#f3f4f6", border: "1px solid #e5e7eb", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" strokeWidth="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-                            </div>
-                          )}
-                        </td>
                         {/* Industry */}
-                        <td style={{ padding: "13px 18px", fontSize: "0.85rem", color: "#111", fontWeight: 700, whiteSpace: "nowrap" }}>{row.sector}</td>
-                        {/* Reach */}
-                        <td style={{ padding: "13px 18px", fontSize: "0.85rem", color: "#374151", fontWeight: 500, whiteSpace: "nowrap" }}>{row.reach || "—"}</td>
-                        {/* Impressions */}
-                        <td style={{ padding: "13px 18px", fontSize: "0.85rem", color: "#374151", whiteSpace: "nowrap" }}>{row.impressions || "—"}</td>
-                        {/* Clicks */}
-                        <td style={{ padding: "13px 18px", fontSize: "0.85rem", color: "#374151", whiteSpace: "nowrap" }}>{row.clicks || "—"}</td>
+                        <td style={{ fontSize: "0.85rem", color: "#111", fontWeight: 700 }}>{row.sector}</td>
+                        {/* Reach — hidden on mobile */}
+                        <td className="sc-meta-col-reach" style={{ fontSize: "0.85rem", color: "#374151", fontWeight: 500, whiteSpace: "nowrap" }}>{row.reach || "—"}</td>
+                        {/* Impressions — hidden on mobile */}
+                        <td className="sc-meta-col-imp" style={{ fontSize: "0.85rem", color: "#374151", whiteSpace: "nowrap" }}>{row.impressions || "—"}</td>
+                        {/* Clicks — hidden on mobile */}
+                        <td className="sc-meta-col-clicks" style={{ fontSize: "0.85rem", color: "#374151", whiteSpace: "nowrap" }}>{row.clicks || "—"}</td>
                         {/* CTR — orange badge */}
-                        <td style={{ padding: "13px 18px" }}>
+                        <td style={{ whiteSpace: "nowrap" }}>
                           <span style={{ fontSize: "0.79rem", fontWeight: 800, color: "#fff", background: "#f84125", borderRadius: 6, padding: "4px 10px", whiteSpace: "nowrap", letterSpacing: "0.02em" }}>{row.ctr || "—"}</span>
                         </td>
                         {/* Key Result — orange bold */}
-                        <td style={{ padding: "13px 18px", fontSize: "0.88rem", color: "#f84125", fontWeight: 800, whiteSpace: "nowrap" }}>{row.conversions || "—"}</td>
+                        <td style={{ fontSize: "0.88rem", color: "#f84125", fontWeight: 800 }}>{row.conversions || "—"}</td>
                         {/* Ad Spend */}
-                        <td style={{ padding: "13px 18px", fontSize: "0.85rem", color: "#6b7280", fontWeight: 500, whiteSpace: "nowrap" }}>{row.spend || "—"}</td>
+                        <td style={{ fontSize: "0.85rem", color: "#6b7280", fontWeight: 500, whiteSpace: "nowrap" }}>{row.spend || "—"}</td>
                       </tr>
                     ))
                   )}
