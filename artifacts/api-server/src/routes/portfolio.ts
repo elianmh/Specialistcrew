@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { db, portfolioTable } from "@workspace/db";
+import { db, portfolioTable, metaAdsResultsTable } from "@workspace/db";
 import { eq, asc } from "drizzle-orm";
 import { randomUUID } from "crypto";
 import { requireAuth, requireAdmin } from "../middleware/auth";
@@ -17,6 +17,20 @@ router.get("/", async (req, res) => {
     res.json({ items });
   } catch (err) {
     req.log.error({ err }, "portfolio fetch error");
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
+// Public route — GET all meta ads results (ordered by sortOrder)
+router.get("/meta-ads-results", async (req, res) => {
+  try {
+    const rows = await db
+      .select()
+      .from(metaAdsResultsTable)
+      .orderBy(asc(metaAdsResultsTable.sortOrder), asc(metaAdsResultsTable.createdAt));
+    res.json({ rows });
+  } catch (err) {
+    req.log.error({ err }, "meta ads results fetch error");
     res.status(500).json({ error: "Server error" });
   }
 });

@@ -320,6 +320,22 @@ export const businessCardTable = pgTable("business_card", {
 
 export type BusinessCard = typeof businessCardTable.$inferSelect;
 
+// Meta Ads Results — admin-editable campaign performance rows
+export const metaAdsResultsTable = pgTable("meta_ads_results", {
+  id:          text("id").primaryKey(),
+  sector:      text("sector").notNull(),
+  reach:       text("reach").notNull().default(""),
+  impressions: text("impressions").notNull().default(""),
+  clicks:      text("clicks").notNull().default(""),
+  ctr:         text("ctr").notNull().default(""),
+  conversions: text("conversions").notNull().default(""),
+  spend:       text("spend").notNull().default(""),
+  imageUrl:    text("image_url").default(""),
+  sortOrder:   integer("sort_order").notNull().default(0),
+  createdAt:   timestamp("created_at").defaultNow().notNull(),
+});
+export type MetaAdsResult = typeof metaAdsResultsTable.$inferSelect;
+
 /* ── App settings (single row, id = "default") ── */
 export const appSettingsTable = pgTable("app_settings", {
   id:            text("id").primaryKey().default("default"),

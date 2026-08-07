@@ -40,7 +40,11 @@ type PortfolioItem = {
   category: string; tags: string; featured: boolean; active: boolean; sortOrder: string;
 };
 
-/* ── Constants ──────────────────────────────────── */
+type MetaAdsResult = {
+  id: string; sector: string; reach: string; impressions: string;
+  clicks: string; ctr: string; conversions: string; spend: string;
+  imageUrl: string; sortOrder: number; createdAt: string;
+};
 const STAGES = ["NEW", "CONTACTED", "QUALIFIED", "WON", "LOST"] as const;
 const STAGE_LABELS: Record<string, string> = {
   NEW: "New", CONTACTED: "Contacted", QUALIFIED: "Qualified", WON: "Won", LOST: "Lost",
@@ -1682,130 +1686,11 @@ function LeadsView({ toast }: { toast: (m: string) => void }) {
   );
 }
 
-/* ── Meta Ads Results Table ──────────────────────── */
-const META_ADS_DATA = [
-  {
-    sector: "Pergolas & Outdoor Structures",
-    reach: "42,100", impressions: "108,600", clicks: "1,820", ctr: "1.68%",
-    resultado: "290 conversations", costoResultado: "$5.52 / conv.", spend: "$1,600",
-  },
-  {
-    sector: "Digital Courses · Entrepreneurship",
-    reach: "67,800", impressions: "171,400", clicks: "3,400", ctr: "1.98%",
-    resultado: "Avg. client value $347", costoResultado: "$0.79 / click", spend: "$2,686",
-  },
-  {
-    sector: "Pool Repair & Remodeling",
-    reach: "19,500", impressions: "50,800", clicks: "612", ctr: "1.21%",
-    resultado: "38 leads", costoResultado: "$31.05 / lead", spend: "$1,180",
-  },
-  {
-    sector: "Local Jewelry Store",
-    reach: "43,900", impressions: "111,700", clicks: "1,790", ctr: "1.60%",
-    resultado: "164 leads", costoResultado: "$4.88 / lead", spend: "$800",
-  },
-  {
-    sector: "HVAC · Local Service",
-    reach: "22,700", impressions: "57,900", clicks: "706", ctr: "1.22%",
-    resultado: "47 leads", costoResultado: "$29.79 / lead", spend: "$1,400",
-  },
-];
-const META_COLS = ["Company", "Industry", "Reach", "Impressions", "Clicks", "CTR", "Key Result", "Cost / Result", "Ad Spend"];
+const META_COLS_DISPLAY = ["Logo", "Sector / Industria", "Alcance", "Impresiones", "Clics", "CTR", "Conversiones", "Inversión", "Acciones"];
 const META_ROW_H = 52;
 const META_VISIBLE = 5;
 
-function MetaAdsResultsTable({ hov, setHov }: { hov: boolean; setHov: (v: boolean) => void }) {
-  return (
-    <div style={{ marginBottom: 32, position: "relative" }}
-      onMouseEnter={() => setHov(true)} onMouseLeave={() => setHov(false)}>
-      <style>{`@keyframes fadeInUp { from { opacity:0; transform:translateY(6px) } to { opacity:1; transform:translateY(0) } }`}</style>
-
-      {/* Speech-bubble tooltip */}
-      {hov && (
-        <div style={{
-          position: "absolute", top: -14, right: 0, zIndex: 10,
-          background: "#1a1a1a", border: "1px solid #333", borderRadius: 12,
-          padding: "10px 16px", maxWidth: 360, fontSize: "0.78rem", color: "#d1d5db", lineHeight: 1.6,
-          boxShadow: "0 8px 32px rgba(0,0,0,0.7)",
-          animation: "fadeInUp 0.18s ease",
-        }}>
-          <span style={{ fontWeight: 700, color: "#f84125", display: "block", marginBottom: 4 }}>💬 Nota de resultados</span>
-          Aquí dejo un resumen de resultados obtenidos en Meta Ads hasta ahora, sin dejar información de clientes para respetar su privacidad.
-          <span style={{ position: "absolute", bottom: -8, right: 28, width: 0, height: 0, borderLeft: "8px solid transparent", borderRight: "8px solid transparent", borderTop: "8px solid #333" }} />
-        </div>
-      )}
-
-      {/* Header row */}
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
-        <div>
-          <span style={{ fontWeight: 700, fontSize: "0.9rem", color: "#f9fafb" }}>Resultados Meta Ads</span>
-          <span style={{ marginLeft: 10, fontSize: "0.72rem", color: "#6b7280", background: "#111", border: "1px solid #1f1f1f", borderRadius: 20, padding: "2px 10px" }}>
-            {META_ADS_DATA.length} campañas · identidades protegidas
-          </span>
-        </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 5, fontSize: "0.72rem", color: "#374151" }}>
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-          Pasa el cursor sobre la tabla
-        </div>
-      </div>
-
-      <div style={{ border: "1px solid #1f1f1f", borderRadius: 12, overflow: "hidden", background: "#0d0d0d" }}>
-        {/* Fixed header */}
-        <div style={{ overflowX: "auto" }}>
-          <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 760 }}>
-            <thead>
-              <tr style={{ background: "#111", borderBottom: "1px solid #1f1f1f" }}>
-                {META_COLS.map(c => (
-                  <th key={c} style={{ padding: "11px 14px", textAlign: "left", fontSize: "0.68rem", fontWeight: 700, color: "#6b7280", textTransform: "uppercase", letterSpacing: "0.07em", whiteSpace: "nowrap" }}>{c}</th>
-                ))}
-              </tr>
-            </thead>
-          </table>
-        </div>
-
-        {/* Scrollable body — 6 rows visible, rest on scroll */}
-        <div style={{ maxHeight: META_ROW_H * META_VISIBLE, overflowY: "auto", overflowX: "auto" }}>
-          <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 760 }}>
-            <tbody>
-              {META_ADS_DATA.map((row, i) => (
-                <tr key={i}
-                  style={{ borderBottom: i < META_ADS_DATA.length - 1 ? "1px solid #161616" : "none", transition: "background 0.12s" }}
-                  onMouseEnter={e => (e.currentTarget.style.background = "#111")}
-                  onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
-                  {/* Logo placeholder — user adds images later */}
-                  <td style={{ padding: "8px 14px", whiteSpace: "nowrap" }}>
-                    <div style={{ width: 36, height: 36, borderRadius: 8, background: "#1a1a1a", border: "1px solid #222", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#374151" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-                    </div>
-                  </td>
-                  <td style={{ padding: "8px 14px", fontSize: "0.82rem", color: "#e5e7eb", fontWeight: 500, whiteSpace: "nowrap" }}>{row.sector}</td>
-                  <td style={{ padding: "8px 14px", fontSize: "0.82rem", color: "#a78bfa", fontWeight: 600, whiteSpace: "nowrap" }}>{row.reach}</td>
-                  <td style={{ padding: "8px 14px", fontSize: "0.82rem", color: "#818cf8", whiteSpace: "nowrap" }}>{row.impressions}</td>
-                  <td style={{ padding: "8px 14px", fontSize: "0.82rem", color: "#38bdf8", whiteSpace: "nowrap" }}>{row.clicks}</td>
-                  <td style={{ padding: "8px 14px" }}>
-                    <span style={{ fontSize: "0.76rem", fontWeight: 700, color: "#22c55e", background: "rgba(34,197,94,0.1)", borderRadius: 20, padding: "2px 9px" }}>{row.ctr}</span>
-                  </td>
-                  <td style={{ padding: "8px 14px", fontSize: "0.82rem", color: "#fb923c", fontWeight: 600, whiteSpace: "nowrap" }}>{row.resultado}</td>
-                  <td style={{ padding: "8px 14px" }}>
-                    <span style={{ fontSize: "0.76rem", fontWeight: 600, color: "#f9fafb", background: "#1a1a1a", border: "1px solid #2a2a2a", borderRadius: 20, padding: "2px 10px", whiteSpace: "nowrap" }}>{row.costoResultado}</span>
-                  </td>
-                  <td style={{ padding: "8px 14px", fontSize: "0.82rem", color: "#6b7280", whiteSpace: "nowrap" }}>{row.spend}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        {/* Rainbow divider + scroll hint */}
-        <div style={{ height: 2, background: "linear-gradient(90deg,#f84125 0%,#a855f7 50%,#3b82f6 100%)", opacity: 0.35 }} />
-        <div style={{ padding: "7px 14px", fontSize: "0.68rem", color: "#374151", display: "flex", alignItems: "center", gap: 5 }}>
-          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="7 13 12 18 17 13"/><polyline points="7 6 12 11 17 6"/></svg>
-          Scroll para ver las {META_ADS_DATA.length - META_VISIBLE} campañas adicionales
-        </div>
-      </div>
-    </div>
-  );
-}
+const EMPTY_META_FORM = { sector: "", reach: "", impressions: "", clicks: "", ctr: "", conversions: "", spend: "", imageUrl: "" };
 
 /* ── Portfolio View ─────────────────────────────── */
 function PortfolioView({ toast }: { toast: (m: string) => void }) {
@@ -1820,7 +1705,6 @@ function PortfolioView({ toast }: { toast: (m: string) => void }) {
   });
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
-  const [metaHov, setMetaHov] = useState(false);
 
   // Build the full subdomain URL whenever subdomain fields change
   const builtSubUrl = form.subPrefix && form.subDomain
@@ -1854,7 +1738,7 @@ function PortfolioView({ toast }: { toast: (m: string) => void }) {
         credentials: "include", body: JSON.stringify({ ...apiForm, url: finalUrl }),
       });
       if (!res.ok) throw new Error();
-      setForm({ title: "", url: "", description: "", category: "", tags: "", featured: false, linkType: "direct", subPrefix: "", subDomain: "myspecialistcrew.com", replitDomain: "" });
+      setForm({ title: "", url: "", imageUrl: "", description: "", category: "", tags: "", featured: false, linkType: "direct", subPrefix: "", subDomain: "myspecialistcrew.com", replitDomain: "" });
       setShowForm(false);
       fetchItems();
       toast("Project added successfully");
@@ -2037,7 +1921,7 @@ function PortfolioView({ toast }: { toast: (m: string) => void }) {
       )}
 
       {/* ── Meta Ads Results Table ─────────────────────────────────── */}
-      <MetaAdsResultsTable hov={metaHov} setHov={setMetaHov} />
+      <MetaAdsAdminSection toast={toast} />
 
       <div className={styles.tableWrap}>
         <div className={styles.tableHeader}>
@@ -4383,7 +4267,7 @@ const NAV: { view: View; label: string; section: string }[] = [
 ];
 
 /* ── Meta Ads View ──────────────────────────────── */
-function MetaAdsView() {
+function MetaAdsView({ toast }: { toast: (m: string) => void }) {
   const links = [
     { label: "Campaigns",   url: "https://www.facebook.com/adsmanager/manage/campaigns",  desc: "View and manage all campaigns" },
     { label: "Ad Sets",     url: "https://www.facebook.com/adsmanager/manage/adsets",     desc: "Audiences, budgets & schedules" },
@@ -4458,6 +4342,11 @@ function MetaAdsView() {
       <p style={{ color: "#9ca3af", fontSize: "0.8rem", marginTop: 24, textAlign: "center" }}>
         Meta Ads Manager requires login to your Facebook Business account. All links open in a new tab.
       </p>
+
+      {/* ── Editable Results Table ── */}
+      <div style={{ marginTop: 36 }}>
+        <MetaAdsAdminSection toast={toast} />
+      </div>
     </div>
   );
 }
@@ -4935,7 +4824,6 @@ function CardEditorView({ toast }: { toast: (m: string) => void }) {
 }
 
 
-
 /* ── Notifications Settings ─────────────────────────── */
 function NotificationsView({ toast }: { toast: (m: string) => void }) {
   const [loading,       setLoading]       = useState(true);
@@ -5161,7 +5049,7 @@ export default function AdminDashboard() {
           {view === "leads"     && <LeadsView toast={showToast} />}
           {view === "contacts"  && <ContactsView toast={showToast} navigate={navigate} />}
           {view === "portfolio" && <PortfolioView toast={showToast} />}
-          {view === "meta_ads"  && <MetaAdsView />}
+          {view === "meta_ads"  && <MetaAdsView toast={showToast} />}
           {view === "clients"   && <ClientsView toast={showToast} />}
           {view === "requests"  && <RequestsView toast={showToast} />}
           {view === "invoices"  && <InvoicesView toast={showToast} />}
@@ -5173,6 +5061,270 @@ export default function AdminDashboard() {
 
       {/* ── Toast ── */}
       {toastMsg && <div className={styles.toast}>{toastMsg}</div>}
+    </div>
+  );
+}
+
+async function resizeMetaImage(file: File): Promise<string> {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        const maxW = 200, maxH = 200;
+        let w = img.width, h = img.height;
+        if (w > maxW) { h = Math.round(h * maxW / w); w = maxW; }
+        if (h > maxH) { w = Math.round(w * maxH / h); h = maxH; }
+        const canvas = document.createElement("canvas");
+        canvas.width = w; canvas.height = h;
+        canvas.getContext("2d")!.drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL("image/jpeg", 0.85));
+      };
+      img.src = e.target?.result as string;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function MetaAdsAdminSection({ toast }: { toast: (m: string) => void }) {
+  const [rows, setRows] = useState<MetaAdsResult[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [hov, setHov] = useState(false);
+  const [showForm, setShowForm] = useState(false);
+  const [editId, setEditId] = useState<string | null>(null);
+  const [form, setForm] = useState(EMPTY_META_FORM);
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState("");
+  const imgInputRef = useRef<HTMLInputElement>(null);
+
+  const fetchRows = useCallback(() => {
+    setLoading(true);
+    fetch("/api/admin/meta-ads-results", { credentials: "include" })
+      .then(r => r.json())
+      .then(d => { setRows(d.rows || []); setLoading(false); })
+      .catch(() => setLoading(false));
+  }, []);
+
+  useEffect(() => { fetchRows(); }, [fetchRows]);
+
+  const openAdd = () => {
+    setEditId(null);
+    setForm(EMPTY_META_FORM);
+    setFormError("");
+    setShowForm(true);
+  };
+
+  const openEdit = (row: MetaAdsResult) => {
+    setEditId(row.id);
+    setForm({ sector: row.sector, reach: row.reach, impressions: row.impressions, clicks: row.clicks, ctr: row.ctr, conversions: row.conversions, spend: row.spend, imageUrl: row.imageUrl || "" });
+    setFormError("");
+    setShowForm(true);
+  };
+
+  const handleImageFile = async (file: File) => {
+    const b64 = await resizeMetaImage(file);
+    setForm(f => ({ ...f, imageUrl: b64 }));
+    if (imgInputRef.current) imgInputRef.current.value = "";
+  };
+
+  const handleSave = async () => {
+    if (!form.sector.trim()) { setFormError("El sector es obligatorio."); return; }
+    setSaving(true); setFormError("");
+    try {
+      const url = editId ? `/api/admin/meta-ads-results/${editId}` : "/api/admin/meta-ads-results";
+      const method = editId ? "PATCH" : "POST";
+      const res = await fetch(url, {
+        method, headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ ...form, ...(editId ? {} : { sortOrder: rows.length }) }),
+      });
+      if (!res.ok) throw new Error();
+      setShowForm(false);
+      setEditId(null);
+      setForm(EMPTY_META_FORM);
+      fetchRows();
+      toast(editId ? "Fila actualizada" : "Fila agregada");
+    } catch { setFormError("Error al guardar. Intenta de nuevo."); }
+    finally { setSaving(false); }
+  };
+
+  const handleDelete = async (id: string) => {
+    if (!confirm("¿Eliminar esta fila?")) return;
+    await fetch(`/api/admin/meta-ads-results/${id}`, { method: "DELETE", credentials: "include" });
+    fetchRows();
+    toast("Fila eliminada");
+  };
+
+  return (
+    <div style={{ marginBottom: 32 }}>
+      <style>{`@keyframes fadeInUp { from { opacity:0; transform:translateY(6px) } to { opacity:1; transform:translateY(0) } }`}</style>
+
+      {/* Add/Edit Form */}
+      {showForm && (
+        <div className={styles.formPanel} style={{ marginBottom: 16 }}>
+          <div className={styles.formPanelTitle}>{editId ? "Editar fila Meta Ads" : "Agregar fila Meta Ads"}</div>
+          <div className={styles.formRow}>
+            <div className={`${styles.field} ${styles.fieldFull}`}>
+              <label className={styles.fieldLabel}>Sector / Industria *</label>
+              <input className={styles.fieldInput} placeholder="Ej: Restaurante / Food & Bev" value={form.sector} onChange={e => setForm(f => ({ ...f, sector: e.target.value }))} />
+            </div>
+            <div className={styles.field}>
+              <label className={styles.fieldLabel}>Alcance</label>
+              <input className={styles.fieldInput} placeholder="142,300" value={form.reach} onChange={e => setForm(f => ({ ...f, reach: e.target.value }))} />
+            </div>
+            <div className={styles.field}>
+              <label className={styles.fieldLabel}>Impresiones</label>
+              <input className={styles.fieldInput} placeholder="389,500" value={form.impressions} onChange={e => setForm(f => ({ ...f, impressions: e.target.value }))} />
+            </div>
+            <div className={styles.field}>
+              <label className={styles.fieldLabel}>Clics</label>
+              <input className={styles.fieldInput} placeholder="4,820" value={form.clicks} onChange={e => setForm(f => ({ ...f, clicks: e.target.value }))} />
+            </div>
+            <div className={styles.field}>
+              <label className={styles.fieldLabel}>CTR</label>
+              <input className={styles.fieldInput} placeholder="1.24%" value={form.ctr} onChange={e => setForm(f => ({ ...f, ctr: e.target.value }))} />
+            </div>
+            <div className={styles.field}>
+              <label className={styles.fieldLabel}>Conversiones</label>
+              <input className={styles.fieldInput} placeholder="218" value={form.conversions} onChange={e => setForm(f => ({ ...f, conversions: e.target.value }))} />
+            </div>
+            <div className={styles.field}>
+              <label className={styles.fieldLabel}>Inversión</label>
+              <input className={styles.fieldInput} placeholder="$1,200" value={form.spend} onChange={e => setForm(f => ({ ...f, spend: e.target.value }))} />
+            </div>
+            <div className={`${styles.field} ${styles.fieldFull}`}>
+              <label className={styles.fieldLabel}>Imagen / Logo</label>
+              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                {form.imageUrl ? (
+                  <img src={form.imageUrl} alt="preview" style={{ width: 48, height: 48, borderRadius: 8, objectFit: "cover", border: "1px solid #333" }} />
+                ) : (
+                  <div style={{ width: 48, height: 48, borderRadius: 8, background: "#1a1a1a", border: "1px solid #222", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#374151" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                  </div>
+                )}
+                <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                  <button type="button" className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`} onClick={() => imgInputRef.current?.click()}>
+                    {form.imageUrl ? "Cambiar imagen" : "Subir imagen"}
+                  </button>
+                  {form.imageUrl && (
+                    <button type="button" className={`${styles.btn} ${styles.btnSm}`} style={{ color: "#ef4444", background: "transparent", border: "1px solid #ef4444" }} onClick={() => setForm(f => ({ ...f, imageUrl: "" }))}>
+                      Quitar
+                    </button>
+                  )}
+                </div>
+                <input ref={imgInputRef} type="file" accept="image/*" style={{ display: "none" }}
+                  onChange={e => { const f = e.target.files?.[0]; if (f) handleImageFile(f); }} />
+              </div>
+              <p style={{ fontSize: "0.72rem", color: "#6b7280", marginTop: 4 }}>Se redimensiona automáticamente a 200×200 px.</p>
+            </div>
+          </div>
+          {formError && <p className={styles.formPanelError}>{formError}</p>}
+          <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
+            <button className={`${styles.btn} ${styles.btnPrimary} ${styles.btnSm}`} onClick={handleSave} disabled={saving}>{saving ? "Guardando..." : editId ? "Actualizar" : "Agregar fila"}</button>
+            <button className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`} onClick={() => { setShowForm(false); setEditId(null); setForm(EMPTY_META_FORM); }}>Cancelar</button>
+          </div>
+        </div>
+      )}
+
+      {/* Table display */}
+      <div
+        style={{ position: "relative" }}
+        onMouseEnter={() => setHov(true)} onMouseLeave={() => setHov(false)}>
+
+        {/* Tooltip */}
+        {hov && !showForm && (
+          <div style={{
+            position: "absolute", top: -14, right: 0, zIndex: 10,
+            background: "#1a1a1a", border: "1px solid #333", borderRadius: 12,
+            padding: "10px 16px", maxWidth: 360, fontSize: "0.78rem", color: "#d1d5db", lineHeight: 1.6,
+            boxShadow: "0 8px 32px rgba(0,0,0,0.7)", animation: "fadeInUp 0.18s ease",
+          }}>
+            <span style={{ fontWeight: 700, color: "#f84125", display: "block", marginBottom: 4 }}>💬 Nota de resultados</span>
+            Resumen de resultados obtenidos en Meta Ads, sin datos de clientes para respetar su privacidad.
+            <span style={{ position: "absolute", bottom: -8, right: 28, width: 0, height: 0, borderLeft: "8px solid transparent", borderRight: "8px solid transparent", borderTop: "8px solid #333" }} />
+          </div>
+        )}
+
+        {/* Header row */}
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
+          <div>
+            <span style={{ fontWeight: 700, fontSize: "0.9rem", color: "#f9fafb" }}>Resultados Meta Ads</span>
+            <span style={{ marginLeft: 10, fontSize: "0.72rem", color: "#6b7280", background: "#111", border: "1px solid #1f1f1f", borderRadius: 20, padding: "2px 10px" }}>
+              {loading ? "…" : `${rows.length} campañas`} · identidades protegidas
+            </span>
+          </div>
+          <button className={`${styles.btn} ${styles.btnPrimary} ${styles.btnSm}`} onClick={openAdd}>+ Agregar fila</button>
+        </div>
+
+        <div style={{ border: "1px solid #1f1f1f", borderRadius: 12, overflow: "hidden", background: "#0d0d0d" }}>
+          {/* Fixed header */}
+          <div style={{ overflowX: "auto" }}>
+            <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 860 }}>
+              <thead>
+                <tr style={{ background: "#111", borderBottom: "1px solid #1f1f1f" }}>
+                  {META_COLS_DISPLAY.map(c => (
+                    <th key={c} style={{ padding: "11px 14px", textAlign: "left", fontSize: "0.68rem", fontWeight: 700, color: "#6b7280", textTransform: "uppercase", letterSpacing: "0.07em", whiteSpace: "nowrap" }}>{c}</th>
+                  ))}
+                </tr>
+              </thead>
+            </table>
+          </div>
+
+          {/* Scrollable body */}
+          {loading ? (
+            <div style={{ padding: "18px 14px", fontSize: "0.82rem", color: "#6b7280" }}>Cargando…</div>
+          ) : rows.length === 0 ? (
+            <div style={{ padding: "18px 14px", fontSize: "0.82rem", color: "#6b7280" }}>No hay filas aún. Agrega la primera arriba.</div>
+          ) : (
+            <div style={{ maxHeight: META_ROW_H * META_VISIBLE, overflowY: "auto", overflowX: "auto" }}>
+              <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 860 }}>
+                <tbody>
+                  {rows.map((row, i) => (
+                    <tr key={row.id}
+                      style={{ borderBottom: i < rows.length - 1 ? "1px solid #161616" : "none", transition: "background 0.12s" }}
+                      onMouseEnter={e => (e.currentTarget.style.background = "#111")}
+                      onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
+                      <td style={{ padding: "8px 14px", whiteSpace: "nowrap" }}>
+                        {row.imageUrl ? (
+                          <img src={row.imageUrl} alt={row.sector} style={{ width: 36, height: 36, borderRadius: 8, objectFit: "cover", border: "1px solid #222" }} />
+                        ) : (
+                          <div style={{ width: 36, height: 36, borderRadius: 8, background: "#1a1a1a", border: "1px solid #222", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#374151" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                          </div>
+                        )}
+                      </td>
+                      <td style={{ padding: "8px 14px", fontSize: "0.82rem", color: "#e5e7eb", fontWeight: 500, whiteSpace: "nowrap" }}>{row.sector}</td>
+                      <td style={{ padding: "8px 14px", fontSize: "0.82rem", color: "#a78bfa", fontWeight: 600, whiteSpace: "nowrap" }}>{row.reach || "—"}</td>
+                      <td style={{ padding: "8px 14px", fontSize: "0.82rem", color: "#818cf8", whiteSpace: "nowrap" }}>{row.impressions || "—"}</td>
+                      <td style={{ padding: "8px 14px", fontSize: "0.82rem", color: "#38bdf8", whiteSpace: "nowrap" }}>{row.clicks || "—"}</td>
+                      <td style={{ padding: "8px 14px" }}>
+                        <span style={{ fontSize: "0.76rem", fontWeight: 700, color: "#22c55e", background: "rgba(34,197,94,0.1)", borderRadius: 20, padding: "2px 9px" }}>{row.ctr || "—"}</span>
+                      </td>
+                      <td style={{ padding: "8px 14px", fontSize: "0.82rem", color: "#fb923c", fontWeight: 600, whiteSpace: "nowrap" }}>{row.conversions || "—"}</td>
+                      <td style={{ padding: "8px 14px", fontSize: "0.82rem", color: "#6b7280", whiteSpace: "nowrap" }}>{row.spend || "—"}</td>
+                      <td style={{ padding: "8px 14px", whiteSpace: "nowrap" }}>
+                        <div style={{ display: "flex", gap: 6 }}>
+                          <button className={`${styles.btn} ${styles.btnSm}`} style={{ fontSize: "0.72rem", padding: "3px 8px", background: "#1f1f1f", color: "#d1d5db", border: "1px solid #333" }} onClick={() => openEdit(row)}>Editar</button>
+                          <button className={`${styles.btn} ${styles.btnDanger} ${styles.btnSm}`} onClick={() => handleDelete(row.id)}>Del</button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {/* Rainbow divider */}
+          <div style={{ height: 2, background: "linear-gradient(90deg,#f84125 0%,#a855f7 50%,#3b82f6 100%)", opacity: 0.35 }} />
+          {rows.length > META_VISIBLE && (
+            <div style={{ padding: "7px 14px", fontSize: "0.68rem", color: "#374151", display: "flex", alignItems: "center", gap: 5 }}>
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="7 13 12 18 17 13"/><polyline points="7 6 12 11 17 6"/></svg>
+              Scroll para ver las {rows.length - META_VISIBLE} filas adicionales
+            </div>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { db, usersTable, projectsTable, tasksTable, projectRequestsTable, invoicesTable, faqQuestionsTable, faqItemsTable, visitorSessionsTable, visitorEventsTable, pipelineStagesTable } from "@workspace/db";
+import { db, usersTable, projectsTable, tasksTable, projectRequestsTable, invoicesTable, faqQuestionsTable, faqItemsTable, visitorSessionsTable, visitorEventsTable, pipelineStagesTable, metaAdsResultsTable } from "@workspace/db";
 import { sendInvoiceNotification } from "../lib/email";
 import { eq, asc, desc } from "drizzle-orm";
 import { randomUUID } from "crypto";
@@ -540,6 +540,82 @@ router.put("/pipeline-stages", async (req, res) => {
     res.json({ ok: true });
   } catch (err) {
     req.log.error({ err }, "pipeline stages put error");
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
+/* ── Meta Ads Results ── */
+
+router.get("/meta-ads-results", async (req, res) => {
+  try {
+    const rows = await db
+      .select()
+      .from(metaAdsResultsTable)
+      .orderBy(asc(metaAdsResultsTable.sortOrder), asc(metaAdsResultsTable.createdAt));
+    res.json({ rows });
+  } catch (err) {
+    req.log.error({ err }, "meta ads results get error");
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
+router.post("/meta-ads-results", async (req, res) => {
+  const { sector, reach, impressions, clicks, ctr, conversions, spend, imageUrl, sortOrder } = req.body as {
+    sector: string; reach?: string; impressions?: string; clicks?: string;
+    ctr?: string; conversions?: string; spend?: string; imageUrl?: string; sortOrder?: number;
+  };
+  if (!sector?.trim()) {
+    res.status(400).json({ error: "sector is required" }); return;
+  }
+  try {
+    const id = randomUUID();
+    await db.insert(metaAdsResultsTable).values({
+      id, sector: sector.trim(),
+      reach: reach || "", impressions: impressions || "",
+      clicks: clicks || "", ctr: ctr || "",
+      conversions: conversions || "", spend: spend || "",
+      imageUrl: imageUrl || "",
+      sortOrder: sortOrder ?? 0,
+    });
+    res.status(201).json({ ok: true, id });
+  } catch (err) {
+    req.log.error({ err }, "meta ads results post error");
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
+router.patch("/meta-ads-results/:id", async (req, res) => {
+  const { id } = req.params;
+  const { sector, reach, impressions, clicks, ctr, conversions, spend, imageUrl, sortOrder } = req.body as Partial<{
+    sector: string; reach: string; impressions: string; clicks: string;
+    ctr: string; conversions: string; spend: string; imageUrl: string; sortOrder: number;
+  }>;
+  try {
+    await db.update(metaAdsResultsTable).set({
+      ...(sector !== undefined && { sector }),
+      ...(reach !== undefined && { reach }),
+      ...(impressions !== undefined && { impressions }),
+      ...(clicks !== undefined && { clicks }),
+      ...(ctr !== undefined && { ctr }),
+      ...(conversions !== undefined && { conversions }),
+      ...(spend !== undefined && { spend }),
+      ...(imageUrl !== undefined && { imageUrl }),
+      ...(sortOrder !== undefined && { sortOrder }),
+    }).where(eq(metaAdsResultsTable.id, id));
+    res.json({ ok: true });
+  } catch (err) {
+    req.log.error({ err }, "meta ads results patch error");
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
+router.delete("/meta-ads-results/:id", async (req, res) => {
+  const { id } = req.params;
+  try {
+    await db.delete(metaAdsResultsTable).where(eq(metaAdsResultsTable.id, id));
+    res.json({ ok: true });
+  } catch (err) {
+    req.log.error({ err }, "meta ads results delete error");
     res.status(500).json({ error: "Server error" });
   }
 });
