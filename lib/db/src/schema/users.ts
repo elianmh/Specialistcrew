@@ -146,6 +146,7 @@ export const portfolioTable = pgTable("portfolio", {
   active: boolean("active").notNull().default(true),
   // 'draft' = visible only in admin | 'published' = visible on public site
   status: text("status").notNull().default("published"),
+  videoUrl: text("video_url").default(""),
   sortOrder: text("sort_order").default("0"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });

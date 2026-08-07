@@ -37,7 +37,7 @@ type Invoice = {
 };
 type PortfolioItem = {
   id: string; title: string; description: string; url: string; imageUrl: string;
-  category: string; tags: string; featured: boolean; active: boolean;
+  videoUrl: string; category: string; tags: string; featured: boolean; active: boolean;
   status: string; sortOrder: string;
 };
 
@@ -1693,19 +1693,44 @@ const META_VISIBLE = 5;
 
 const EMPTY_META_FORM = { sector: "", reach: "", impressions: "", clicks: "", ctr: "", conversions: "", spend: "", imageUrl: "" };
 
+/* ── Portfolio image resize ─────────────────────── */
+async function resizePortfolioImage(file: File): Promise<string> {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        const maxW = 1200, maxH = 800;
+        let w = img.width, h = img.height;
+        if (w > maxW) { h = Math.round(h * maxW / w); w = maxW; }
+        if (h > maxH) { w = Math.round(w * maxH / h); h = maxH; }
+        const canvas = document.createElement("canvas");
+        canvas.width = w; canvas.height = h;
+        canvas.getContext("2d")!.drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL("image/jpeg", 0.88));
+      };
+      img.src = e.target?.result as string;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
 /* ── Portfolio View ─────────────────────────────── */
+const PORTFOLIO_EMPTY_FORM = {
+  title: "", url: "", imageUrl: "", videoUrl: "", description: "", category: "", tags: "", featured: false,
+  linkType: "direct",
+  subPrefix: "", subDomain: "myspecialistcrew.com", replitDomain: "",
+};
+
 function PortfolioView({ toast, onDirtyChange }: { toast: (m: string) => void; onDirtyChange?: (dirty: boolean) => void }) {
   const [items, setItems] = useState<PortfolioItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState({
-    title: "", url: "", imageUrl: "", description: "", category: "", tags: "", featured: false,
-    linkType: "direct",
-    // subdomain helper fields (not sent to API, used to build url)
-    subPrefix: "", subDomain: "myspecialistcrew.com", replitDomain: "",
-  });
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [form, setForm] = useState({ ...PORTFOLIO_EMPTY_FORM });
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
+  const imageInputRef = useRef<HTMLInputElement>(null);
 
   // Build the full subdomain URL whenever subdomain fields change
   const builtSubUrl = form.subPrefix && form.subDomain
@@ -1727,22 +1752,65 @@ function PortfolioView({ toast, onDirtyChange }: { toast: (m: string) => void; o
 
   useEffect(() => { fetchItems(); }, [fetchItems]);
 
-  const handleAdd = async () => {
+  const openAdd = () => {
+    setEditingId(null);
+    setForm({ ...PORTFOLIO_EMPTY_FORM });
+    setFormError("");
+    setShowForm(true);
+    setTimeout(() => document.getElementById("portfolio-form-top")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+  };
+
+  const openEdit = (item: PortfolioItem) => {
+    setEditingId(item.id);
+    setForm({
+      title: item.title,
+      url: item.url,
+      imageUrl: item.imageUrl,
+      videoUrl: item.videoUrl || "",
+      description: item.description,
+      category: item.category,
+      tags: item.tags,
+      featured: item.featured,
+      linkType: "direct",
+      subPrefix: "", subDomain: "myspecialistcrew.com", replitDomain: "",
+    });
+    setFormError("");
+    setShowForm(true);
+    setTimeout(() => document.getElementById("portfolio-form-top")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+  };
+
+  const handleImageUpload = async (file: File) => {
+    const b64 = await resizePortfolioImage(file);
+    setForm(f => ({ ...f, imageUrl: b64 }));
+    if (imageInputRef.current) imageInputRef.current.value = "";
+  };
+
+  const handleSave = async () => {
     if (!form.title.trim()) { setFormError("Title is required."); return; }
     const finalUrl = form.linkType === "subdomain" ? builtSubUrl : form.url;
     if (!finalUrl.trim()) { setFormError("URL is required."); return; }
     setSaving(true); setFormError("");
     try {
       const { subPrefix: _sp, subDomain: _sd, replitDomain: _rd, linkType: _lt, ...apiForm } = form;
-      const res = await fetch("/api/portfolio/admin", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        credentials: "include", body: JSON.stringify({ ...apiForm, url: finalUrl }),
-      });
-      if (!res.ok) throw new Error();
-      setForm({ title: "", url: "", imageUrl: "", description: "", category: "", tags: "", featured: false, linkType: "direct", subPrefix: "", subDomain: "myspecialistcrew.com", replitDomain: "" });
+      if (editingId) {
+        const res = await fetch(`/api/portfolio/admin/${editingId}`, {
+          method: "PATCH", headers: { "Content-Type": "application/json" },
+          credentials: "include", body: JSON.stringify({ ...apiForm, url: finalUrl }),
+        });
+        if (!res.ok) throw new Error();
+        toast("Project updated");
+      } else {
+        const res = await fetch("/api/portfolio/admin", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          credentials: "include", body: JSON.stringify({ ...apiForm, url: finalUrl }),
+        });
+        if (!res.ok) throw new Error();
+        toast("Project added successfully");
+      }
+      setForm({ ...PORTFOLIO_EMPTY_FORM });
       setShowForm(false);
+      setEditingId(null);
       fetchItems();
-      toast("Project added successfully");
     } catch { setFormError("Failed to save. Try again."); }
     finally { setSaving(false); }
   };
@@ -1788,8 +1856,8 @@ function PortfolioView({ toast, onDirtyChange }: { toast: (m: string) => void; o
   return (
     <>
       {showForm && (
-        <div className={styles.formPanel}>
-          <div className={styles.formPanelTitle}>Add New Project</div>
+        <div className={styles.formPanel} id="portfolio-form-top">
+          <div className={styles.formPanelTitle}>{editingId ? "Edit Project" : "Add New Project"}</div>
           <div className={styles.formRow}>
             <div className={styles.field}>
               <label className={styles.fieldLabel}>Title *</label>
@@ -1916,9 +1984,40 @@ function PortfolioView({ toast, onDirtyChange }: { toast: (m: string) => void; o
               <input className={styles.fieldInput} placeholder="React, GSAP, Stripe" value={form.tags} onChange={e => setForm(f => ({ ...f, tags: e.target.value }))} />
             </div>
             <div className={`${styles.field} ${styles.fieldFull}`}>
-              <label className={styles.fieldLabel}>Screenshot / Image URL</label>
-              <input className={styles.fieldInput} placeholder="/portfolio/my-project.png  or  https://..." value={form.imageUrl} onChange={e => setForm(f => ({ ...f, imageUrl: e.target.value }))} />
-              <p style={{ fontSize: "0.72rem", color: "#9ca3af", marginTop: 3 }}>Image shown on the landing page. Use a local path like <code>/portfolio/name.png</code> or a full URL.</p>
+              <label className={styles.fieldLabel}>Video del proyecto <span style={{ fontWeight: 400, color: "#9ca3af" }}>(opcional)</span></label>
+              <input
+                className={styles.fieldInput}
+                placeholder="https://... (link directo .mp4, YouTube o Vimeo)"
+                value={form.videoUrl}
+                onChange={e => setForm(f => ({ ...f, videoUrl: e.target.value }))}
+              />
+              <p style={{ fontSize: "0.72rem", color: "#9ca3af", marginTop: 3 }}>
+                Acepta: link directo <code>.mp4</code>, YouTube (<code>youtube.com/watch?v=...</code>) o Vimeo (<code>vimeo.com/...</code>). El video se muestra en el carrusel.
+              </p>
+              {form.videoUrl && (
+                <p style={{ fontSize: "0.72rem", color: "#16a34a", marginTop: 4 }}>✓ Video configurado</p>
+              )}
+            </div>
+            <div className={`${styles.field} ${styles.fieldFull}`}>
+              <label className={styles.fieldLabel}>Cover Image</label>
+              <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 8 }}>
+                {form.imageUrl && (
+                  <img src={form.imageUrl} alt="preview" style={{ width: 80, height: 56, borderRadius: 8, objectFit: "cover", border: "1px solid #e5e7eb", flexShrink: 0 }} />
+                )}
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                  <button type="button" className={`${styles.btn} ${styles.btnSm}`} style={{ border: "1px solid #e5e7eb" }} onClick={() => imageInputRef.current?.click()}>
+                    {form.imageUrl ? "Cambiar foto" : "Subir foto"}
+                  </button>
+                  {form.imageUrl && (
+                    <button type="button" className={`${styles.btn} ${styles.btnSm}`} style={{ color: "#ef4444", background: "transparent", border: "1px solid #ef4444" }} onClick={() => setForm(f => ({ ...f, imageUrl: "" }))}>
+                      Quitar
+                    </button>
+                  )}
+                </div>
+                <input ref={imageInputRef} type="file" accept="image/*" style={{ display: "none" }} onChange={e => { const f = e.target.files?.[0]; if (f) handleImageUpload(f); }} />
+              </div>
+              <input className={styles.fieldInput} placeholder="O pega una URL: /portfolio/name.png  o  https://..." value={form.imageUrl.startsWith("data:") ? "" : form.imageUrl} onChange={e => setForm(f => ({ ...f, imageUrl: e.target.value }))} />
+              {form.imageUrl.startsWith("data:") && <p style={{ fontSize: "0.72rem", color: "#6b7280", marginTop: 3 }}>Foto cargada ✓ — se guardará junto con el proyecto.</p>}
             </div>
             <div className={`${styles.field} ${styles.fieldFull}`}>
               <label className={styles.fieldLabel}>Description</label>
@@ -1933,8 +2032,8 @@ function PortfolioView({ toast, onDirtyChange }: { toast: (m: string) => void; o
           </div>
           {formError && <p className={styles.formPanelError}>{formError}</p>}
           <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
-            <button className={`${styles.btn} ${styles.btnPrimary} ${styles.btnSm}`} onClick={handleAdd} disabled={saving}>{saving ? "Saving..." : "Save Project"}</button>
-            <button className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`} onClick={() => setShowForm(false)}>Cancel</button>
+            <button className={`${styles.btn} ${styles.btnPrimary} ${styles.btnSm}`} onClick={handleSave} disabled={saving}>{saving ? "Saving..." : editingId ? "Update Project" : "Save Project"}</button>
+            <button className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`} onClick={() => { setShowForm(false); setEditingId(null); }}>Cancel</button>
           </div>
         </div>
       )}
@@ -1945,8 +2044,8 @@ function PortfolioView({ toast, onDirtyChange }: { toast: (m: string) => void; o
       <div className={styles.tableWrap}>
         <div className={styles.tableHeader}>
           <span className={styles.tableTitle}>Portfolio Projects ({items.length})</span>
-          <button className={`${styles.btn} ${styles.btnPrimary} ${styles.btnSm}`} onClick={() => setShowForm(v => !v)}>
-            {showForm ? "Cancel" : "+ Add Project"}
+          <button className={`${styles.btn} ${styles.btnPrimary} ${styles.btnSm}`} onClick={showForm && !editingId ? () => { setShowForm(false); setEditingId(null); } : openAdd}>
+            {showForm && !editingId ? "Cancel" : "+ Add Project"}
           </button>
         </div>
 
@@ -2009,6 +2108,12 @@ function PortfolioView({ toast, onDirtyChange }: { toast: (m: string) => void; o
                   <td>
                     <div className={styles.actionGroup}>
                       <button className={styles.btnIcon} onClick={() => handleToggle(item.id, "featured", item.featured)} title="Toggle featured">★</button>
+                      <button
+                        className={`${styles.btn} ${styles.btnSm}`}
+                        style={{ background: "transparent", color: "#374151", border: "1px solid #d1d5db" }}
+                        onClick={() => openEdit(item)}
+                        title="Edit project"
+                      >Edit</button>
                       {isDraft ? (
                         <button
                           className={`${styles.btn} ${styles.btnSm}`}

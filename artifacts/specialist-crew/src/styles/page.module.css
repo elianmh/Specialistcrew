@@ -281,6 +281,88 @@
   opacity: 0.9;
 }
 
+/* ── Portfolio Carousel ─────────────────────────── */
+.carouselWrap {
+  margin-top: 3.5rem;
+}
+
+.carouselStage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.carouselCard {
+  flex: 1;
+  min-width: 0;
+}
+
+.carouselCard .workCard {
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+.carouselArrow {
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--white);
+  border: 1.5px solid rgba(0,0,0,0.12);
+  font-size: 1.6rem;
+  line-height: 1;
+  cursor: pointer;
+  color: var(--black);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.2s, border-color 0.2s, transform 0.15s;
+  z-index: 1;
+}
+
+.carouselArrow:hover {
+  background: var(--orange);
+  color: #fff;
+  border-color: var(--orange);
+  transform: scale(1.08);
+}
+
+.carouselArrowLeft { order: -1; }
+.carouselArrowRight { order: 1; }
+
+.carouselDots {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 1.75rem;
+}
+
+.carouselDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(0,0,0,0.15);
+  cursor: pointer;
+  transition: background 0.2s, transform 0.2s;
+  padding: 0;
+}
+
+.carouselDotActive {
+  background: var(--orange);
+  transform: scale(1.3);
+}
+
+@media (max-width: 600px) {
+  .carouselArrow {
+    width: 38px;
+    height: 38px;
+    font-size: 1.3rem;
+  }
+}
+
 .workEmpty {
   display: flex;
   flex-direction: column;

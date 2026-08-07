@@ -15,6 +15,7 @@ type PortfolioItem = {
   description: string | null;
   url: string;
   imageUrl: string | null;
+  videoUrl: string | null;
   category: string | null;
   tags: string | null;
   featured: boolean;
@@ -248,6 +249,100 @@ function LeadFunnel({ selectedServices }: { selectedServices: string[] }) {
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+/* ── helpers ────────────────────────────────────── */
+function getVideoThumb(item: PortfolioItem): { kind: "mp4"; src: string } | { kind: "yt"; thumb: string; embed: string } | { kind: "vimeo"; id: string } | null {
+  const v = item.videoUrl;
+  if (!v) return null;
+  const ytMatch = v.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+  if (ytMatch) return { kind: "yt", thumb: `https://img.youtube.com/vi/${ytMatch[1]}/mqdefault.jpg`, embed: `https://www.youtube.com/embed/${ytMatch[1]}?autoplay=1&mute=1&loop=1&playlist=${ytMatch[1]}&controls=0` };
+  const vmMatch = v.match(/vimeo\.com\/(\d+)/);
+  if (vmMatch) return { kind: "vimeo", id: vmMatch[1] };
+  if (v.match(/\.(mp4|webm|ogg)(\?|$)/i)) return { kind: "mp4", src: v };
+  return null;
+}
+
+/* ── Portfolio Mosaic ───────────────────────────── */
+function PortfolioMosaicCard({ item }: { item: PortfolioItem }) {
+  const [playing, setPlaying] = useState(false);
+  const thumb = getVideoThumb(item);
+  const isLinked = item.url && item.url !== "#";
+  let hostname = "";
+  if (isLinked) { try { hostname = new URL(item.url).hostname; } catch { hostname = item.url; } }
+
+  const media = (() => {
+    if (!thumb && !item.imageUrl) return null;
+    if (thumb?.kind === "mp4") {
+      return (
+        <video
+          src={thumb.src}
+          autoPlay muted loop playsInline
+          style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+        />
+      );
+    }
+    if (thumb?.kind === "yt") {
+      return playing ? (
+        <iframe src={thumb.embed} style={{ width: "100%", height: "100%", border: "none" }} allow="autoplay; fullscreen" title={item.title} />
+      ) : (
+        <div style={{ position: "relative", width: "100%", height: "100%", cursor: "pointer" }} onClick={e => { e.preventDefault(); setPlaying(true); }}>
+          <img src={thumb.thumb} alt={item.title} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+          <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(0,0,0,0.25)" }}>
+            <div style={{ width: 48, height: 48, borderRadius: "50%", background: "rgba(255,255,255,0.92)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 20 }}>▶</div>
+          </div>
+        </div>
+      );
+    }
+    // vimeo or image fallback
+    if (item.imageUrl) {
+      return thumb?.kind === "vimeo" ? (
+        <div style={{ position: "relative", width: "100%", height: "100%" }}>
+          <img src={item.imageUrl} alt={item.title} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} loading="lazy" />
+          <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(0,0,0,0.18)" }}>
+            <div style={{ width: 40, height: 40, borderRadius: "50%", background: "rgba(255,255,255,0.88)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 16 }}>▶</div>
+          </div>
+        </div>
+      ) : (
+        <img src={item.imageUrl} alt={item.title} loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top", display: "block" }} />
+      );
+    }
+    return null;
+  })();
+
+  const inner = (
+    <>
+      {media && <div className={styles.workCardImg}>{media}</div>}
+      <div className={styles.workCardTop}>
+        {item.category && <span className={styles.workCategory}>{item.category}</span>}
+        {isLinked && <span className={styles.workArrow}>↗</span>}
+      </div>
+      <h3 className={styles.workTitle}>{item.title}</h3>
+      {item.description && <p className={styles.workDesc}>{item.description}</p>}
+      {item.tags && (
+        <div className={styles.workTags}>
+          {item.tags.split(",").map(t => t.trim()).filter(Boolean).map(tag => (
+            <span key={tag} className={styles.workTag}>{tag}</span>
+          ))}
+        </div>
+      )}
+      {isLinked && <div className={styles.workUrl}>{hostname}</div>}
+    </>
+  );
+
+  return isLinked ? (
+    <a href={item.url} target="_blank" rel="noopener noreferrer" className={`${styles.workCard} ${item.featured ? styles.workCardFeatured : ""}`}>{inner}</a>
+  ) : (
+    <div className={`${styles.workCard} ${styles.workCardInactive} ${item.featured ? styles.workCardFeatured : ""}`}>{inner}</div>
+  );
+}
+
+function PortfolioCarousel({ items }: { items: PortfolioItem[] }) {
+  return (
+    <div className={styles.workGrid}>
+      {items.map(item => <PortfolioMosaicCard key={item.id} item={item} />)}
     </div>
   );
 }
@@ -679,56 +774,7 @@ export default function Home() {
               <p>Portfolio coming soon. We're building something great.</p>
             </div>
           ) : (
-            <div className={styles.workGrid}>
-              {portfolioItems.map(item => {
-                const isLinked = item.url && item.url !== "#";
-                let hostname = "";
-                if (isLinked) {
-                  try { hostname = new URL(item.url).hostname; } catch { hostname = item.url; }
-                }
-                const inner = (
-                  <>
-                    {item.imageUrl && (
-                      <div className={styles.workCardImg}>
-                        <img src={item.imageUrl} alt={item.title} loading="lazy" />
-                      </div>
-                    )}
-                    <div className={styles.workCardTop}>
-                      {item.category && <span className={styles.workCategory}>{item.category}</span>}
-                      {isLinked && <span className={styles.workArrow}>↗</span>}
-                    </div>
-                    <h3 className={styles.workTitle}>{item.title}</h3>
-                    {item.description && <p className={styles.workDesc}>{item.description}</p>}
-                    {item.tags && (
-                      <div className={styles.workTags}>
-                        {item.tags.split(",").map(t => t.trim()).filter(Boolean).map(tag => (
-                          <span key={tag} className={styles.workTag}>{tag}</span>
-                        ))}
-                      </div>
-                    )}
-                    {isLinked && <div className={styles.workUrl}>{hostname}</div>}
-                  </>
-                );
-                return isLinked ? (
-                  <a
-                    key={item.id}
-                    href={item.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={`${styles.workCard} ${item.featured ? styles.workCardFeatured : ""}`}
-                  >
-                    {inner}
-                  </a>
-                ) : (
-                  <div
-                    key={item.id}
-                    className={`${styles.workCard} ${styles.workCardInactive} ${item.featured ? styles.workCardFeatured : ""}`}
-                  >
-                    {inner}
-                  </div>
-                );
-              })}
-            </div>
+            <PortfolioCarousel items={portfolioItems} />
           )}
         </div>
       </section>
