@@ -5106,7 +5106,7 @@ async function resizeMetaImage(file: File): Promise<string> {
 function MetaAdsAdminSection({ toast, onDirtyChange }: { toast: (m: string) => void; onDirtyChange?: (dirty: boolean) => void }) {
   const [rows, setRows] = useState<MetaAdsResult[]>([]);
   const [loading, setLoading] = useState(true);
-  const [hov, setHov] = useState(false);
+  const [discOpen, setDiscOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
   const imgInputRef = useRef<HTMLInputElement>(null);
@@ -5275,33 +5275,39 @@ function MetaAdsAdminSection({ toast, onDirtyChange }: { toast: (m: string) => v
       )}
 
       {/* Table display */}
-      <div
-        style={{ position: "relative" }}
-        onMouseEnter={() => setHov(true)} onMouseLeave={() => setHov(false)}>
-
-        {/* Tooltip */}
-        {hov && !showForm && (
-          <div style={{
-            position: "absolute", top: -14, right: 0, zIndex: 10,
-            background: "#1a1a1a", border: "1px solid #333", borderRadius: 12,
-            padding: "10px 16px", maxWidth: 360, fontSize: "0.78rem", color: "#d1d5db", lineHeight: 1.6,
-            boxShadow: "0 8px 32px rgba(0,0,0,0.7)", animation: "fadeInUp 0.18s ease",
-          }}>
-            <span style={{ fontWeight: 700, color: "#f84125", display: "block", marginBottom: 4 }}>💬 Nota de resultados</span>
-            Resumen de resultados obtenidos en Meta Ads, sin datos de clientes para respetar su privacidad.
-            <span style={{ position: "absolute", bottom: -8, right: 28, width: 0, height: 0, borderLeft: "8px solid transparent", borderRight: "8px solid transparent", borderTop: "8px solid #333" }} />
-          </div>
-        )}
+      <div style={{ position: "relative" }}>
 
         {/* Header row */}
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
-          <div>
-            <span style={{ fontWeight: 700, fontSize: "0.9rem", color: "#f9fafb" }}>Resultados Meta Ads</span>
-            <span style={{ marginLeft: 10, fontSize: "0.72rem", color: "#6b7280", background: "#111", border: "1px solid #1f1f1f", borderRadius: 20, padding: "2px 10px" }}>
-              {loading ? "…" : `${rows.length} campañas`} · identidades protegidas
+          <div style={{ display: "flex", alignItems: "center", gap: 10, position: "relative" }}>
+            <span style={{ fontWeight: 700, fontSize: "0.9rem", color: "#f9fafb" }}>Meta Ads Results</span>
+            <span style={{ fontSize: "0.72rem", color: "#6b7280", background: "#111", border: "1px solid #1f1f1f", borderRadius: 20, padding: "2px 10px" }}>
+              {loading ? "…" : `${rows.length} campaigns`} · identities protected
             </span>
+            {/* Disclaimer button */}
+            <button
+              onClick={() => setDiscOpen(v => !v)}
+              title="Results disclaimer"
+              style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 20, height: 20, borderRadius: "50%", border: "1.5px solid #374151", background: "none", cursor: "pointer", color: "#6b7280", fontSize: "0.65rem", fontWeight: 700, flexShrink: 0, transition: "border-color 0.15s, color 0.15s" }}
+              onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.borderColor = "#f84125"; (e.currentTarget as HTMLButtonElement).style.color = "#f84125"; }}
+              onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.borderColor = "#374151"; (e.currentTarget as HTMLButtonElement).style.color = "#6b7280"; }}
+            >?</button>
+            {discOpen && (
+              <div style={{
+                position: "absolute", top: "calc(100% + 8px)", left: 0, zIndex: 30, width: 340,
+                background: "#111", border: "1px solid #222", borderRadius: 12,
+                padding: "14px 16px", fontSize: "0.77rem", color: "#9ca3af", lineHeight: 1.7,
+                boxShadow: "0 12px 40px rgba(0,0,0,0.85)", animation: "fadeInUp 0.15s ease",
+              }}>
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
+                  <span style={{ fontWeight: 700, color: "#f9fafb", fontSize: "0.82rem" }}>Results Disclaimer</span>
+                  <button onClick={() => setDiscOpen(false)} style={{ background: "none", border: "none", color: "#4b5563", cursor: "pointer", fontSize: "1rem", lineHeight: 1, padding: 0 }}>×</button>
+                </div>
+                These results were obtained with specific companies operating under their own individual market conditions. They are <strong style={{ color: "#f9fafb" }}>not a guarantee</strong> that identical outcomes are replicable with other businesses, but they are a verified showcase of real achievements by our team.
+              </div>
+            )}
           </div>
-          <button className={`${styles.btn} ${styles.btnPrimary} ${styles.btnSm}`} onClick={openAdd}>+ Agregar fila</button>
+          <button className={`${styles.btn} ${styles.btnPrimary} ${styles.btnSm}`} onClick={openAdd}>+ Add row</button>
         </div>
 
         <div style={{ border: "1px solid #1f1f1f", borderRadius: 12, overflow: "hidden", background: "#0d0d0d" }}>
