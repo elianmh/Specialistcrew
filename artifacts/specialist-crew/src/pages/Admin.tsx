@@ -1682,6 +1682,111 @@ function LeadsView({ toast }: { toast: (m: string) => void }) {
   );
 }
 
+/* ── Meta Ads Results Table ──────────────────────── */
+const META_ADS_DATA = [
+  { sector: "Restaurante / Food & Bev", reach: "142,300", impressions: "389,500", clicks: "4,820", ctr: "1.24%", conversions: "218", spend: "$1,200" },
+  { sector: "Fitness & Wellness",        reach: "98,700",  impressions: "241,000", clicks: "3,150", ctr: "1.31%", conversions: "174", spend: "$890"  },
+  { sector: "E-commerce / Retail",       reach: "211,500", impressions: "534,200", clicks: "7,340", ctr: "1.37%", conversions: "391", spend: "$2,100"},
+  { sector: "Servicios Profesionales",   reach: "67,400",  impressions: "158,800", clicks: "2,010", ctr: "1.27%", conversions: "89",  spend: "$650"  },
+  { sector: "Belleza & Estética",        reach: "88,100",  impressions: "203,400", clicks: "2,680", ctr: "1.32%", conversions: "143", spend: "$780"  },
+  { sector: "Bienes Raíces",             reach: "54,200",  impressions: "119,700", clicks: "1,540", ctr: "1.29%", conversions: "62",  spend: "$520"  },
+  { sector: "Educación & Cursos",        reach: "123,900", impressions: "298,600", clicks: "3,870", ctr: "1.30%", conversions: "205", spend: "$1,050"},
+  { sector: "Tecnología / SaaS",         reach: "79,600",  impressions: "185,300", clicks: "2,290", ctr: "1.24%", conversions: "97",  spend: "$740"  },
+];
+const META_COLS = ["Empresa", "Tipo de industria", "Alcance", "Impresiones", "Clics", "CTR", "Conversiones", "Inversión"];
+const META_ROW_H = 52;
+const META_VISIBLE = 6;
+
+function MetaAdsResultsTable({ hov, setHov }: { hov: boolean; setHov: (v: boolean) => void }) {
+  return (
+    <div style={{ marginBottom: 32, position: "relative" }}
+      onMouseEnter={() => setHov(true)} onMouseLeave={() => setHov(false)}>
+      <style>{`@keyframes fadeInUp { from { opacity:0; transform:translateY(6px) } to { opacity:1; transform:translateY(0) } }`}</style>
+
+      {/* Speech-bubble tooltip */}
+      {hov && (
+        <div style={{
+          position: "absolute", top: -14, right: 0, zIndex: 10,
+          background: "#1a1a1a", border: "1px solid #333", borderRadius: 12,
+          padding: "10px 16px", maxWidth: 360, fontSize: "0.78rem", color: "#d1d5db", lineHeight: 1.6,
+          boxShadow: "0 8px 32px rgba(0,0,0,0.7)",
+          animation: "fadeInUp 0.18s ease",
+        }}>
+          <span style={{ fontWeight: 700, color: "#f84125", display: "block", marginBottom: 4 }}>💬 Nota de resultados</span>
+          Aquí dejo un resumen de resultados obtenidos en Meta Ads hasta ahora, sin dejar información de clientes para respetar su privacidad.
+          <span style={{ position: "absolute", bottom: -8, right: 28, width: 0, height: 0, borderLeft: "8px solid transparent", borderRight: "8px solid transparent", borderTop: "8px solid #333" }} />
+        </div>
+      )}
+
+      {/* Header row */}
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
+        <div>
+          <span style={{ fontWeight: 700, fontSize: "0.9rem", color: "#f9fafb" }}>Resultados Meta Ads</span>
+          <span style={{ marginLeft: 10, fontSize: "0.72rem", color: "#6b7280", background: "#111", border: "1px solid #1f1f1f", borderRadius: 20, padding: "2px 10px" }}>
+            {META_ADS_DATA.length} campañas · identidades protegidas
+          </span>
+        </div>
+        <div style={{ display: "flex", alignItems: "center", gap: 5, fontSize: "0.72rem", color: "#374151" }}>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          Pasa el cursor sobre la tabla
+        </div>
+      </div>
+
+      <div style={{ border: "1px solid #1f1f1f", borderRadius: 12, overflow: "hidden", background: "#0d0d0d" }}>
+        {/* Fixed header */}
+        <div style={{ overflowX: "auto" }}>
+          <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 760 }}>
+            <thead>
+              <tr style={{ background: "#111", borderBottom: "1px solid #1f1f1f" }}>
+                {META_COLS.map(c => (
+                  <th key={c} style={{ padding: "11px 14px", textAlign: "left", fontSize: "0.68rem", fontWeight: 700, color: "#6b7280", textTransform: "uppercase", letterSpacing: "0.07em", whiteSpace: "nowrap" }}>{c}</th>
+                ))}
+              </tr>
+            </thead>
+          </table>
+        </div>
+
+        {/* Scrollable body — 6 rows visible, rest on scroll */}
+        <div style={{ maxHeight: META_ROW_H * META_VISIBLE, overflowY: "auto", overflowX: "auto" }}>
+          <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 760 }}>
+            <tbody>
+              {META_ADS_DATA.map((row, i) => (
+                <tr key={i}
+                  style={{ borderBottom: i < META_ADS_DATA.length - 1 ? "1px solid #161616" : "none", transition: "background 0.12s" }}
+                  onMouseEnter={e => (e.currentTarget.style.background = "#111")}
+                  onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
+                  {/* Logo placeholder — user adds images later */}
+                  <td style={{ padding: "8px 14px", whiteSpace: "nowrap" }}>
+                    <div style={{ width: 36, height: 36, borderRadius: 8, background: "#1a1a1a", border: "1px solid #222", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#374151" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                    </div>
+                  </td>
+                  <td style={{ padding: "8px 14px", fontSize: "0.82rem", color: "#e5e7eb", fontWeight: 500, whiteSpace: "nowrap" }}>{row.sector}</td>
+                  <td style={{ padding: "8px 14px", fontSize: "0.82rem", color: "#a78bfa", fontWeight: 600, whiteSpace: "nowrap" }}>{row.reach}</td>
+                  <td style={{ padding: "8px 14px", fontSize: "0.82rem", color: "#818cf8", whiteSpace: "nowrap" }}>{row.impressions}</td>
+                  <td style={{ padding: "8px 14px", fontSize: "0.82rem", color: "#38bdf8", whiteSpace: "nowrap" }}>{row.clicks}</td>
+                  <td style={{ padding: "8px 14px" }}>
+                    <span style={{ fontSize: "0.76rem", fontWeight: 700, color: "#22c55e", background: "rgba(34,197,94,0.1)", borderRadius: 20, padding: "2px 9px" }}>{row.ctr}</span>
+                  </td>
+                  <td style={{ padding: "8px 14px", fontSize: "0.82rem", color: "#fb923c", fontWeight: 600, whiteSpace: "nowrap" }}>{row.conversions}</td>
+                  <td style={{ padding: "8px 14px", fontSize: "0.82rem", color: "#6b7280", whiteSpace: "nowrap" }}>{row.spend}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Rainbow divider + scroll hint */}
+        <div style={{ height: 2, background: "linear-gradient(90deg,#f84125 0%,#a855f7 50%,#3b82f6 100%)", opacity: 0.35 }} />
+        <div style={{ padding: "7px 14px", fontSize: "0.68rem", color: "#374151", display: "flex", alignItems: "center", gap: 5 }}>
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="7 13 12 18 17 13"/><polyline points="7 6 12 11 17 6"/></svg>
+          Scroll para ver las {META_ADS_DATA.length - META_VISIBLE} campañas adicionales
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /* ── Portfolio View ─────────────────────────────── */
 function PortfolioView({ toast }: { toast: (m: string) => void }) {
   const [items, setItems] = useState<PortfolioItem[]>([]);
@@ -1695,6 +1800,7 @@ function PortfolioView({ toast }: { toast: (m: string) => void }) {
   });
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
+  const [metaHov, setMetaHov] = useState(false);
 
   // Build the full subdomain URL whenever subdomain fields change
   const builtSubUrl = form.subPrefix && form.subDomain
@@ -1909,6 +2015,9 @@ function PortfolioView({ toast }: { toast: (m: string) => void }) {
           </div>
         </div>
       )}
+
+      {/* ── Meta Ads Results Table ─────────────────────────────────── */}
+      <MetaAdsResultsTable hov={metaHov} setHov={setMetaHov} />
 
       <div className={styles.tableWrap}>
         <div className={styles.tableHeader}>
