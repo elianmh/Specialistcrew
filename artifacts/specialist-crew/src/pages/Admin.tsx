@@ -1684,18 +1684,35 @@ function LeadsView({ toast }: { toast: (m: string) => void }) {
 
 /* ── Meta Ads Results Table ──────────────────────── */
 const META_ADS_DATA = [
-  { sector: "Restaurante / Food & Bev", reach: "142,300", impressions: "389,500", clicks: "4,820", ctr: "1.24%", conversions: "218", spend: "$1,200" },
-  { sector: "Fitness & Wellness",        reach: "98,700",  impressions: "241,000", clicks: "3,150", ctr: "1.31%", conversions: "174", spend: "$890"  },
-  { sector: "E-commerce / Retail",       reach: "211,500", impressions: "534,200", clicks: "7,340", ctr: "1.37%", conversions: "391", spend: "$2,100"},
-  { sector: "Servicios Profesionales",   reach: "67,400",  impressions: "158,800", clicks: "2,010", ctr: "1.27%", conversions: "89",  spend: "$650"  },
-  { sector: "Belleza & Estética",        reach: "88,100",  impressions: "203,400", clicks: "2,680", ctr: "1.32%", conversions: "143", spend: "$780"  },
-  { sector: "Bienes Raíces",             reach: "54,200",  impressions: "119,700", clicks: "1,540", ctr: "1.29%", conversions: "62",  spend: "$520"  },
-  { sector: "Educación & Cursos",        reach: "123,900", impressions: "298,600", clicks: "3,870", ctr: "1.30%", conversions: "205", spend: "$1,050"},
-  { sector: "Tecnología / SaaS",         reach: "79,600",  impressions: "185,300", clicks: "2,290", ctr: "1.24%", conversions: "97",  spend: "$740"  },
+  {
+    sector: "Pérgolas & Estructuras Exteriores",
+    reach: "42,100", impressions: "108,600", clicks: "1,820", ctr: "1.68%",
+    resultado: "290 conversaciones", costoResultado: "$5.52 / conv.", spend: "$1,600",
+  },
+  {
+    sector: "Cursos Digitales · Emprendimiento",
+    reach: "67,800", impressions: "171,400", clicks: "3,400", ctr: "1.98%",
+    resultado: "Valor cliente $347", costoResultado: "$0.79 / clic", spend: "$2,686",
+  },
+  {
+    sector: "Reparación & Remodelación de Piscinas",
+    reach: "19,500", impressions: "50,800", clicks: "612", ctr: "1.21%",
+    resultado: "38 leads", costoResultado: "$31.05 / lead", spend: "$1,180",
+  },
+  {
+    sector: "Joyería Local",
+    reach: "43,900", impressions: "111,700", clicks: "1,790", ctr: "1.60%",
+    resultado: "164 leads", costoResultado: "$4.88 / lead", spend: "$800",
+  },
+  {
+    sector: "HVAC · Climatización Local",
+    reach: "22,700", impressions: "57,900", clicks: "706", ctr: "1.22%",
+    resultado: "47 leads", costoResultado: "$29.79 / lead", spend: "$1,400",
+  },
 ];
-const META_COLS = ["Empresa", "Tipo de industria", "Alcance", "Impresiones", "Clics", "CTR", "Conversiones", "Inversión"];
+const META_COLS = ["Empresa", "Industria", "Alcance", "Impresiones", "Clics", "CTR", "Resultado", "Costo / resultado", "Inversión"];
 const META_ROW_H = 52;
-const META_VISIBLE = 6;
+const META_VISIBLE = 5;
 
 function MetaAdsResultsTable({ hov, setHov }: { hov: boolean; setHov: (v: boolean) => void }) {
   return (
@@ -1768,7 +1785,10 @@ function MetaAdsResultsTable({ hov, setHov }: { hov: boolean; setHov: (v: boolea
                   <td style={{ padding: "8px 14px" }}>
                     <span style={{ fontSize: "0.76rem", fontWeight: 700, color: "#22c55e", background: "rgba(34,197,94,0.1)", borderRadius: 20, padding: "2px 9px" }}>{row.ctr}</span>
                   </td>
-                  <td style={{ padding: "8px 14px", fontSize: "0.82rem", color: "#fb923c", fontWeight: 600, whiteSpace: "nowrap" }}>{row.conversions}</td>
+                  <td style={{ padding: "8px 14px", fontSize: "0.82rem", color: "#fb923c", fontWeight: 600, whiteSpace: "nowrap" }}>{row.resultado}</td>
+                  <td style={{ padding: "8px 14px" }}>
+                    <span style={{ fontSize: "0.76rem", fontWeight: 600, color: "#f9fafb", background: "#1a1a1a", border: "1px solid #2a2a2a", borderRadius: 20, padding: "2px 10px", whiteSpace: "nowrap" }}>{row.costoResultado}</span>
+                  </td>
                   <td style={{ padding: "8px 14px", fontSize: "0.82rem", color: "#6b7280", whiteSpace: "nowrap" }}>{row.spend}</td>
                 </tr>
               ))}
