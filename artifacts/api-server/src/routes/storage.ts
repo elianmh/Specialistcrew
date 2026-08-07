@@ -5,7 +5,7 @@ import {
 } from '@workspace/api-zod';
 import { Router, type IRouter, type Request, type Response } from 'express';
 
-import { ObjectPermission } from '../lib/objectAcl';
+import { requireAdmin, requireAuth } from '../middleware/auth';
 import {
   ObjectNotFoundError,
   ObjectStorageService,
@@ -14,37 +14,19 @@ import {
 const router: IRouter = Router();
 const objectStorageService = new ObjectStorageService();
 
-function hasAuthenticatedSession(
-  req: Request,
-): req is Request & { isAuthenticated: () => boolean } {
-  if (
-    !('isAuthenticated' in req) ||
-    typeof req.isAuthenticated !== 'function'
-  ) {
-    return false;
-  }
-
-  return req.isAuthenticated();
-}
-
 /**
  * POST /storage/uploads/request-url
  *
  * Request a presigned URL for file upload.
  * The client sends JSON metadata (name, size, contentType) — NOT the file.
  * Then uploads the file directly to the returned presigned URL.
- * Requires auth middleware so public callers cannot mint write-capable URLs.
+ * Restricted to authenticated admins via Clerk auth.
  */
 router.post(
   '/storage/uploads/request-url',
+  requireAuth,
+  requireAdmin,
   async (req: Request, res: Response) => {
-    // Use Clerk auth — only logged-in admins can request upload URLs
-    const auth = (req as unknown as { auth?: { userId?: string } }).auth;
-    if (!auth?.userId) {
-      res.status(401).json({ error: 'Unauthorized' });
-      return;
-    }
-
     const parsed = RequestUploadUrlBody.safeParse(req.body);
     if (!parsed.success) {
       res.status(400).json({ error: 'Missing or invalid required fields' });
@@ -115,8 +97,8 @@ router.get(
  * GET /storage/objects/*
  *
  * Serve object entities from PRIVATE_OBJECT_DIR.
- * These are served from a separate path from /public-objects and can optionally
- * be protected with authentication or ACL checks based on the use case.
+ * Videos uploaded via the admin are served from here — publicly readable
+ * (no auth required so the carousel can play them without credentials).
  */
 router.get('/storage/objects/*path', async (req: Request, res: Response) => {
   try {
@@ -125,21 +107,6 @@ router.get('/storage/objects/*path', async (req: Request, res: Response) => {
     const objectPath = `/objects/${wildcardPath}`;
     const objectFile =
       await objectStorageService.getObjectEntityFile(objectPath);
-
-    // --- Protected route example (uncomment when using replit-auth) ---
-    // if (!req.isAuthenticated()) {
-    //   res.status(401).json({ error: "Unauthorized" });
-    //   return;
-    // }
-    // const canAccess = await objectStorageService.canAccessObjectEntity({
-    //   userId: req.user.id,
-    //   objectFile,
-    //   requestedPermission: ObjectPermission.READ,
-    // });
-    // if (!canAccess) {
-    //   res.status(403).json({ error: "Forbidden" });
-    //   return;
-    // }
 
     const response = await objectStorageService.downloadObject(objectFile);
 

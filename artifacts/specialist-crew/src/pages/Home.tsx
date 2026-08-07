@@ -340,9 +340,109 @@ function PortfolioMosaicCard({ item }: { item: PortfolioItem }) {
 }
 
 function PortfolioCarousel({ items }: { items: PortfolioItem[] }) {
+  const [idx, setIdx] = useState(0);
+  const total = items.length;
+  const prev = () => setIdx(i => (i - 1 + total) % total);
+  const next = () => setIdx(i => (i + 1) % total);
+
+  useEffect(() => {
+    if (total <= 1) return;
+    const t = setInterval(() => setIdx(i => (i + 1) % total), 5000);
+    return () => clearInterval(t);
+  }, [total]);
+
+  const item = items[idx];
+  const isLinked = item.url && item.url !== "#";
+  let hostname = "";
+  if (isLinked) { try { hostname = new URL(item.url).hostname; } catch { hostname = item.url; } }
+
+  // Detect video type and build embed URL
+  const videoEmbed = (() => {
+    const v = item.videoUrl;
+    if (!v) return null;
+    const ytMatch = v.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+    if (ytMatch) return `https://www.youtube.com/embed/${ytMatch[1]}?autoplay=1&mute=1&loop=1&playlist=${ytMatch[1]}&controls=0&modestbranding=1`;
+    const vmMatch = v.match(/vimeo\.com\/(\d+)/);
+    if (vmMatch) return `https://player.vimeo.com/video/${vmMatch[1]}?autoplay=1&muted=1&loop=1&background=1`;
+    if (v.match(/\.(mp4|webm|ogg)(\?|$)/i) || v.startsWith("/api/storage/objects/")) return v; // direct video
+    return null;
+  })();
+  const isMp4 = videoEmbed && (item.videoUrl?.match(/\.(mp4|webm|ogg)(\?|$)/i) || item.videoUrl?.startsWith("/api/storage/objects/"));
+
+  const inner = (
+    <>
+      {(videoEmbed || item.imageUrl) && (
+        <div className={styles.workCardImg}>
+          {videoEmbed ? (
+            isMp4 ? (
+              <video src={videoEmbed} autoPlay muted loop playsInline style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+            ) : (
+              <iframe
+                src={videoEmbed}
+                style={{ width: "100%", height: "100%", border: "none", display: "block" }}
+                allow="autoplay; fullscreen"
+                title={item.title}
+              />
+            )
+          ) : (
+            <img src={item.imageUrl!} alt={item.title} loading="lazy" />
+          )}
+        </div>
+      )}
+      <div className={styles.workCardTop}>
+        {item.category && <span className={styles.workCategory}>{item.category}</span>}
+        {isLinked && <span className={styles.workArrow}>↗</span>}
+      </div>
+      <h3 className={styles.workTitle}>{item.title}</h3>
+      {item.description && <p className={styles.workDesc}>{item.description}</p>}
+      {item.tags && (
+        <div className={styles.workTags}>
+          {item.tags.split(",").map(t => t.trim()).filter(Boolean).map(tag => (
+            <span key={tag} className={styles.workTag}>{tag}</span>
+          ))}
+        </div>
+      )}
+      {isLinked && <div className={styles.workUrl}>{hostname}</div>}
+    </>
+  );
+
   return (
-    <div className={styles.workGrid}>
-      {items.map(item => <PortfolioMosaicCard key={item.id} item={item} />)}
+    <div className={styles.carouselWrap}>
+      {/* Card */}
+      <div className={styles.carouselStage}>
+        {total > 1 && (
+          <button className={`${styles.carouselArrow} ${styles.carouselArrowLeft}`} onClick={prev} aria-label="Previous">‹</button>
+        )}
+        <div className={styles.carouselCard}>
+          {isLinked ? (
+            <a href={item.url} target="_blank" rel="noopener noreferrer"
+              className={`${styles.workCard} ${item.featured ? styles.workCardFeatured : ""}`}>
+              {inner}
+            </a>
+          ) : (
+            <div className={`${styles.workCard} ${styles.workCardInactive} ${item.featured ? styles.workCardFeatured : ""}`}>
+              {inner}
+            </div>
+          )}
+        </div>
+        {total > 1 && (
+          <button className={`${styles.carouselArrow} ${styles.carouselArrowRight}`} onClick={next} aria-label="Next">›</button>
+        )}
+      </div>
+
+      {/* Dots */}
+      {total > 1 && (
+        <div className={styles.carouselDots}>
+          {items.map((_, i) => (
+            <button
+              key={i}
+              className={`${styles.carouselDot} ${i === idx ? styles.carouselDotActive : ""}`}
+              onClick={() => setIdx(i)}
+              aria-label={`Go to project ${i + 1}`}
+            />
+          ))}
+        </div>
+      )}
     </div>
   );
 }

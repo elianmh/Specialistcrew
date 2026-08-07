@@ -19,6 +19,7 @@ import storageRouter from "./storage";
 const router: IRouter = Router();
 
 router.use(healthRouter);
+router.use(storageRouter);
 router.use("/auth", authRouter);
 router.use("/portal", portalRouter);
 router.use("/admin/leads", leadsRouter);

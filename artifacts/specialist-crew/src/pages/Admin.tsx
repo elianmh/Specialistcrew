@@ -1734,7 +1734,7 @@ function PortfolioView({ toast, onDirtyChange }: { toast: (m: string) => void; o
   const imageInputRef = useRef<HTMLInputElement>(null);
   const videoInputRef = useRef<HTMLInputElement>(null);
   const { uploadFile, isUploading: isUploadingVideo, progress: videoProgress } = useUpload({
-    onSuccess: (res) => {
+    onSuccess: (res: { objectPath: string }) => {
       const url = `/api/storage${res.objectPath}`;
       setForm(f => ({ ...f, videoUrl: url }));
     },

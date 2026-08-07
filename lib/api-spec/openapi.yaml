@@ -38,13 +38,13 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorEnvelope'
+                $ref: '#/components/schemas/ErrorResponse'
         '500':
           description: Failed to generate upload URL.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorEnvelope'
+                $ref: '#/components/schemas/ErrorResponse'
   /storage/objects/{objectPath}:
     get:
       tags: [Storage]
@@ -69,7 +69,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorEnvelope'
+                $ref: '#/components/schemas/ErrorResponse'
   /healthz:
     get:
       operationId: healthCheck
@@ -215,9 +215,3 @@ components:
           type: string
         metadata:
           $ref: '#/components/schemas/UploadUrlRequest'
-    ErrorEnvelope:
-      type: object
-      required: [error]
-      properties:
-        error:
-          type: string

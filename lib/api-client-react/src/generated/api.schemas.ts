@@ -56,7 +56,3 @@ export interface UploadUrlResponse {
   metadata?: UploadUrlRequest;
 }
 
-export interface ErrorEnvelope {
-  error: string;
-}
-
