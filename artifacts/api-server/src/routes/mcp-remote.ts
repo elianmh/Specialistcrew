@@ -1,12 +1,11 @@
 /**
  * Remote MCP HTTP endpoint for Claude.ai web connector.
  *
- * Claude.ai connects to:   https://<domain>/api/mcp-remote/<MCP_API_KEY>
+ * Auth: OAuth 2.0 Bearer token (token == MCP_API_KEY).
+ * Claude.ai discovers auth via /.well-known/oauth-authorization-server,
+ * then goes through /api/mcp-oauth/authorize + /api/mcp-oauth/token.
  *
- * The API key is embedded in the URL path so Claude.ai's connector can
- * authenticate without needing custom header support.
- *
- * Uses MCP StreamableHTTPServerTransport — each request is stateless.
+ * Connect URL for Claude.ai:  https://<domain>/api/mcp-remote
  */
 
 import { Router, type Request, type Response } from "express";
@@ -19,7 +18,26 @@ import { z } from "zod";
 
 const router = Router();
 
-/* ── Key auth via URL param ──────────────────────────────────────────── */
+/* ── Bearer token auth ──────────────────────────────────────────────── */
+
+function extractBearer(req: Request): string | null {
+  const auth = req.headers["authorization"];
+  if (!auth || !auth.startsWith("Bearer ")) return null;
+  return auth.slice(7).trim();
+}
+
+function sendUnauthorized(req: Request, res: Response) {
+  const base = `${req.protocol}://${req.get("host")}`;
+  res.setHeader(
+    "WWW-Authenticate",
+    `Bearer realm="SC Admin", ` +
+    `authorization_uri="${base}/api/mcp-oauth/authorize", ` +
+    `token_uri="${base}/api/mcp-oauth/token"`
+  );
+  res.status(401).json({ error: "unauthorized", message: "Bearer token required" });
+}
+
+/* ── MCP server factory ─────────────────────────────────────────────── */
 
 function createMcpServer() {
   const server = new McpServer({
@@ -219,22 +237,23 @@ function createMcpServer() {
 
 /* ── Route handler ──────────────────────────────────────────────────── */
 
-router.all("/:key", async (req: Request, res: Response) => {
-  const { key } = req.params;
+router.all("/", async (req: Request, res: Response) => {
+  const token = extractBearer(req);
   const expected = process.env["MCP_API_KEY"];
 
   if (!expected) {
     res.status(503).json({ error: "MCP_API_KEY not configured on server" });
     return;
   }
-  if (key !== expected) {
-    res.status(401).json({ error: "Invalid API key" });
+
+  if (!token || token !== expected) {
+    sendUnauthorized(req, res);
     return;
   }
 
   const server = createMcpServer();
   const transport = new StreamableHTTPServerTransport({
-    sessionIdGenerator: undefined, // stateless
+    sessionIdGenerator: undefined, // stateless mode
   });
 
   res.on("close", () => {

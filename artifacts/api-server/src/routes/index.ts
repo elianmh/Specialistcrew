@@ -13,6 +13,7 @@ import cardRouter from "./card";
 import settingsRouter from "./settings";
 import mcpRouter from "./mcp";
 import mcpRemoteRouter from "./mcp-remote";
+import mcpOauthRouter from "./mcp-oauth";
 
 const router: IRouter = Router();
 
@@ -30,5 +31,6 @@ router.use("/card", cardRouter);
 router.use("/admin/settings", settingsRouter);
 router.use("/mcp", mcpRouter);
 router.use("/mcp-remote", mcpRemoteRouter);
+router.use("/mcp-oauth", mcpOauthRouter);
 
 export default router;

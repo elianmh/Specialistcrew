@@ -37,6 +37,19 @@ app.use(express.urlencoded({ extended: true }));
 // Clerk reads CLERK_PUBLISHABLE_KEY and CLERK_SECRET_KEY from env automatically
 app.use(clerkMiddleware());
 
+// OAuth discovery endpoint required by Claude.ai Remote MCP connector (RFC 8414)
+app.get("/.well-known/oauth-authorization-server", (req, res) => {
+  const base = `${req.protocol}://${req.get("host")}`;
+  res.json({
+    issuer: base,
+    authorization_endpoint: `${base}/api/mcp-oauth/authorize`,
+    token_endpoint: `${base}/api/mcp-oauth/token`,
+    response_types_supported: ["code"],
+    grant_types_supported: ["authorization_code"],
+    code_challenge_methods_supported: ["S256", "plain"],
+  });
+});
+
 app.use("/api", router);
 
 export default app;
