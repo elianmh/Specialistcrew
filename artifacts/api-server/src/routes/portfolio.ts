@@ -6,7 +6,7 @@ import { requireAuth, requireAdmin } from "../middleware/auth";
 
 const router = Router();
 
-// Public route — GET all active portfolio items
+// Public route — GET all active + published portfolio items
 router.get("/", async (req, res) => {
   try {
     const items = await db
@@ -14,7 +14,9 @@ router.get("/", async (req, res) => {
       .from(portfolioTable)
       .where(eq(portfolioTable.active, true))
       .orderBy(asc(portfolioTable.sortOrder), asc(portfolioTable.createdAt));
-    res.json({ items });
+    // Filter out drafts — only show status='published' (or legacy rows without status)
+    const published = items.filter(i => !i.status || i.status === "published");
+    res.json({ items: published });
   } catch (err) {
     req.log.error({ err }, "portfolio fetch error");
     res.status(500).json({ error: "Server error" });

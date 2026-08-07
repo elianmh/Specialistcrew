@@ -11,6 +11,7 @@ import faqRouter from "./faq";
 import trackRouter from "./track";
 import cardRouter from "./card";
 import settingsRouter from "./settings";
+import mcpRouter from "./mcp";
 
 const router: IRouter = Router();
 
@@ -26,5 +27,6 @@ router.use("/faq", faqRouter);
 router.use("/track", trackRouter);
 router.use("/card", cardRouter);
 router.use("/admin/settings", settingsRouter);
+router.use("/mcp", mcpRouter);
 
 export default router;

@@ -37,7 +37,8 @@ type Invoice = {
 };
 type PortfolioItem = {
   id: string; title: string; description: string; url: string; imageUrl: string;
-  category: string; tags: string; featured: boolean; active: boolean; sortOrder: string;
+  category: string; tags: string; featured: boolean; active: boolean;
+  status: string; sortOrder: string;
 };
 
 type MetaAdsResult = {
