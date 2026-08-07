@@ -1685,32 +1685,32 @@ function LeadsView({ toast }: { toast: (m: string) => void }) {
 /* ── Meta Ads Results Table ──────────────────────── */
 const META_ADS_DATA = [
   {
-    sector: "Pérgolas & Estructuras Exteriores",
+    sector: "Pergolas & Outdoor Structures",
     reach: "42,100", impressions: "108,600", clicks: "1,820", ctr: "1.68%",
-    resultado: "290 conversaciones", costoResultado: "$5.52 / conv.", spend: "$1,600",
+    resultado: "290 conversations", costoResultado: "$5.52 / conv.", spend: "$1,600",
   },
   {
-    sector: "Cursos Digitales · Emprendimiento",
+    sector: "Digital Courses · Entrepreneurship",
     reach: "67,800", impressions: "171,400", clicks: "3,400", ctr: "1.98%",
-    resultado: "Valor cliente $347", costoResultado: "$0.79 / clic", spend: "$2,686",
+    resultado: "Avg. client value $347", costoResultado: "$0.79 / click", spend: "$2,686",
   },
   {
-    sector: "Reparación & Remodelación de Piscinas",
+    sector: "Pool Repair & Remodeling",
     reach: "19,500", impressions: "50,800", clicks: "612", ctr: "1.21%",
     resultado: "38 leads", costoResultado: "$31.05 / lead", spend: "$1,180",
   },
   {
-    sector: "Joyería Local",
+    sector: "Local Jewelry Store",
     reach: "43,900", impressions: "111,700", clicks: "1,790", ctr: "1.60%",
     resultado: "164 leads", costoResultado: "$4.88 / lead", spend: "$800",
   },
   {
-    sector: "HVAC · Climatización Local",
+    sector: "HVAC · Local Service",
     reach: "22,700", impressions: "57,900", clicks: "706", ctr: "1.22%",
     resultado: "47 leads", costoResultado: "$29.79 / lead", spend: "$1,400",
   },
 ];
-const META_COLS = ["Empresa", "Industria", "Alcance", "Impresiones", "Clics", "CTR", "Resultado", "Costo / resultado", "Inversión"];
+const META_COLS = ["Company", "Industry", "Reach", "Impressions", "Clicks", "CTR", "Key Result", "Cost / Result", "Ad Spend"];
 const META_ROW_H = 52;
 const META_VISIBLE = 5;
 

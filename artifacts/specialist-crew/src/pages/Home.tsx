@@ -712,89 +712,112 @@ export default function Home() {
       </section>
 
       {/* ── Meta Ads Results ──────────────────────────────────────── */}
-      <section style={{ background: "#080808", padding: "72px 0" }}>
-        <div style={{ maxWidth: 1100, margin: "0 auto", padding: "0 24px" }}>
-          <div style={{ marginBottom: 32 }}>
-            <span style={{ fontSize: "0.72rem", fontWeight: 700, color: "#f84125", letterSpacing: "0.12em", textTransform: "uppercase" }}>Meta Ads · Resultados reales</span>
-            <h2 style={{ marginTop: 10, fontSize: "clamp(1.6rem, 3vw, 2.2rem)", fontWeight: 800, color: "#f9fafb", lineHeight: 1.2 }}>
-              Números que hablan por sí solos.
-            </h2>
-            <p style={{ marginTop: 10, color: "#6b7280", fontSize: "0.92rem", maxWidth: 520 }}>
-              Resultados obtenidos en campañas de Meta Ads. Identidades protegidas para respetar la privacidad de cada cliente.
-            </p>
+      <section style={{ background: "#080808", padding: "80px 0" }}>
+        <style>{`
+          @keyframes scFadeUp { from { opacity:0; transform:translateY(6px) } to { opacity:1; transform:translateY(0) } }
+          .sc-meta-row:hover { background: #131313 !important; }
+          .sc-meta-table { width: 100%; border-collapse: collapse; min-width: 860px; }
+          .sc-meta-table thead tr { background: #111 !important; }
+          .sc-meta-table thead th {
+            padding: 14px 18px; text-align: left; font-size: 0.67rem; font-weight: 700;
+            color: #6b7280; text-transform: uppercase; letter-spacing: 0.09em;
+            white-space: nowrap; border-bottom: 1px solid #1f1f1f; background: #111;
+          }
+          .sc-meta-table tbody td { background: transparent; }
+        `}</style>
+        <div style={{ maxWidth: 1160, margin: "0 auto", padding: "0 28px" }}>
+
+          {/* Section header */}
+          <div style={{ marginBottom: 36, display: "flex", alignItems: "flex-end", justifyContent: "space-between", flexWrap: "wrap", gap: 16 }}>
+            <div>
+              <span style={{ fontSize: "0.7rem", fontWeight: 700, color: "#f84125", letterSpacing: "0.14em", textTransform: "uppercase" }}>Meta Ads · Real Results</span>
+              <h2 style={{ margin: "10px 0 8px", fontSize: "clamp(1.7rem, 3vw, 2.4rem)", fontWeight: 800, color: "#f9fafb", lineHeight: 1.15 }}>
+                Numbers that speak for themselves.
+              </h2>
+              <p style={{ color: "#6b7280", fontSize: "0.9rem", maxWidth: 480, margin: 0 }}>
+                Real campaign results across 5 industries. Client identities are protected to respect their privacy.
+              </p>
+            </div>
+            <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "0.72rem", color: "#374151", flexShrink: 0 }}>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              Protected identities · 30-day window
+            </div>
           </div>
 
-          <div style={{ position: "relative" }} onMouseEnter={() => setMetaHov(true)} onMouseLeave={() => setMetaHov(false)}>
-            <style>{`@keyframes scFadeUp { from { opacity:0; transform:translateY(6px) } to { opacity:1; transform:translateY(0) } }`}</style>
-
+          {/* Table card */}
+          <div
+            style={{ position: "relative", border: "1px solid #1c1c1c", borderRadius: 16, overflow: "hidden", background: "#0b0b0b" }}
+            onMouseEnter={() => setMetaHov(true)}
+            onMouseLeave={() => setMetaHov(false)}
+          >
+            {/* Hover tooltip */}
             {metaHov && (
               <div style={{
-                position: "absolute", top: -12, right: 0, zIndex: 10,
-                background: "#111", border: "1px solid #222", borderRadius: 12,
-                padding: "10px 16px", maxWidth: 360, fontSize: "0.78rem", color: "#d1d5db", lineHeight: 1.6,
-                boxShadow: "0 8px 32px rgba(0,0,0,0.8)", animation: "scFadeUp 0.18s ease",
+                position: "absolute", top: 12, right: 12, zIndex: 20,
+                background: "#141414", border: "1px solid #262626", borderRadius: 12,
+                padding: "11px 16px", maxWidth: 320, fontSize: "0.77rem", color: "#9ca3af", lineHeight: 1.65,
+                boxShadow: "0 12px 40px rgba(0,0,0,0.9)", animation: "scFadeUp 0.16s ease",
               }}>
-                <span style={{ fontWeight: 700, color: "#f84125", display: "block", marginBottom: 4 }}>💬 Nota</span>
-                Los nombres de los clientes no se muestran para respetar su privacidad. Los resultados son reales.
-                <span style={{ position: "absolute", bottom: -8, right: 28, width: 0, height: 0, borderLeft: "8px solid transparent", borderRight: "8px solid transparent", borderTop: "8px solid #222" }} />
+                <span style={{ fontWeight: 700, color: "#f84125", display: "block", marginBottom: 3 }}>💬 Note</span>
+                Client names are hidden to protect their privacy. All figures are real campaign results.
               </div>
             )}
 
-            <div style={{ border: "1px solid #1a1a1a", borderRadius: 14, overflow: "hidden", background: "#0d0d0d" }}>
-              {/* Header */}
-              <div style={{ overflowX: "auto" }}>
-                <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 820 }}>
-                  <thead>
-                    <tr style={{ background: "#111", borderBottom: "1px solid #1a1a1a" }}>
-                      {["Empresa", "Industria", "Alcance", "Impresiones", "Clics", "CTR", "Resultado", "Costo / resultado", "Inversión"].map(c => (
-                        <th key={c} style={{ padding: "13px 16px", textAlign: "left", fontSize: "0.68rem", fontWeight: 700, color: "#4b5563", textTransform: "uppercase", letterSpacing: "0.08em", whiteSpace: "nowrap" }}>{c}</th>
-                      ))}
+            {/* Single table — header + body together so columns align */}
+            <div style={{ overflowX: "auto" }}>
+              <table className="sc-meta-table">
+                <thead>
+                  <tr>
+                    <th style={{ width: 56 }}>Logo</th>
+                    <th>Industry</th>
+                    <th>Reach</th>
+                    <th>Impressions</th>
+                    <th>Clicks</th>
+                    <th>CTR</th>
+                    <th>Key Result</th>
+                    <th>Cost / Result</th>
+                    <th>Ad Spend</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {[
+                    { industry: "Pergolas & Outdoor Structures", reach: "42,100", imp: "108,600", clicks: "1,820", ctr: "1.68%", result: "290 conversations",   cost: "$5.52 / conv.",  spend: "$1,600" },
+                    { industry: "Digital Courses · Entrepreneurship", reach: "67,800", imp: "171,400", clicks: "3,400", ctr: "1.98%", result: "Avg. client value $347", cost: "$0.79 / click", spend: "$2,686" },
+                    { industry: "Pool Repair & Remodeling",       reach: "19,500", imp: "50,800",  clicks: "612",   ctr: "1.21%", result: "38 leads",           cost: "$31.05 / lead",  spend: "$1,180" },
+                    { industry: "Local Jewelry Store",            reach: "43,900", imp: "111,700", clicks: "1,790", ctr: "1.60%", result: "164 leads",          cost: "$4.88 / lead",   spend: "$800"   },
+                    { industry: "HVAC · Local Service",           reach: "22,700", imp: "57,900",  clicks: "706",   ctr: "1.22%", result: "47 leads",           cost: "$29.79 / lead",  spend: "$1,400" },
+                  ].map((row, i, arr) => (
+                    <tr key={i} className="sc-meta-row"
+                      style={{ borderBottom: i < arr.length - 1 ? "1px solid #161616" : "none", transition: "background 0.12s" }}>
+                      {/* Logo placeholder */}
+                      <td style={{ padding: "14px 18px" }}>
+                        <div style={{ width: 38, height: 38, borderRadius: 9, background: "#181818", border: "1px solid #242424", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#374151" strokeWidth="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                        </div>
+                      </td>
+                      <td style={{ padding: "14px 18px", fontSize: "0.85rem", color: "#e5e7eb", fontWeight: 600, whiteSpace: "nowrap" }}>{row.industry}</td>
+                      <td style={{ padding: "14px 18px", fontSize: "0.85rem", color: "#a78bfa", fontWeight: 700, whiteSpace: "nowrap" }}>{row.reach}</td>
+                      <td style={{ padding: "14px 18px", fontSize: "0.85rem", color: "#818cf8", whiteSpace: "nowrap" }}>{row.imp}</td>
+                      <td style={{ padding: "14px 18px", fontSize: "0.85rem", color: "#38bdf8", whiteSpace: "nowrap" }}>{row.clicks}</td>
+                      <td style={{ padding: "14px 18px" }}>
+                        <span style={{ fontSize: "0.78rem", fontWeight: 700, color: "#22c55e", background: "rgba(34,197,94,0.12)", borderRadius: 20, padding: "4px 10px", whiteSpace: "nowrap" }}>{row.ctr}</span>
+                      </td>
+                      <td style={{ padding: "14px 18px", fontSize: "0.85rem", color: "#fb923c", fontWeight: 600, whiteSpace: "nowrap" }}>{row.result}</td>
+                      <td style={{ padding: "14px 18px" }}>
+                        <span style={{ fontSize: "0.78rem", fontWeight: 600, color: "#f9fafb", background: "#1a1a1a", border: "1px solid #2a2a2a", borderRadius: 20, padding: "4px 12px", whiteSpace: "nowrap" }}>{row.cost}</span>
+                      </td>
+                      <td style={{ padding: "14px 18px", fontSize: "0.85rem", color: "#4b5563", fontWeight: 500, whiteSpace: "nowrap" }}>{row.spend}</td>
                     </tr>
-                  </thead>
-                </table>
-              </div>
-              {/* Body */}
-              <div style={{ overflowX: "auto" }}>
-                <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 820 }}>
-                  <tbody>
-                    {[
-                      { sector: "Pérgolas & Estructuras Exteriores",    reach: "42,100", imp: "108,600", clicks: "1,820", ctr: "1.68%", resultado: "290 conversaciones",  costo: "$5.52 / conv.",   spend: "$1,600" },
-                      { sector: "Cursos Digitales · Emprendimiento",    reach: "67,800", imp: "171,400", clicks: "3,400", ctr: "1.98%", resultado: "Valor cliente $347",   costo: "$0.79 / clic",   spend: "$2,686" },
-                      { sector: "Reparación & Remodelación de Piscinas",reach: "19,500", imp: "50,800",  clicks: "612",   ctr: "1.21%", resultado: "38 leads",             costo: "$31.05 / lead",  spend: "$1,180" },
-                      { sector: "Joyería Local",                        reach: "43,900", imp: "111,700", clicks: "1,790", ctr: "1.60%", resultado: "164 leads",            costo: "$4.88 / lead",   spend: "$800"   },
-                      { sector: "HVAC · Climatización Local",           reach: "22,700", imp: "57,900",  clicks: "706",   ctr: "1.22%", resultado: "47 leads",             costo: "$29.79 / lead",  spend: "$1,400" },
-                    ].map((row, i, arr) => (
-                      <tr key={i}
-                        style={{ borderBottom: i < arr.length - 1 ? "1px solid #141414" : "none", transition: "background 0.12s" }}
-                        onMouseEnter={e => (e.currentTarget.style.background = "#111")}
-                        onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
-                        <td style={{ padding: "12px 16px" }}>
-                          <div style={{ width: 38, height: 38, borderRadius: 9, background: "#1a1a1a", border: "1px solid #222", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#374151" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-                          </div>
-                        </td>
-                        <td style={{ padding: "12px 16px", fontSize: "0.84rem", color: "#e5e7eb", fontWeight: 500, whiteSpace: "nowrap" }}>{row.sector}</td>
-                        <td style={{ padding: "12px 16px", fontSize: "0.84rem", color: "#a78bfa", fontWeight: 600, whiteSpace: "nowrap" }}>{row.reach}</td>
-                        <td style={{ padding: "12px 16px", fontSize: "0.84rem", color: "#818cf8", whiteSpace: "nowrap" }}>{row.imp}</td>
-                        <td style={{ padding: "12px 16px", fontSize: "0.84rem", color: "#38bdf8", whiteSpace: "nowrap" }}>{row.clicks}</td>
-                        <td style={{ padding: "12px 16px" }}>
-                          <span style={{ fontSize: "0.77rem", fontWeight: 700, color: "#22c55e", background: "rgba(34,197,94,0.1)", borderRadius: 20, padding: "3px 10px" }}>{row.ctr}</span>
-                        </td>
-                        <td style={{ padding: "12px 16px", fontSize: "0.84rem", color: "#fb923c", fontWeight: 600, whiteSpace: "nowrap" }}>{row.resultado}</td>
-                        <td style={{ padding: "12px 16px" }}>
-                          <span style={{ fontSize: "0.77rem", fontWeight: 600, color: "#f9fafb", background: "#1a1a1a", border: "1px solid #2a2a2a", borderRadius: 20, padding: "3px 10px", whiteSpace: "nowrap" }}>{row.costo}</span>
-                        </td>
-                        <td style={{ padding: "12px 16px", fontSize: "0.84rem", color: "#6b7280", whiteSpace: "nowrap" }}>{row.spend}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              <div style={{ height: 2, background: "linear-gradient(90deg,#f84125 0%,#a855f7 50%,#3b82f6 100%)", opacity: 0.4 }} />
-              <div style={{ padding: "8px 16px", fontSize: "0.7rem", color: "#374151", display: "flex", alignItems: "center", gap: 5 }}>
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-                Identidades protegidas · Resultados verificados · Período: 30 días por campaña
-              </div>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Footer bar */}
+            <div style={{ height: 2, background: "linear-gradient(90deg,#f84125 0%,#a855f7 50%,#3b82f6 100%)", opacity: 0.5 }} />
+            <div style={{ padding: "9px 18px", fontSize: "0.69rem", color: "#374151", display: "flex", alignItems: "center", gap: 6, background: "#0b0b0b" }}>
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+              Verified results · Identities protected · 30-day campaign window per row
             </div>
           </div>
         </div>
