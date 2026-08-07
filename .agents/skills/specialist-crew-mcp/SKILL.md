@@ -1,0 +1,121 @@
+---
+name: specialist-crew-mcp
+description: Manage Specialist Crew CRM content via MCP tools. Use when the user asks to update Meta Ads results, add/edit/publish portfolio projects, or manage content in the admin panel using Claude. Covers all MCP tool calls, screenshot interpretation workflow, and draft→publish flow.
+---
+
+# Specialist Crew MCP — Content Management
+
+This skill lets you manage live content on **myspecialistcrew.com** directly from Claude using the MCP server connected to the Specialist Crew API.
+
+## Connection
+
+The MCP server authenticates with `X-MCP-Api-Key`. It must be running locally and connected to Claude Desktop before any tool calls work. If a tool returns a 401 or 503 error, the key is wrong or `MCP_API_KEY` is not set on the server.
+
+- **Dev API:** Replit dev URL (changes per session)
+- **Production API:** `https://<published-domain>/api/mcp/`
+
+---
+
+## Available Tools
+
+### Meta Ads Results
+
+| Tool | Purpose |
+|---|---|
+| `list_meta_ads` | Fetch all rows currently in the table |
+| `create_meta_ads_row` | Add a new row (visible immediately) |
+| `update_meta_ads_row` | Patch any fields by row ID |
+| `delete_meta_ads_row` | Permanently remove a row |
+
+**Row fields:**
+- `sector` — Industry label shown in the table (required)
+- `reach` — e.g. `"142,300"`
+- `impressions` — e.g. `"312,800"`
+- `clicks` — e.g. `"4,210"`
+- `ctr` — shown as orange badge, e.g. `"2.1%"`
+- `conversions` — key result shown in orange bold, e.g. `"87 leads"`
+- `spend` — ad budget, e.g. `"$3,200"`
+- `sortOrder` — integer, lower = appears first
+
+### Portfolio Projects
+
+| Tool | Purpose |
+|---|---|
+| `list_portfolio` | List ALL projects including drafts |
+| `create_portfolio_draft` | Create a new draft (NOT visible on site yet) |
+| `update_portfolio_project` | Edit content fields by ID |
+| `publish_portfolio_project` | Make a draft live on the public website |
+| `unpublish_portfolio_project` | Move published → draft (hides from site) |
+| `delete_portfolio_project` | Permanently delete |
+
+**Project fields:**
+- `title` — required
+- `description` — short blurb
+- `url` — link to the live project or case study
+- `imageUrl` — cover image URL
+- `category` — e.g. `"Meta Ads"`, `"Web Design"`
+- `tags` — comma-separated, e.g. `"ecommerce,shopify,meta"`
+- `featured` — boolean, shows as starred
+- `sortOrder` — integer
+
+**Status flow:**
+```
+create_portfolio_draft  →  (admin reviews in panel)  →  publish_portfolio_project
+                                                    ↑
+                              unpublish_portfolio_project (to revise)
+```
+
+Drafts show a yellow **Draft** badge in the admin and never appear on the public site. Publishing sets `status='published'` and `active=true`.
+
+---
+
+## Workflow: Update Meta Ads from a Screenshot
+
+When the user shares a screenshot of the current table or new campaign data:
+
+1. Call `list_meta_ads` to see current rows and their IDs.
+2. Compare screenshot data to existing rows by sector name.
+3. For rows that changed: call `update_meta_ads_row` with only the changed fields.
+4. For new rows not in the DB: call `create_meta_ads_row`.
+5. For rows in the DB not in the screenshot (if user says to remove them): call `delete_meta_ads_row`.
+6. Confirm changes with a summary.
+
+**Example exchange:**
+> User: "Here's the new HVAC data — CTR went to 3.4%, 102 leads, spend $4,100"
+> 1. `list_meta_ads` → find HVAC row, get its ID
+> 2. `update_meta_ads_row({ id: "...", ctr: "3.4%", conversions: "102 leads", spend: "$4,100" })`
+> 3. Reply: "Updated HVAC row — CTR is now 3.4%, 102 leads, $4,100 spend."
+
+---
+
+## Workflow: Add a Portfolio Project (Draft → Publish)
+
+1. User describes the project or pastes content.
+2. Call `create_portfolio_draft` with all available fields.
+3. Report the created ID and confirm it is **Draft** (not live yet).
+4. User reviews it in the admin panel (Portfolio section → yellow "Draft" badge).
+5. User tells you to publish: call `publish_portfolio_project({ id: "..." })`.
+6. Confirm it is now live on the public site.
+
+**Example:**
+> User: "Agrega un proyecto: Pergola Campaign de HVAC Solutions, Meta Ads, resultados de 87 leads"
+> → `create_portfolio_draft({ title: "Pergola Campaign", category: "Meta Ads", description: "87 leads generados para HVAC Solutions", tags: "meta ads,hvac,leads" })`
+> → Reply: "Draft creado (ID: abc123). Puedes verlo en el panel admin con el badge 'Draft'. Cuando quieras que aparezca en el sitio dime y lo publico."
+
+---
+
+## Key Rules
+
+- **Never publish without the user's explicit approval.** Always create as draft first unless the user specifically says "publish it now."
+- **IDs are UUIDs** — always call `list_meta_ads` or `list_portfolio` first to get them; never guess.
+- **sortOrder** controls display order — ask the user if order matters before assigning.
+- **imageUrl** is a full URL or a local path like `/portfolio/name.png` — confirm with the user before setting.
+- If a tool call fails with a network error, remind the user that the MCP server must be running locally and connected to Claude Desktop.
+
+---
+
+## Admin Panel Reference
+
+- **Portfolio section** → shows all projects including drafts. Yellow "Draft" badge = not live. Green "Publish" button makes it live.
+- **Meta Ads Results section** → directly reflects what the public table shows. Changes via MCP are instant.
+- **Public URL:** `myspecialistcrew.com` → "Numbers that speak for themselves" section shows the Meta Ads table. Portfolio projects appear in "Our Projects" section.
