@@ -273,6 +273,9 @@ function PortfolioMosaicCard({ item }: { item: PortfolioItem }) {
   let hostname = "";
   if (isLinked) { try { hostname = new URL(item.url).hostname; } catch { hostname = item.url; } }
 
+  // needsFixedRatio = true when media has no intrinsic height (iframe/video)
+  const needsFixedRatio = thumb?.kind === "mp4" || (thumb?.kind === "yt" && playing);
+
   const media = (() => {
     if (!thumb && !item.imageUrl) return null;
     if (thumb?.kind === "mp4") {
@@ -286,10 +289,10 @@ function PortfolioMosaicCard({ item }: { item: PortfolioItem }) {
     }
     if (thumb?.kind === "yt") {
       return playing ? (
-        <iframe src={thumb.embed} style={{ width: "100%", height: "100%", border: "none" }} allow="autoplay; fullscreen" title={item.title} />
+        <iframe src={thumb.embed} style={{ width: "100%", height: "100%", border: "none", display: "block" }} allow="autoplay; fullscreen" title={item.title} />
       ) : (
-        <div style={{ position: "relative", width: "100%", height: "100%", cursor: "pointer" }} onClick={e => { e.preventDefault(); setPlaying(true); }}>
-          <img src={thumb.thumb} alt={item.title} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+        <div style={{ position: "relative", cursor: "pointer" }} onClick={e => { e.preventDefault(); setPlaying(true); }}>
+          <img src={thumb.thumb} alt={item.title} style={{ width: "100%", height: "auto", display: "block" }} />
           <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(0,0,0,0.25)" }}>
             <div style={{ width: 48, height: 48, borderRadius: "50%", background: "rgba(255,255,255,0.92)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 20 }}>▶</div>
           </div>
@@ -299,14 +302,14 @@ function PortfolioMosaicCard({ item }: { item: PortfolioItem }) {
     // vimeo or image fallback
     if (item.imageUrl) {
       return thumb?.kind === "vimeo" ? (
-        <div style={{ position: "relative", width: "100%", height: "100%" }}>
-          <img src={item.imageUrl} alt={item.title} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} loading="lazy" />
+        <div style={{ position: "relative" }}>
+          <img src={item.imageUrl} alt={item.title} style={{ width: "100%", height: "auto", display: "block" }} loading="lazy" />
           <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(0,0,0,0.18)" }}>
             <div style={{ width: 40, height: 40, borderRadius: "50%", background: "rgba(255,255,255,0.88)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 16 }}>▶</div>
           </div>
         </div>
       ) : (
-        <img src={item.imageUrl} alt={item.title} loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top", display: "block" }} />
+        <img src={item.imageUrl} alt={item.title} loading="lazy" style={{ width: "100%", height: "auto", display: "block" }} />
       );
     }
     return null;
@@ -314,7 +317,12 @@ function PortfolioMosaicCard({ item }: { item: PortfolioItem }) {
 
   const inner = (
     <>
-      {media && <div className={styles.workCardImg}>{media}</div>}
+      {media && (
+        <div
+          className={styles.workCardImg}
+          style={needsFixedRatio ? { aspectRatio: "16/9" } : undefined}
+        >{media}</div>
+      )}
       <div className={styles.workCardTop}>
         {item.category && <span className={styles.workCategory}>{item.category}</span>}
         {isLinked && <span className={styles.workArrow}>↗</span>}
@@ -372,7 +380,10 @@ function PortfolioCarousel({ items }: { items: PortfolioItem[] }) {
   const inner = (
     <>
       {(videoEmbed || item.imageUrl) && (
-        <div className={styles.workCardImg}>
+        <div
+          className={styles.workCardImg}
+          style={videoEmbed ? { aspectRatio: "16/9" } : undefined}
+        >
           {videoEmbed ? (
             isMp4 ? (
               <video src={videoEmbed} autoPlay muted loop playsInline style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
@@ -385,7 +396,7 @@ function PortfolioCarousel({ items }: { items: PortfolioItem[] }) {
               />
             )
           ) : (
-            <img src={item.imageUrl!} alt={item.title} loading="lazy" />
+            <img src={item.imageUrl!} alt={item.title} loading="lazy" style={{ width: "100%", height: "auto", display: "block" }} />
           )}
         </div>
       )}
