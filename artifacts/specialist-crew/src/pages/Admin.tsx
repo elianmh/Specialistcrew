@@ -1763,6 +1763,24 @@ function PortfolioView({ toast, onDirtyChange }: { toast: (m: string) => void; o
     toast("Project deleted");
   };
 
+  const handlePublish = async (id: string) => {
+    await fetch(`/api/portfolio/admin/${id}`, {
+      method: "PATCH", headers: { "Content-Type": "application/json" },
+      credentials: "include", body: JSON.stringify({ status: "published", active: true }),
+    });
+    fetchItems();
+    toast("Project published — now visible on the site");
+  };
+
+  const handleUnpublish = async (id: string) => {
+    await fetch(`/api/portfolio/admin/${id}`, {
+      method: "PATCH", headers: { "Content-Type": "application/json" },
+      credentials: "include", body: JSON.stringify({ status: "draft", active: false }),
+    });
+    fetchItems();
+    toast("Project moved back to draft");
+  };
+
   const getSafeHostname = (url: string) => {
     try { return new URL(url).hostname; } catch { return url; }
   };
@@ -1939,17 +1957,31 @@ function PortfolioView({ toast, onDirtyChange }: { toast: (m: string) => void; o
         ) : (
           <table>
             <thead>
-              <tr><th>Title</th><th>Category</th><th>URL</th><th>Tags</th><th>Featured</th><th>Status</th><th>Actions</th></tr>
+              <tr><th>Title</th><th>Category</th><th>URL</th><th>Tags</th><th>Featured</th><th>Visibility</th><th>Actions</th></tr>
             </thead>
             <tbody>
-              {items.map(item => (
+              {items.map(item => {
+                const isDraft = !item.status || item.status === "draft";
+                return (
                 <tr key={item.id}>
-                  <td><div className={styles.leadName}>{item.title}</div>{item.description && <div className={styles.leadSub}>{item.description.slice(0, 60)}{item.description.length > 60 ? "…" : ""}</div>}</td>
+                  <td>
+                    <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                      <div className={styles.leadName}>{item.title}</div>
+                      {isDraft && (
+                        <span style={{ fontSize: "0.6rem", fontWeight: 700, color: "#f59e0b", background: "rgba(245,158,11,0.12)", border: "1px solid rgba(245,158,11,0.3)", borderRadius: 4, padding: "1px 6px", textTransform: "uppercase", letterSpacing: "0.06em", flexShrink: 0 }}>
+                          Draft
+                        </span>
+                      )}
+                    </div>
+                    {item.description && <div className={styles.leadSub}>{item.description.slice(0, 60)}{item.description.length > 60 ? "…" : ""}</div>}
+                  </td>
                   <td className={styles.muted}>{item.category || "—"}</td>
                   <td>
-                    <a href={item.url} target="_blank" rel="noopener noreferrer" className={styles.urlLink}>
-                      {getSafeHostname(item.url)}
-                    </a>
+                    {item.url ? (
+                      <a href={item.url} target="_blank" rel="noopener noreferrer" className={styles.urlLink}>
+                        {getSafeHostname(item.url)}
+                      </a>
+                    ) : <span className={styles.muted}>—</span>}
                   </td>
                   <td>
                     {item.tags ? (
@@ -1966,19 +1998,37 @@ function PortfolioView({ toast, onDirtyChange }: { toast: (m: string) => void; o
                     </span>
                   </td>
                   <td>
-                    <span className={`${styles.pill} ${item.active ? styles.pillActive : styles.pillHidden}`}>
-                      {item.active ? "Active" : "Hidden"}
-                    </span>
+                    {isDraft ? (
+                      <span className={`${styles.pill} ${styles.pillHidden}`}>Draft</span>
+                    ) : (
+                      <span className={`${styles.pill} ${item.active ? styles.pillActive : styles.pillHidden}`}>
+                        {item.active ? "Published" : "Hidden"}
+                      </span>
+                    )}
                   </td>
                   <td>
                     <div className={styles.actionGroup}>
                       <button className={styles.btnIcon} onClick={() => handleToggle(item.id, "featured", item.featured)} title="Toggle featured">★</button>
-                      <button className={styles.btnIcon} onClick={() => handleToggle(item.id, "active", item.active)} title="Toggle visibility">{item.active ? "On" : "Off"}</button>
+                      {isDraft ? (
+                        <button
+                          className={`${styles.btn} ${styles.btnSm}`}
+                          style={{ background: "#16a34a", color: "#fff", border: "none" }}
+                          onClick={() => handlePublish(item.id)}
+                          title="Publish — makes it visible on the website"
+                        >Publish</button>
+                      ) : (
+                        <button
+                          className={`${styles.btn} ${styles.btnSm}`}
+                          style={{ background: "transparent", color: "#6b7280", border: "1px solid #e5e7eb" }}
+                          onClick={() => handleUnpublish(item.id)}
+                          title="Move back to draft — hides from website"
+                        >Unpublish</button>
+                      )}
                       <button className={`${styles.btn} ${styles.btnDanger} ${styles.btnSm}`} onClick={() => handleDelete(item.id)}>Del</button>
                     </div>
                   </td>
                 </tr>
-              ))}
+              );})}
             </tbody>
           </table>
         )}

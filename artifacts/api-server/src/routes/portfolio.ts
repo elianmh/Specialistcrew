@@ -80,7 +80,7 @@ router.post("/admin", async (req, res) => {
 
 router.patch("/admin/:id", async (req, res) => {
   const { id } = req.params;
-  const { title, description, url, imageUrl, category, tags, featured, active, sortOrder } = req.body;
+  const { title, description, url, imageUrl, category, tags, featured, active, status, sortOrder } = req.body;
   try {
     await db.update(portfolioTable).set({
       ...(title !== undefined && { title }),
@@ -91,6 +91,7 @@ router.patch("/admin/:id", async (req, res) => {
       ...(tags !== undefined && { tags }),
       ...(featured !== undefined && { featured: !!featured }),
       ...(active !== undefined && { active: !!active }),
+      ...(status !== undefined && { status }),
       ...(sortOrder !== undefined && { sortOrder: String(sortOrder) }),
     }).where(eq(portfolioTable.id, id));
     res.json({ ok: true });
