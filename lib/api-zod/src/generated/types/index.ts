@@ -6,9 +6,12 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './errorEnvelope';
 export * from './errorResponse';
 export * from './healthStatus';
 export * from './portalChat';
 export * from './portalData';
 export * from './portalProject';
 export * from './portalTask';
+export * from './uploadUrlRequest';
+export * from './uploadUrlResponse';

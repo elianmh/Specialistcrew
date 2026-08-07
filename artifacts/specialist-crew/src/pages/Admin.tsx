@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback, useRef, useMemo } from "react";
+import { useUpload } from "@workspace/object-storage-web";
 import { CardPreview, type CardPreviewData } from "../components/CardPreview";
 import { useLocation } from "wouter";
 import { useUser, useClerk } from "@clerk/react";
@@ -1731,6 +1732,14 @@ function PortfolioView({ toast, onDirtyChange }: { toast: (m: string) => void; o
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
   const imageInputRef = useRef<HTMLInputElement>(null);
+  const videoInputRef = useRef<HTMLInputElement>(null);
+  const { uploadFile, isUploading: isUploadingVideo, progress: videoProgress } = useUpload({
+    onSuccess: (res) => {
+      const url = `/api/storage${res.objectPath}`;
+      setForm(f => ({ ...f, videoUrl: url }));
+    },
+    onError: () => setFormError("Error al subir el video. Intenta de nuevo."),
+  });
 
   // Build the full subdomain URL whenever subdomain fields change
   const builtSubUrl = form.subPrefix && form.subDomain
@@ -1985,17 +1994,50 @@ function PortfolioView({ toast, onDirtyChange }: { toast: (m: string) => void; o
             </div>
             <div className={`${styles.field} ${styles.fieldFull}`}>
               <label className={styles.fieldLabel}>Video del proyecto <span style={{ fontWeight: 400, color: "#9ca3af" }}>(opcional)</span></label>
+              {/* File upload */}
+              <input
+                ref={videoInputRef}
+                type="file"
+                accept="video/mp4,video/webm,video/ogg,video/*"
+                style={{ display: "none" }}
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  if (file.size > 50 * 1024 * 1024) { setFormError("El video no puede pesar más de 50 MB."); return; }
+                  await uploadFile(file);
+                  e.target.value = "";
+                }}
+              />
+              <div style={{ display: "flex", gap: 8, marginBottom: 8, flexWrap: "wrap", alignItems: "center" }}>
+                <button
+                  type="button"
+                  className={`${styles.btn} ${styles.btnSm}`}
+                  style={{ border: "1px solid #e5e7eb" }}
+                  onClick={() => videoInputRef.current?.click()}
+                  disabled={isUploadingVideo}
+                >
+                  {isUploadingVideo ? `Subiendo… ${videoProgress}%` : "📹 Subir archivo de video"}
+                </button>
+                {form.videoUrl && !isUploadingVideo && (
+                  <button type="button" className={`${styles.btn} ${styles.btnSm}`} style={{ border: "1px solid #fca5a5", color: "#dc2626" }}
+                    onClick={() => setForm(f => ({ ...f, videoUrl: "" }))}>Quitar video</button>
+                )}
+              </div>
+              {/* URL fallback */}
               <input
                 className={styles.fieldInput}
-                placeholder="https://... (link directo .mp4, YouTube o Vimeo)"
+                placeholder="O pega un link: YouTube, Vimeo, o .mp4 directo"
                 value={form.videoUrl}
                 onChange={e => setForm(f => ({ ...f, videoUrl: e.target.value }))}
+                disabled={isUploadingVideo}
               />
-              <p style={{ fontSize: "0.72rem", color: "#9ca3af", marginTop: 3 }}>
-                Acepta: link directo <code>.mp4</code>, YouTube (<code>youtube.com/watch?v=...</code>) o Vimeo (<code>vimeo.com/...</code>). El video se muestra en el carrusel.
-              </p>
-              {form.videoUrl && (
-                <p style={{ fontSize: "0.72rem", color: "#16a34a", marginTop: 4 }}>✓ Video configurado</p>
+              {isUploadingVideo && (
+                <div style={{ marginTop: 6, height: 4, borderRadius: 2, background: "#e5e7eb", overflow: "hidden" }}>
+                  <div style={{ height: "100%", width: `${videoProgress}%`, background: "#6366f1", transition: "width 0.3s" }} />
+                </div>
+              )}
+              {form.videoUrl && !isUploadingVideo && (
+                <p style={{ fontSize: "0.72rem", color: "#16a34a", marginTop: 4 }}>✓ Video listo</p>
               )}
             </div>
             <div className={`${styles.field} ${styles.fieldFull}`}>

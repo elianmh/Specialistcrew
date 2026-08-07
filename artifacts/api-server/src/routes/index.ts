@@ -14,6 +14,7 @@ import settingsRouter from "./settings";
 import mcpRouter from "./mcp";
 import mcpRemoteRouter from "./mcp-remote";
 import mcpOauthRouter from "./mcp-oauth";
+import storageRouter from "./storage";
 
 const router: IRouter = Router();
 
@@ -32,5 +33,6 @@ router.use("/admin/settings", settingsRouter);
 router.use("/mcp", mcpRouter);
 router.use("/mcp-remote", mcpRemoteRouter);
 router.use("/mcp-oauth", mcpOauthRouter);
+router.use(storageRouter);
 
 export default router;
