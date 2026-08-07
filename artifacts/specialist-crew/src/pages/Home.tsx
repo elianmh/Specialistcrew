@@ -20,6 +20,19 @@ type PortfolioItem = {
   featured: boolean;
 };
 
+type MetaAdsResult = {
+  id: string;
+  sector: string;
+  reach: string;
+  impressions: string;
+  clicks: string;
+  ctr: string;
+  conversions: string;
+  spend: string;
+  imageUrl: string;
+  sortOrder: number;
+};
+
 const MENU_LINKS = [
   { label: "Services", href: "#services" },
   { label: "Our Work", href: "#work" },
@@ -253,12 +266,21 @@ export default function Home() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [portfolioItems, setPortfolioItems] = useState<PortfolioItem[]>([]);
   const [metaHov, setMetaHov] = useState(false);
+  const [metaAdsRows, setMetaAdsRows] = useState<MetaAdsResult[]>([]);
+  const [metaAdsLoading, setMetaAdsLoading] = useState(true);
 
   useEffect(() => {
     fetch("/api/portfolio")
       .then(r => r.json())
       .then(d => setPortfolioItems(d.items || []))
       .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    fetch("/api/portfolio/meta-ads-results")
+      .then(r => r.json())
+      .then(d => { setMetaAdsRows(d.rows || []); setMetaAdsLoading(false); })
+      .catch(() => setMetaAdsLoading(false));
   }, []);
 
   useEffect(() => {
@@ -735,7 +757,7 @@ export default function Home() {
                 Numbers that speak for themselves.
               </h2>
               <p style={{ color: "#6b7280", fontSize: "0.9rem", maxWidth: 480, margin: 0 }}>
-                Real campaign results across 5 industries. Client identities are protected to respect their privacy.
+                Real campaign results across multiple industries. Client identities are protected to respect their privacy.
               </p>
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "0.72rem", color: "#374151", flexShrink: 0 }}>
@@ -774,41 +796,49 @@ export default function Home() {
                     <th>Impressions</th>
                     <th>Clicks</th>
                     <th>CTR</th>
-                    <th>Key Result</th>
-                    <th>Cost / Result</th>
+                    <th>Conversions</th>
                     <th>Ad Spend</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {[
-                    { industry: "Pergolas & Outdoor Structures", reach: "42,100", imp: "108,600", clicks: "1,820", ctr: "1.68%", result: "290 conversations",   cost: "$5.52 / conv.",  spend: "$1,600" },
-                    { industry: "Digital Courses · Entrepreneurship", reach: "67,800", imp: "171,400", clicks: "3,400", ctr: "1.98%", result: "Avg. client value $347", cost: "$0.79 / click", spend: "$2,686" },
-                    { industry: "Pool Repair & Remodeling",       reach: "19,500", imp: "50,800",  clicks: "612",   ctr: "1.21%", result: "38 leads",           cost: "$31.05 / lead",  spend: "$1,180" },
-                    { industry: "Local Jewelry Store",            reach: "43,900", imp: "111,700", clicks: "1,790", ctr: "1.60%", result: "164 leads",          cost: "$4.88 / lead",   spend: "$800"   },
-                    { industry: "HVAC · Local Service",           reach: "22,700", imp: "57,900",  clicks: "706",   ctr: "1.22%", result: "47 leads",           cost: "$29.79 / lead",  spend: "$1,400" },
-                  ].map((row, i, arr) => (
-                    <tr key={i} className="sc-meta-row"
-                      style={{ borderBottom: i < arr.length - 1 ? "1px solid #161616" : "none", transition: "background 0.12s" }}>
-                      {/* Logo placeholder */}
-                      <td style={{ padding: "14px 18px" }}>
-                        <div style={{ width: 38, height: 38, borderRadius: 9, background: "#181818", border: "1px solid #242424", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#374151" strokeWidth="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-                        </div>
+                  {metaAdsLoading ? (
+                    <tr>
+                      <td colSpan={8} style={{ padding: "28px 18px", fontSize: "0.85rem", color: "#6b7280", textAlign: "center" }}>
+                        Loading results…
                       </td>
-                      <td style={{ padding: "14px 18px", fontSize: "0.85rem", color: "#e5e7eb", fontWeight: 600, whiteSpace: "nowrap" }}>{row.industry}</td>
-                      <td style={{ padding: "14px 18px", fontSize: "0.85rem", color: "#a78bfa", fontWeight: 700, whiteSpace: "nowrap" }}>{row.reach}</td>
-                      <td style={{ padding: "14px 18px", fontSize: "0.85rem", color: "#818cf8", whiteSpace: "nowrap" }}>{row.imp}</td>
-                      <td style={{ padding: "14px 18px", fontSize: "0.85rem", color: "#38bdf8", whiteSpace: "nowrap" }}>{row.clicks}</td>
-                      <td style={{ padding: "14px 18px" }}>
-                        <span style={{ fontSize: "0.78rem", fontWeight: 700, color: "#22c55e", background: "rgba(34,197,94,0.12)", borderRadius: 20, padding: "4px 10px", whiteSpace: "nowrap" }}>{row.ctr}</span>
-                      </td>
-                      <td style={{ padding: "14px 18px", fontSize: "0.85rem", color: "#fb923c", fontWeight: 600, whiteSpace: "nowrap" }}>{row.result}</td>
-                      <td style={{ padding: "14px 18px" }}>
-                        <span style={{ fontSize: "0.78rem", fontWeight: 600, color: "#f9fafb", background: "#1a1a1a", border: "1px solid #2a2a2a", borderRadius: 20, padding: "4px 12px", whiteSpace: "nowrap" }}>{row.cost}</span>
-                      </td>
-                      <td style={{ padding: "14px 18px", fontSize: "0.85rem", color: "#4b5563", fontWeight: 500, whiteSpace: "nowrap" }}>{row.spend}</td>
                     </tr>
-                  ))}
+                  ) : metaAdsRows.length === 0 ? (
+                    <tr>
+                      <td colSpan={8} style={{ padding: "40px 18px", textAlign: "center" }}>
+                        <div style={{ fontSize: "0.9rem", color: "#4b5563", marginBottom: 6 }}>Results coming soon.</div>
+                        <div style={{ fontSize: "0.78rem", color: "#374151" }}>We're compiling verified campaign data — check back shortly.</div>
+                      </td>
+                    </tr>
+                  ) : (
+                    metaAdsRows.map((row, i) => (
+                      <tr key={row.id} className="sc-meta-row"
+                        style={{ borderBottom: i < metaAdsRows.length - 1 ? "1px solid #161616" : "none", transition: "background 0.12s" }}>
+                        <td style={{ padding: "14px 18px" }}>
+                          {row.imageUrl ? (
+                            <img src={row.imageUrl} alt={row.sector} style={{ width: 38, height: 38, borderRadius: 9, objectFit: "cover", border: "1px solid #242424" }} />
+                          ) : (
+                            <div style={{ width: 38, height: 38, borderRadius: 9, background: "#181818", border: "1px solid #242424", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#374151" strokeWidth="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                            </div>
+                          )}
+                        </td>
+                        <td style={{ padding: "14px 18px", fontSize: "0.85rem", color: "#e5e7eb", fontWeight: 600, whiteSpace: "nowrap" }}>{row.sector}</td>
+                        <td style={{ padding: "14px 18px", fontSize: "0.85rem", color: "#a78bfa", fontWeight: 700, whiteSpace: "nowrap" }}>{row.reach || "—"}</td>
+                        <td style={{ padding: "14px 18px", fontSize: "0.85rem", color: "#818cf8", whiteSpace: "nowrap" }}>{row.impressions || "—"}</td>
+                        <td style={{ padding: "14px 18px", fontSize: "0.85rem", color: "#38bdf8", whiteSpace: "nowrap" }}>{row.clicks || "—"}</td>
+                        <td style={{ padding: "14px 18px" }}>
+                          <span style={{ fontSize: "0.78rem", fontWeight: 700, color: "#22c55e", background: "rgba(34,197,94,0.12)", borderRadius: 20, padding: "4px 10px", whiteSpace: "nowrap" }}>{row.ctr || "—"}</span>
+                        </td>
+                        <td style={{ padding: "14px 18px", fontSize: "0.85rem", color: "#fb923c", fontWeight: 600, whiteSpace: "nowrap" }}>{row.conversions || "—"}</td>
+                        <td style={{ padding: "14px 18px", fontSize: "0.85rem", color: "#4b5563", fontWeight: 500, whiteSpace: "nowrap" }}>{row.spend || "—"}</td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>
