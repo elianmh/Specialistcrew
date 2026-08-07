@@ -30,6 +30,10 @@ function NativeTabLayout() {
           <Label>Leads</Label>
         </NativeTabs.Trigger>
       )}
+      <NativeTabs.Trigger name="meta-ads">
+        <Icon sf={{ default: "chart.bar", selected: "chart.bar.fill" }} />
+        <Label>Meta Ads</Label>
+      </NativeTabs.Trigger>
       <NativeTabs.Trigger name="profile">
         <Icon sf={{ default: "person", selected: "person.fill" }} />
         <Label>Profile</Label>
@@ -112,6 +116,18 @@ function ClassicTabLayout() {
               <SymbolView name="person.2" tintColor={color} size={22} />
             ) : (
               <Feather name="users" size={20} color={color} />
+            ),
+        }}
+      />
+      <Tabs.Screen
+        name="meta-ads"
+        options={{
+          title: "Meta Ads",
+          tabBarIcon: ({ color }) =>
+            isIOS ? (
+              <SymbolView name="chart.bar" tintColor={color} size={22} />
+            ) : (
+              <Feather name="bar-chart-2" size={20} color={color} />
             ),
         }}
       />

@@ -31,6 +31,21 @@ export const api = {
       method: "PATCH",
       body: JSON.stringify(body),
     }),
+  getMetaAdsResults: () => apiFetch("/api/portfolio/meta-ads-results"),
+};
+
+export type MetaAdsResult = {
+  id: string;
+  sector: string;
+  reach: string | null;
+  impressions: string | null;
+  clicks: string | null;
+  ctr: string | null;
+  conversions: string | null;
+  spend: string | null;
+  imageUrl: string | null;
+  sortOrder: string | null;
+  createdAt: string;
 };
 
 export type Task = { id: string; title: string; completed: boolean };
