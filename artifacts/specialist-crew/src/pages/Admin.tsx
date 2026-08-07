@@ -1693,7 +1693,7 @@ const META_VISIBLE = 5;
 const EMPTY_META_FORM = { sector: "", reach: "", impressions: "", clicks: "", ctr: "", conversions: "", spend: "", imageUrl: "" };
 
 /* ── Portfolio View ─────────────────────────────── */
-function PortfolioView({ toast }: { toast: (m: string) => void }) {
+function PortfolioView({ toast, onDirtyChange }: { toast: (m: string) => void; onDirtyChange?: (dirty: boolean) => void }) {
   const [items, setItems] = useState<PortfolioItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
@@ -1921,7 +1921,7 @@ function PortfolioView({ toast }: { toast: (m: string) => void }) {
       )}
 
       {/* ── Meta Ads Results Table ─────────────────────────────────── */}
-      <MetaAdsAdminSection toast={toast} />
+      <MetaAdsAdminSection toast={toast} onDirtyChange={onDirtyChange} />
 
       <div className={styles.tableWrap}>
         <div className={styles.tableHeader}>
@@ -4267,7 +4267,7 @@ const NAV: { view: View; label: string; section: string }[] = [
 ];
 
 /* ── Meta Ads View ──────────────────────────────── */
-function MetaAdsView({ toast }: { toast: (m: string) => void }) {
+function MetaAdsView({ toast, onDirtyChange }: { toast: (m: string) => void; onDirtyChange?: (dirty: boolean) => void }) {
   const links = [
     { label: "Campaigns",   url: "https://www.facebook.com/adsmanager/manage/campaigns",  desc: "View and manage all campaigns" },
     { label: "Ad Sets",     url: "https://www.facebook.com/adsmanager/manage/adsets",     desc: "Audiences, budgets & schedules" },
@@ -4345,7 +4345,7 @@ function MetaAdsView({ toast }: { toast: (m: string) => void }) {
 
       {/* ── Editable Results Table ── */}
       <div style={{ marginTop: 36 }}>
-        <MetaAdsAdminSection toast={toast} />
+        <MetaAdsAdminSection toast={toast} onDirtyChange={onDirtyChange} />
       </div>
     </div>
   );
@@ -4949,9 +4949,22 @@ export default function AdminDashboard() {
   const { msg: toastMsg, show: showToast } = useToast();
   const [roleStatus, setRoleStatus] = useState<"loading" | "admin" | "denied">("loading");
 
+  // Tracks whether the Meta Ads form currently has unsaved changes
+  const metaAdsDirtyRef = useRef(false);
+
   const navigate = (v: View) => {
     setView(v);
     window.location.hash = v;
+  };
+
+  // Guard sidebar navigation: prompt the admin when Meta Ads form has unsaved changes
+  const guardedNavigate = (v: View) => {
+    if (metaAdsDirtyRef.current && view !== v) {
+      if (!window.confirm("You have unsaved Meta Ads changes. Leave without saving?")) return;
+      // User confirmed leaving — clear dirty flag so guard doesn't re-trigger
+      metaAdsDirtyRef.current = false;
+    }
+    navigate(v);
   };
 
   useEffect(() => {
@@ -4968,6 +4981,10 @@ export default function AdminDashboard() {
   }, [user, isLoaded]);
 
   const handleSignOut = async () => {
+    if (metaAdsDirtyRef.current) {
+      if (!window.confirm("You have unsaved Meta Ads changes. Sign out without saving?")) return;
+      metaAdsDirtyRef.current = false;
+    }
     await signOut();
     setLocation("/sign-in");
   };
@@ -5018,7 +5035,7 @@ export default function AdminDashboard() {
               <button
                 key={n.view}
                 className={`${styles.navItem} ${view === n.view ? styles.active : ""}`}
-                onClick={() => navigate(n.view)}
+                onClick={() => guardedNavigate(n.view)}
               >
                 {n.label}
               </button>
@@ -5048,8 +5065,8 @@ export default function AdminDashboard() {
           {view === "analytics" && <AnalyticsView />}
           {view === "leads"     && <LeadsView toast={showToast} />}
           {view === "contacts"  && <ContactsView toast={showToast} navigate={navigate} />}
-          {view === "portfolio" && <PortfolioView toast={showToast} />}
-          {view === "meta_ads"  && <MetaAdsView toast={showToast} />}
+          {view === "portfolio" && <PortfolioView toast={showToast} onDirtyChange={d => { metaAdsDirtyRef.current = d; }} />}
+          {view === "meta_ads"  && <MetaAdsView toast={showToast} onDirtyChange={d => { metaAdsDirtyRef.current = d; }} />}
           {view === "clients"   && <ClientsView toast={showToast} />}
           {view === "requests"  && <RequestsView toast={showToast} />}
           {view === "invoices"  && <InvoicesView toast={showToast} />}
@@ -5086,16 +5103,36 @@ async function resizeMetaImage(file: File): Promise<string> {
   });
 }
 
-function MetaAdsAdminSection({ toast }: { toast: (m: string) => void }) {
+function MetaAdsAdminSection({ toast, onDirtyChange }: { toast: (m: string) => void; onDirtyChange?: (dirty: boolean) => void }) {
   const [rows, setRows] = useState<MetaAdsResult[]>([]);
   const [loading, setLoading] = useState(true);
   const [hov, setHov] = useState(false);
-  const [showForm, setShowForm] = useState(false);
-  const [editId, setEditId] = useState<string | null>(null);
-  const [form, setForm] = useState(EMPTY_META_FORM);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
   const imgInputRef = useRef<HTMLInputElement>(null);
+
+  const [showForm, setShowForm] = useState(false);
+  const [editId, setEditId] = useState<string | null>(null);
+  const [form, setForm] = useState<typeof EMPTY_META_FORM>(EMPTY_META_FORM);
+  // Snapshot of form values at the moment the form was opened; dirty = form !== initialForm
+  const [initialForm, setInitialForm] = useState<typeof EMPTY_META_FORM>(EMPTY_META_FORM);
+
+  // Detect unsaved changes by comparing current form to the snapshot taken when the form opened
+  const isDirty = useMemo(() => {
+    if (!showForm) return false;
+    return JSON.stringify(form) !== JSON.stringify(initialForm);
+  }, [showForm, form, initialForm]);
+
+  // Notify parent whenever dirty state changes
+  useEffect(() => { onDirtyChange?.(isDirty); }, [isDirty, onDirtyChange]);
+
+  // Warn on browser tab close / page reload when form is dirty
+  useEffect(() => {
+    if (!isDirty) return;
+    const handler = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ""; };
+    window.addEventListener("beforeunload", handler);
+    return () => window.removeEventListener("beforeunload", handler);
+  }, [isDirty]);
 
   const fetchRows = useCallback(() => {
     setLoading(true);
@@ -5110,13 +5147,16 @@ function MetaAdsAdminSection({ toast }: { toast: (m: string) => void }) {
   const openAdd = () => {
     setEditId(null);
     setForm(EMPTY_META_FORM);
+    setInitialForm(EMPTY_META_FORM);
     setFormError("");
     setShowForm(true);
   };
 
   const openEdit = (row: MetaAdsResult) => {
+    const loaded = { sector: row.sector, reach: row.reach, impressions: row.impressions, clicks: row.clicks, ctr: row.ctr, conversions: row.conversions, spend: row.spend, imageUrl: row.imageUrl || "" };
     setEditId(row.id);
-    setForm({ sector: row.sector, reach: row.reach, impressions: row.impressions, clicks: row.clicks, ctr: row.ctr, conversions: row.conversions, spend: row.spend, imageUrl: row.imageUrl || "" });
+    setForm(loaded);
+    setInitialForm(loaded);
     setFormError("");
     setShowForm(true);
   };
@@ -5142,10 +5182,18 @@ function MetaAdsAdminSection({ toast }: { toast: (m: string) => void }) {
       setShowForm(false);
       setEditId(null);
       setForm(EMPTY_META_FORM);
+      setInitialForm(EMPTY_META_FORM);
       fetchRows();
       toast(editId ? "Fila actualizada" : "Fila agregada");
     } catch { setFormError("Error al guardar. Intenta de nuevo."); }
     finally { setSaving(false); }
+  };
+
+  const handleCancel = () => {
+    setShowForm(false);
+    setEditId(null);
+    setForm(EMPTY_META_FORM);
+    setInitialForm(EMPTY_META_FORM);
   };
 
   const handleDelete = async (id: string) => {
@@ -5221,7 +5269,7 @@ function MetaAdsAdminSection({ toast }: { toast: (m: string) => void }) {
           {formError && <p className={styles.formPanelError}>{formError}</p>}
           <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
             <button className={`${styles.btn} ${styles.btnPrimary} ${styles.btnSm}`} onClick={handleSave} disabled={saving}>{saving ? "Guardando..." : editId ? "Actualizar" : "Agregar fila"}</button>
-            <button className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`} onClick={() => { setShowForm(false); setEditId(null); setForm(EMPTY_META_FORM); }}>Cancelar</button>
+            <button className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`} onClick={handleCancel}>Cancelar</button>
           </div>
         </div>
       )}
