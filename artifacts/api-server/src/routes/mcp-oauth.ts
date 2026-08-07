@@ -23,9 +23,31 @@ router.get("/metadata", (req: Request, res: Response) => {
     issuer: base,
     authorization_endpoint: `${base}/api/mcp-oauth/authorize`,
     token_endpoint: `${base}/api/mcp-oauth/token`,
+    registration_endpoint: `${base}/api/mcp-oauth/register`,
     response_types_supported: ["code"],
     grant_types_supported: ["authorization_code"],
     code_challenge_methods_supported: ["S256", "plain"],
+  });
+});
+
+/* ── Dynamic client registration (RFC 7591) ─────────────────────────── */
+// Claude.ai auto-registers itself before starting the OAuth flow.
+// We accept any client and echo back a generated client_id.
+
+router.post("/register", (req: Request, res: Response) => {
+  const body = req.body as Record<string, unknown> ?? {};
+  const base = `${req.protocol}://${req.get("host")}`;
+  const clientId = `claude-${Date.now()}`;
+  res.status(201).json({
+    client_id: clientId,
+    client_id_issued_at: Math.floor(Date.now() / 1000),
+    redirect_uris: body["redirect_uris"] ?? [],
+    client_name: body["client_name"] ?? "Claude",
+    grant_types: ["authorization_code"],
+    response_types: ["code"],
+    token_endpoint_auth_method: "none",
+    registration_access_token: clientId,
+    registration_client_uri: `${base}/api/mcp-oauth/register/${clientId}`,
   });
 });
 

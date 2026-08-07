@@ -44,6 +44,7 @@ app.get("/.well-known/oauth-authorization-server", (req, res) => {
     issuer: base,
     authorization_endpoint: `${base}/api/mcp-oauth/authorize`,
     token_endpoint: `${base}/api/mcp-oauth/token`,
+    registration_endpoint: `${base}/api/mcp-oauth/register`,
     response_types_supported: ["code"],
     grant_types_supported: ["authorization_code"],
     code_challenge_methods_supported: ["S256", "plain"],
