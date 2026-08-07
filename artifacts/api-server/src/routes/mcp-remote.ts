@@ -1,0 +1,249 @@
+/**
+ * Remote MCP HTTP endpoint for Claude.ai web connector.
+ *
+ * Claude.ai connects to:   https://<domain>/api/mcp-remote/<MCP_API_KEY>
+ *
+ * The API key is embedded in the URL path so Claude.ai's connector can
+ * authenticate without needing custom header support.
+ *
+ * Uses MCP StreamableHTTPServerTransport — each request is stateless.
+ */
+
+import { Router, type Request, type Response } from "express";
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
+import { db, portfolioTable, metaAdsResultsTable } from "@workspace/db";
+import { eq, asc } from "drizzle-orm";
+import { randomUUID } from "crypto";
+import { z } from "zod";
+
+const router = Router();
+
+/* ── Key auth via URL param ──────────────────────────────────────────── */
+
+function createMcpServer() {
+  const server = new McpServer({
+    name: "specialist-crew",
+    version: "1.0.0",
+  });
+
+  /* ── Meta Ads tools ─────────────────────────────────────────────── */
+
+  server.tool("list_meta_ads", "List all Meta Ads results rows", {}, async () => {
+    const rows = await db
+      .select()
+      .from(metaAdsResultsTable)
+      .orderBy(asc(metaAdsResultsTable.sortOrder), asc(metaAdsResultsTable.createdAt));
+    return { content: [{ type: "text", text: JSON.stringify(rows, null, 2) }] };
+  });
+
+  server.tool(
+    "create_meta_ads_row",
+    "Add a new Meta Ads results row",
+    {
+      sector:      z.string().describe("Industry label, e.g. 'HVAC'"),
+      reach:       z.string().optional().describe("e.g. '142,300'"),
+      impressions: z.string().optional().describe("e.g. '312,800'"),
+      clicks:      z.string().optional().describe("e.g. '4,210'"),
+      ctr:         z.string().optional().describe("e.g. '2.1%'"),
+      conversions: z.string().optional().describe("Key result, e.g. '87 leads'"),
+      spend:       z.string().optional().describe("e.g. '$3,200'"),
+      sortOrder:   z.number().optional().describe("Display order, lower = first"),
+    },
+    async (args) => {
+      const id = randomUUID();
+      await db.insert(metaAdsResultsTable).values({
+        id,
+        sector:      args.sector,
+        reach:       args.reach       ?? "",
+        impressions: args.impressions ?? "",
+        clicks:      args.clicks      ?? "",
+        ctr:         args.ctr         ?? "",
+        conversions: args.conversions ?? "",
+        spend:       args.spend       ?? "",
+        imageUrl:    "",
+        sortOrder:   args.sortOrder   ?? 0,
+      });
+      return { content: [{ type: "text", text: `Created row with id: ${id}` }] };
+    }
+  );
+
+  server.tool(
+    "update_meta_ads_row",
+    "Update fields on an existing Meta Ads row by ID",
+    {
+      id:          z.string().describe("Row UUID from list_meta_ads"),
+      sector:      z.string().optional(),
+      reach:       z.string().optional(),
+      impressions: z.string().optional(),
+      clicks:      z.string().optional(),
+      ctr:         z.string().optional(),
+      conversions: z.string().optional(),
+      spend:       z.string().optional(),
+      sortOrder:   z.number().optional(),
+    },
+    async (args) => {
+      const { id, ...fields } = args;
+      const patch: Record<string, unknown> = {};
+      if (fields.sector      !== undefined) patch["sector"]      = fields.sector;
+      if (fields.reach       !== undefined) patch["reach"]       = fields.reach;
+      if (fields.impressions !== undefined) patch["impressions"] = fields.impressions;
+      if (fields.clicks      !== undefined) patch["clicks"]      = fields.clicks;
+      if (fields.ctr         !== undefined) patch["ctr"]         = fields.ctr;
+      if (fields.conversions !== undefined) patch["conversions"] = fields.conversions;
+      if (fields.spend       !== undefined) patch["spend"]       = fields.spend;
+      if (fields.sortOrder   !== undefined) patch["sortOrder"]   = fields.sortOrder;
+      await db.update(metaAdsResultsTable).set(patch).where(eq(metaAdsResultsTable.id, id));
+      return { content: [{ type: "text", text: `Updated row ${id}` }] };
+    }
+  );
+
+  server.tool(
+    "delete_meta_ads_row",
+    "Permanently delete a Meta Ads row by ID",
+    { id: z.string().describe("Row UUID from list_meta_ads") },
+    async ({ id }) => {
+      await db.delete(metaAdsResultsTable).where(eq(metaAdsResultsTable.id, id));
+      return { content: [{ type: "text", text: `Deleted row ${id}` }] };
+    }
+  );
+
+  /* ── Portfolio tools ────────────────────────────────────────────── */
+
+  server.tool("list_portfolio", "List all portfolio projects including drafts", {}, async () => {
+    const items = await db
+      .select()
+      .from(portfolioTable)
+      .orderBy(asc(portfolioTable.sortOrder), asc(portfolioTable.createdAt));
+    return { content: [{ type: "text", text: JSON.stringify(items, null, 2) }] };
+  });
+
+  server.tool(
+    "create_portfolio_draft",
+    "Create a new portfolio project as a draft (not visible on site)",
+    {
+      title:       z.string().describe("Project name"),
+      description: z.string().optional(),
+      url:         z.string().optional().describe("Link to live project"),
+      imageUrl:    z.string().optional().describe("Cover image URL"),
+      category:    z.string().optional().describe("e.g. 'Meta Ads', 'Web Design'"),
+      tags:        z.string().optional().describe("Comma-separated, e.g. 'ecommerce,shopify'"),
+      featured:    z.boolean().optional(),
+      sortOrder:   z.number().optional(),
+    },
+    async (args) => {
+      const id = randomUUID();
+      await db.insert(portfolioTable).values({
+        id,
+        title:       args.title,
+        description: args.description ?? "",
+        url:         args.url         ?? "",
+        imageUrl:    args.imageUrl    ?? "",
+        category:    args.category    ?? "",
+        tags:        args.tags        ?? "",
+        featured:    !!args.featured,
+        active:      false,
+        status:      "draft",
+        sortOrder:   String(args.sortOrder ?? 0),
+      });
+      return { content: [{ type: "text", text: `Draft created with id: ${id}` }] };
+    }
+  );
+
+  server.tool(
+    "update_portfolio_project",
+    "Edit content fields on a portfolio project by ID",
+    {
+      id:          z.string().describe("Project UUID from list_portfolio"),
+      title:       z.string().optional(),
+      description: z.string().optional(),
+      url:         z.string().optional(),
+      imageUrl:    z.string().optional(),
+      category:    z.string().optional(),
+      tags:        z.string().optional(),
+      featured:    z.boolean().optional(),
+      sortOrder:   z.number().optional(),
+    },
+    async (args) => {
+      const { id, ...fields } = args;
+      const patch: Record<string, unknown> = {};
+      if (fields.title       !== undefined) patch["title"]       = fields.title;
+      if (fields.description !== undefined) patch["description"] = fields.description;
+      if (fields.url         !== undefined) patch["url"]         = fields.url;
+      if (fields.imageUrl    !== undefined) patch["imageUrl"]    = fields.imageUrl;
+      if (fields.category    !== undefined) patch["category"]    = fields.category;
+      if (fields.tags        !== undefined) patch["tags"]        = fields.tags;
+      if (fields.featured    !== undefined) patch["featured"]    = !!fields.featured;
+      if (fields.sortOrder   !== undefined) patch["sortOrder"]   = String(fields.sortOrder);
+      await db.update(portfolioTable).set(patch).where(eq(portfolioTable.id, id));
+      return { content: [{ type: "text", text: `Updated project ${id}` }] };
+    }
+  );
+
+  server.tool(
+    "publish_portfolio_project",
+    "Publish a draft project — makes it live on the public website",
+    { id: z.string().describe("Project UUID from list_portfolio") },
+    async ({ id }) => {
+      await db.update(portfolioTable)
+        .set({ status: "published", active: true })
+        .where(eq(portfolioTable.id, id));
+      return { content: [{ type: "text", text: `Published project ${id} — now live on site` }] };
+    }
+  );
+
+  server.tool(
+    "unpublish_portfolio_project",
+    "Move a published project back to draft (hides from site)",
+    { id: z.string().describe("Project UUID from list_portfolio") },
+    async ({ id }) => {
+      await db.update(portfolioTable)
+        .set({ status: "draft", active: false })
+        .where(eq(portfolioTable.id, id));
+      return { content: [{ type: "text", text: `Unpublished project ${id} — now a draft` }] };
+    }
+  );
+
+  server.tool(
+    "delete_portfolio_project",
+    "Permanently delete a portfolio project",
+    { id: z.string().describe("Project UUID from list_portfolio") },
+    async ({ id }) => {
+      await db.delete(portfolioTable).where(eq(portfolioTable.id, id));
+      return { content: [{ type: "text", text: `Deleted project ${id}` }] };
+    }
+  );
+
+  return server;
+}
+
+/* ── Route handler ──────────────────────────────────────────────────── */
+
+router.all("/:key", async (req: Request, res: Response) => {
+  const { key } = req.params;
+  const expected = process.env["MCP_API_KEY"];
+
+  if (!expected) {
+    res.status(503).json({ error: "MCP_API_KEY not configured on server" });
+    return;
+  }
+  if (key !== expected) {
+    res.status(401).json({ error: "Invalid API key" });
+    return;
+  }
+
+  const server = createMcpServer();
+  const transport = new StreamableHTTPServerTransport({
+    sessionIdGenerator: undefined, // stateless
+  });
+
+  res.on("close", () => {
+    transport.close();
+    server.close();
+  });
+
+  await server.connect(transport);
+  await transport.handleRequest(req, res, req.body);
+});
+
+export default router;
