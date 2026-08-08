@@ -1797,7 +1797,6 @@ function PortfolioView({ toast, onDirtyChange }: { toast: (m: string) => void; o
   const handleSave = async () => {
     if (!form.title.trim()) { setFormError("Title is required."); return; }
     const finalUrl = form.linkType === "subdomain" ? builtSubUrl : form.url;
-    if (!finalUrl.trim()) { setFormError("URL is required."); return; }
     setSaving(true); setFormError("");
     try {
       const { subPrefix: _sp, subDomain: _sd, replitDomain: _rd, linkType: _lt, ...apiForm } = form;
