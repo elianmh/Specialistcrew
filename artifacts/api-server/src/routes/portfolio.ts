@@ -54,8 +54,8 @@ router.get("/admin", async (req, res) => {
 
 router.post("/admin", async (req, res) => {
   const { title, description, url, imageUrl, videoUrl, category, tags, featured, sortOrder } = req.body;
-  if (!title || !url) {
-    res.status(400).json({ error: "title and url required" });
+  if (!title) {
+    res.status(400).json({ error: "title required" });
     return;
   }
   try {
