@@ -8,6 +8,7 @@ import {
   clerkProxyMiddleware,
 } from "./middlewares/clerkProxyMiddleware";
 import router from "./routes";
+import { sitemapHandler } from "./routes/sitemap";
 import { logger } from "./lib/logger";
 
 const app: Express = express();
@@ -50,6 +51,9 @@ app.get("/.well-known/oauth-authorization-server", (req, res) => {
     code_challenge_methods_supported: ["S256", "plain"],
   });
 });
+
+// Sitemap served outside /api so it's reachable at /sitemap.xml in production
+app.get("/sitemap.xml", sitemapHandler);
 
 app.use("/api", router);
 

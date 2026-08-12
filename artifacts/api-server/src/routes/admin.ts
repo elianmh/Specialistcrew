@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { db, usersTable, projectsTable, tasksTable, projectRequestsTable, invoicesTable, faqQuestionsTable, faqItemsTable, visitorSessionsTable, visitorEventsTable, pipelineStagesTable, metaAdsResultsTable } from "@workspace/db";
+import { db, usersTable, projectsTable, tasksTable, projectRequestsTable, invoicesTable, faqQuestionsTable, faqItemsTable, visitorSessionsTable, visitorEventsTable, pipelineStagesTable, metaAdsResultsTable, sitemapTimestampsTable } from "@workspace/db";
 import { sendInvoiceNotification } from "../lib/email";
 import { eq, asc, desc } from "drizzle-orm";
 import { randomUUID } from "crypto";
@@ -281,6 +281,18 @@ router.get("/faq/items", async (req, res) => {
   }
 });
 
+/** Bumps the sitemap_timestamps row for a section so /sitemap.xml reflects the change. */
+async function bumpSitemapSection(section: string): Promise<void> {
+  const now = new Date();
+  await db
+    .insert(sitemapTimestampsTable)
+    .values({ section, lastModified: now })
+    .onConflictDoUpdate({
+      target: sitemapTimestampsTable.section,
+      set: { lastModified: now },
+    });
+}
+
 router.post("/faq/items", async (req, res) => {
   const { category, question, answer, sortOrder } = req.body;
   if (!category?.trim() || !question?.trim() || !answer?.trim()) {
@@ -289,10 +301,13 @@ router.post("/faq/items", async (req, res) => {
   }
   try {
     const id = randomUUID();
+    const now = new Date();
     await db.insert(faqItemsTable).values({
       id, category: category.trim(), question: question.trim(),
       answer: answer.trim(), sortOrder: String(sortOrder ?? "0"), active: true,
+      updatedAt: now,
     });
+    await bumpSitemapSection("faq");
     res.status(201).json({ ok: true, id });
   } catch (err) {
     req.log.error({ err }, "admin faq item create error");
@@ -304,13 +319,14 @@ router.patch("/faq/items/:id", async (req, res) => {
   const { id } = req.params;
   const { category, question, answer, sortOrder, active } = req.body;
   try {
-    const update: Record<string, unknown> = {};
+    const update: Record<string, unknown> = { updatedAt: new Date() };
     if (category !== undefined) update.category = category;
     if (question !== undefined) update.question = question;
     if (answer !== undefined) update.answer = answer;
     if (sortOrder !== undefined) update.sortOrder = String(sortOrder);
     if (active !== undefined) update.active = active;
     await db.update(faqItemsTable).set(update).where(eq(faqItemsTable.id, id));
+    await bumpSitemapSection("faq");
     res.json({ ok: true });
   } catch (err) {
     req.log.error({ err }, "admin faq item update error");
@@ -322,6 +338,8 @@ router.delete("/faq/items/:id", async (req, res) => {
   const { id } = req.params;
   try {
     await db.delete(faqItemsTable).where(eq(faqItemsTable.id, id));
+    // Bump the timestamp even on delete — MAX(updatedAt) cannot represent deletion
+    await bumpSitemapSection("faq");
     res.json({ ok: true });
   } catch (err) {
     req.log.error({ err }, "admin faq item delete error");

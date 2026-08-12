@@ -164,10 +164,20 @@ export const faqItemsTable = pgTable("faq_items", {
   sortOrder: text("sort_order").notNull().default("0"),
   active: boolean("active").notNull().default(true),
   createdAt: timestamp("created_at").defaultNow().notNull(),
+  // updatedAt is set on every create/edit/visibility change so sitemap can reflect edits
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
 export type FaqItem = typeof faqItemsTable.$inferSelect;
-export const insertFaqItemSchema = createInsertSchema(faqItemsTable).omit({ createdAt: true });
+export const insertFaqItemSchema = createInsertSchema(faqItemsTable).omit({ createdAt: true, updatedAt: true });
+
+// Tracks the last time any write (create / edit / delete) occurred in a content section.
+// The sitemap queries this table so even deletions advance the section's lastmod date.
+// section: 'faq' | 'portfolio' (expandable)
+export const sitemapTimestampsTable = pgTable("sitemap_timestamps", {
+  section:      text("section").primaryKey(),
+  lastModified: timestamp("last_modified").defaultNow().notNull(),
+});
 
 // FAQ questions — submitted by public visitors, answered by admin
 // status: 'PENDING' | 'ANSWERED'
