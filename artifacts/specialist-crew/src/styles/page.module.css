@@ -923,11 +923,24 @@
   border: 1px solid #0d0d0d;
   border-radius: 0;
   background: #fff;
-  transition: background 0.2s ease;
+  transition: background 0.2s ease, transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
 }
 
 .marketingCard:hover {
   background: #fafafa;
+}
+
+.marketingCardHighlighted {
+  z-index: 1;
+  border-color: var(--orange);
+  box-shadow: 0 10px 26px rgba(248, 65, 37, 0.16);
+  transform: translateY(-5px);
+}
+
+.marketingCardSecondary {
+  border-color: rgba(248, 65, 37, 0.45);
+  box-shadow: 0 5px 15px rgba(248, 65, 37, 0.08);
+  transform: translateY(-2px);
 }
 
 .marketingCardTitle {
@@ -950,6 +963,61 @@
   font-weight: 600;
   color: var(--orange);
   letter-spacing: -0.01em;
+}
+
+.marketingReference {
+  max-width: 1100px;
+  margin: 4rem auto 0;
+  text-align: center;
+}
+
+.marketingReferenceLabel {
+  margin: 0 0 1.2rem;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.marketingIconRow {
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+.marketingIconCard {
+  display: flex;
+  width: 72px;
+  min-height: 68px;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.55rem 0.35rem;
+  border: 1px solid #d5d5d5;
+  background: #fff;
+  color: #5f6368;
+  font-family: inherit;
+  font-size: 0.6rem;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition: transform 0.3s ease, opacity 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.marketingIconCardHighlighted {
+  z-index: 1;
+  border-color: var(--orange);
+  box-shadow: 0 8px 22px rgba(248, 65, 37, 0.16);
+  transform: scale(1.2);
+}
+
+.marketingIconCardDimmed {
+  opacity: 0.35;
+  transform: scale(0.92);
 }
 
 .marketingStartWrap {
@@ -981,6 +1049,10 @@
 @media (max-width: 900px) {
   .marketingGrid {
     grid-template-columns: 1fr;
+  }
+
+  .marketingReference {
+    margin-top: 3rem;
   }
 }
 

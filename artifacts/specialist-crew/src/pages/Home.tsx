@@ -1,5 +1,10 @@
 import { useRef, useState, useEffect } from "react";
 import { Link } from "wouter";
+import type { IconType } from "react-icons";
+import {
+  FaFacebookF, FaInstagram, FaTiktok, FaGoogle, FaYoutube, FaLinkedinIn,
+  FaPinterestP, FaFigma, FaWordpress, FaShopify, FaGithub, FaChrome, FaGlobe,
+} from "react-icons/fa6";
 import { trackEvent } from "../hooks/useTrack";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -131,19 +136,46 @@ const FUNNEL_CATEGORIES = [
 ];
 const FUNNEL_SERVICES = FUNNEL_CATEGORIES.flatMap(c => c.services);
 
-const MARKETING_SERVICES = [
+type MarketingServiceKey = "web" | "seo" | "paid";
+
+const MARKETING_SERVICES: { title: string; key: MarketingServiceKey; desc: string }[] = [
   {
     title: "Web Design & Development",
+    key: "web",
     desc: "Custom, high-converting websites and web apps engineered for speed, aesthetics, and results.",
   },
   {
     title: "SEO",
+    key: "seo",
     desc: "Technical and content SEO to rank higher on Google and drive consistent, compounding organic traffic.",
   },
   {
     title: "Paid Ads Setup",
+    key: "paid",
     desc: "Campaign strategy, tracking, and setup across Meta, Google, TikTok, and every platform your customers are on.",
   },
+];
+
+const MARKETING_REFERENCE_ICONS: {
+  name: string;
+  Icon: IconType;
+  color: string;
+  services: MarketingServiceKey[];
+  primaryService: MarketingServiceKey;
+}[] = [
+  { name: "Facebook", Icon: FaFacebookF, color: "#1877F2", services: ["paid"], primaryService: "paid" },
+  { name: "Instagram", Icon: FaInstagram, color: "#E4405F", services: ["paid"], primaryService: "paid" },
+  { name: "TikTok", Icon: FaTiktok, color: "#111111", services: ["paid"], primaryService: "paid" },
+  { name: "Google", Icon: FaGoogle, color: "#4285F4", services: ["paid", "seo"], primaryService: "paid" },
+  { name: "YouTube", Icon: FaYoutube, color: "#FF0000", services: ["paid", "seo"], primaryService: "paid" },
+  { name: "LinkedIn", Icon: FaLinkedinIn, color: "#0A66C2", services: ["paid"], primaryService: "paid" },
+  { name: "Pinterest", Icon: FaPinterestP, color: "#BD081C", services: ["seo"], primaryService: "seo" },
+  { name: "Figma", Icon: FaFigma, color: "#F24E1E", services: ["web"], primaryService: "web" },
+  { name: "WordPress", Icon: FaWordpress, color: "#21759B", services: ["web", "seo"], primaryService: "web" },
+  { name: "Shopify", Icon: FaShopify, color: "#95BF47", services: ["web"], primaryService: "web" },
+  { name: "GitHub", Icon: FaGithub, color: "#181717", services: ["web"], primaryService: "web" },
+  { name: "Chrome", Icon: FaChrome, color: "#4285F4", services: ["seo", "web"], primaryService: "seo" },
+  { name: "Web", Icon: FaGlobe, color: "#111111", services: ["seo", "web"], primaryService: "seo" },
 ];
 
 function LeadFunnel({ selectedServices }: { selectedServices: string[] }) {
@@ -526,6 +558,8 @@ export default function Home() {
   const [metaDisc, setMetaDisc] = useState(false);
   const [metaAdsRows, setMetaAdsRows] = useState<MetaAdsResult[]>([]);
   const [metaAdsLoading, setMetaAdsLoading] = useState(true);
+  const [hoveredMarketingService, setHoveredMarketingService] = useState<MarketingServiceKey | null>(null);
+  const [hoveredMarketingIcon, setHoveredMarketingIcon] = useState<string | null>(null);
 
   useEffect(() => {
     fetch("/api/portfolio")
@@ -660,6 +694,10 @@ export default function Home() {
     if (funnel) funnel.scrollIntoView({ behavior: "smooth" });
   };
 
+  const hoveredIconData = hoveredMarketingIcon
+    ? MARKETING_REFERENCE_ICONS.find(icon => icon.name === hoveredMarketingIcon) ?? null
+    : null;
+
   return (
     <main className={styles.container} ref={container}>
       {/* Full-screen menu overlay */}
@@ -788,8 +826,12 @@ export default function Home() {
           {MARKETING_SERVICES.map((service) => (
             <div
               key={service.title}
-              className={styles.marketingCard}
+              className={`${styles.marketingCard} ${hoveredIconData?.primaryService === service.key ? styles.marketingCardHighlighted : ""} ${hoveredIconData && hoveredIconData.services.includes(service.key) && hoveredIconData.primaryService !== service.key ? styles.marketingCardSecondary : ""}`}
               onClick={() => handleServiceClick(service.title)}
+              onMouseEnter={() => setHoveredMarketingService(service.key)}
+              onMouseLeave={() => setHoveredMarketingService(null)}
+              onFocus={() => setHoveredMarketingService(service.key)}
+              onBlur={() => setHoveredMarketingService(null)}
               role="button"
               tabIndex={0}
               style={{ cursor: "pointer" }}
@@ -799,6 +841,32 @@ export default function Home() {
               <span className={styles.marketingCardCta}>Get started →</span>
             </div>
           ))}
+        </div>
+
+        <div className={styles.marketingReference} aria-label="Platforms related to our marketing services">
+          <p className={styles.marketingReferenceLabel}>Platforms we work with</p>
+          <div className={styles.marketingIconRow}>
+            {MARKETING_REFERENCE_ICONS.map(({ name, Icon, color, services }) => {
+              const isHighlighted = hoveredMarketingService !== null && services.includes(hoveredMarketingService);
+              const isDimmed = hoveredMarketingService !== null && !isHighlighted;
+              return (
+                <button
+                  type="button"
+                  key={name}
+                  className={`${styles.marketingIconCard} ${isHighlighted ? styles.marketingIconCardHighlighted : ""} ${isDimmed ? styles.marketingIconCardDimmed : ""}`}
+                  title={name}
+                  aria-label={`Platform: ${name}`}
+                  onMouseEnter={() => setHoveredMarketingIcon(name)}
+                  onMouseLeave={() => setHoveredMarketingIcon(null)}
+                  onFocus={() => setHoveredMarketingIcon(name)}
+                  onBlur={() => setHoveredMarketingIcon(null)}
+                >
+                  <Icon aria-hidden="true" size={25} color={color} />
+                  <span>{name}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         <div className={styles.marketingStartWrap}>
