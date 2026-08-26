@@ -1010,8 +1010,9 @@
   display: block;
   max-width: 100%;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.1;
   transform-style: preserve-3d;
 }
 
@@ -1475,6 +1476,7 @@
   .tickerItem {
     padding: 0 0.35rem;
     font-size: 0.68rem;
+    line-height: 1.05;
   }
   .funnelMosaic {
     grid-template-columns: 1fr 1fr;

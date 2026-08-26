@@ -62,22 +62,27 @@ const TICKER_CELL_COUNT = 8;
 
 function ServiceTicker({ onServiceClick }: { onServiceClick: (service: string) => void }) {
   const [services, setServices] = useState(() => TICKER_SERVICES.slice(0, TICKER_CELL_COUNT));
-  const [rollingCell, setRollingCell] = useState<number | null>(null);
+  const [rollingCells, setRollingCells] = useState<number[]>([]);
   const resetTimer = useRef<number | null>(null);
 
   useEffect(() => {
     const interval = window.setInterval(() => {
-      const cellIndex = Math.floor(Math.random() * TICKER_CELL_COUNT);
+      const changeCount = Math.random() < 0.5 ? 2 : 3;
+      const cellIndexes = Array.from({ length: TICKER_CELL_COUNT }, (_, index) => index)
+        .sort(() => Math.random() - 0.5)
+        .slice(0, changeCount);
 
       setServices(current => {
-        const options = TICKER_SERVICES.filter(service => service !== current[cellIndex]);
-        const nextService = options[Math.floor(Math.random() * options.length)];
-        return current.map((service, index) => index === cellIndex ? nextService : service);
+        return current.map((service, index) => {
+          if (!cellIndexes.includes(index)) return service;
+          const options = TICKER_SERVICES.filter(option => option !== service);
+          return options[Math.floor(Math.random() * options.length)];
+        });
       });
 
-      setRollingCell(cellIndex);
+      setRollingCells(cellIndexes);
       if (resetTimer.current !== null) window.clearTimeout(resetTimer.current);
-      resetTimer.current = window.setTimeout(() => setRollingCell(null), 650);
+      resetTimer.current = window.setTimeout(() => setRollingCells([]), 650);
     }, 2600);
 
     return () => {
@@ -96,7 +101,7 @@ function ServiceTicker({ onServiceClick }: { onServiceClick: (service: string) =
             onClick={() => onServiceClick(service)}
             aria-label={`Ir al formulario: ${service}`}
           >
-            <span className={`${styles.tickerCube} ${rollingCell === index ? styles.tickerCubeRolling : ""}`}>
+            <span className={`${styles.tickerCube} ${rollingCells.includes(index) ? styles.tickerCubeRolling : ""}`}>
               {service}
             </span>
           </button>
