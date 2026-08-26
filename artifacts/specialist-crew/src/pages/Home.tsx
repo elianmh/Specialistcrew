@@ -780,6 +780,34 @@ export default function Home() {
         </div>
       </section>
 
+      <section className={styles.portfolioSection}>
+        <h2 className={styles.sectionTitleCenter}>Marketing Services</h2>
+        <p className={styles.sectionSubtitle}>Everything you need to get found, get clicked, and get chosen.</p>
+
+        <div className={styles.marketingGrid}>
+          {MARKETING_SERVICES.map((service) => (
+            <div
+              key={service.title}
+              className={styles.marketingCard}
+              onClick={() => handleServiceClick(service.title)}
+              role="button"
+              tabIndex={0}
+              style={{ cursor: "pointer" }}
+            >
+              <h3 className={styles.marketingCardTitle}>{service.title}</h3>
+              <p className={styles.marketingCardDesc}>{service.desc}</p>
+              <span className={styles.marketingCardCta}>Get started →</span>
+            </div>
+          ))}
+        </div>
+
+        <div className={styles.marketingStartWrap}>
+          <button className={styles.marketingStartBtn} onClick={scrollToFunnel}>
+            Start here →
+          </button>
+        </div>
+      </section>
+
       <section id="services" className={`${styles.servicesSection} servicesSection`}>
         <div className={`${styles.servicesText} servicesText`}>
           Bringing ideas<br />to reality.
@@ -845,28 +873,6 @@ export default function Home() {
             Forged in an environment where everyday limitations demanded hyper-creative solutions, I learned early on that relentless innovation is the only way to overcome unthinkable challenges. This survival-driven ingenuity is the core of Specialist Crew. I applied this exact mindset to digital engineering, combining raw problem-solving with the deep technical fundamentals I acquired as an Electronics Engineer over the past 5+ years. As a freelancer and entrepreneur, I've architected and launched over 10 proprietary systems across various industries. Today, I don't work alone. I lead an elite unit of 4 highly skilled specialists across different technical fields. Together, we don't just build websites—we engineer ruthless, unfair advantages for our clients.
           </p>
           <img src="/brand/mark.png" alt="Specialist Crew" className={styles.storyLogo} />
-        </div>
-      </section>
-
-      <section className={styles.portfolioSection}>
-        <h2 className={styles.sectionTitleCenter}>Marketing Services</h2>
-        <p className={styles.sectionSubtitle}>Everything you need to get found, get clicked, and get chosen.</p>
-
-        <div className={styles.marketingGrid}>
-          {MARKETING_SERVICES.map((service) => (
-            <div
-              key={service.title}
-              className={styles.marketingCard}
-              onClick={() => handleServiceClick(service.title)}
-              role="button"
-              tabIndex={0}
-              style={{ cursor: "pointer" }}
-            >
-              <h3 className={styles.marketingCardTitle}>{service.title}</h3>
-              <p className={styles.marketingCardDesc}>{service.desc}</p>
-              <span className={styles.marketingCardCta}>Get started →</span>
-            </div>
-          ))}
         </div>
       </section>
 

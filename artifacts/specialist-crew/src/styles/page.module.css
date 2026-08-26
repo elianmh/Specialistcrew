@@ -952,6 +952,32 @@
   letter-spacing: -0.01em;
 }
 
+.marketingStartWrap {
+  display: flex;
+  justify-content: center;
+  margin-top: 3rem;
+}
+
+.marketingStartBtn {
+  border: 1px solid var(--black);
+  border-radius: 999px;
+  background: var(--black);
+  color: #fff;
+  padding: 0.8rem 1.7rem;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+.marketingStartBtn:hover {
+  background: var(--orange);
+  border-color: var(--orange);
+  transform: translateY(-2px);
+}
+
 @media (max-width: 900px) {
   .marketingGrid {
     grid-template-columns: 1fr;
