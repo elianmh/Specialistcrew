@@ -58,6 +58,53 @@ const TICKER_SERVICES = [
   "E-commerce", "Email Marketing", "Automation Workflows", "Social Media",
   "Branding", "Landing Pages", "Lead Generation",
 ];
+const TICKER_CELL_COUNT = 8;
+
+function ServiceTicker({ onServiceClick }: { onServiceClick: (service: string) => void }) {
+  const [services, setServices] = useState(() => TICKER_SERVICES.slice(0, TICKER_CELL_COUNT));
+  const [rollingCell, setRollingCell] = useState<number | null>(null);
+  const resetTimer = useRef<number | null>(null);
+
+  useEffect(() => {
+    const interval = window.setInterval(() => {
+      const cellIndex = Math.floor(Math.random() * TICKER_CELL_COUNT);
+
+      setServices(current => {
+        const options = TICKER_SERVICES.filter(service => service !== current[cellIndex]);
+        const nextService = options[Math.floor(Math.random() * options.length)];
+        return current.map((service, index) => index === cellIndex ? nextService : service);
+      });
+
+      setRollingCell(cellIndex);
+      if (resetTimer.current !== null) window.clearTimeout(resetTimer.current);
+      resetTimer.current = window.setTimeout(() => setRollingCell(null), 650);
+    }, 2600);
+
+    return () => {
+      window.clearInterval(interval);
+      if (resetTimer.current !== null) window.clearTimeout(resetTimer.current);
+    };
+  }, []);
+
+  return (
+    <div className={styles.tickerBar}>
+      <div className={styles.tickerTrack}>
+        {services.map((service, index) => (
+          <button
+            key={index}
+            className={styles.tickerItem}
+            onClick={() => onServiceClick(service)}
+            aria-label={`Ir al formulario: ${service}`}
+          >
+            <span className={`${styles.tickerCube} ${rollingCell === index ? styles.tickerCubeRolling : ""}`}>
+              {service}
+            </span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 const FUNNEL_CATEGORIES = [
   {
@@ -608,8 +655,6 @@ export default function Home() {
     if (funnel) funnel.scrollIntoView({ behavior: "smooth" });
   };
 
-  const doubled = [...TICKER_SERVICES, ...TICKER_SERVICES];
-
   return (
     <main className={styles.container} ref={container}>
       {/* Full-screen menu overlay */}
@@ -684,20 +729,7 @@ export default function Home() {
         </div>
       </header>
 
-      <div className={styles.tickerBar}>
-        <div className={styles.tickerTrack}>
-          {doubled.map((service, i) => (
-            <button
-              key={i}
-              className={styles.tickerItem}
-              onClick={() => handleServiceClick(service)}
-              aria-label={`Ir al formulario: ${service}`}
-            >
-              {service}
-            </button>
-          ))}
-        </div>
-      </div>
+      <ServiceTicker onServiceClick={handleServiceClick} />
 
       <section className={`${styles.hero} hero`}>
         <div className={styles.videoMaskWrapper}>
