@@ -3,6 +3,25 @@ import { useUpload } from "@workspace/object-storage-web";
 import { CardPreview, type CardPreviewData } from "../components/CardPreview";
 import { useLocation } from "wouter";
 import { useUser, useClerk } from "@clerk/react";
+import {
+  Activity,
+  BarChart3,
+  BriefcaseBusiness,
+  CircleHelp,
+  Contact,
+  CreditCard,
+  FileText,
+  FolderKanban,
+  LogOut,
+  Megaphone,
+  PanelLeftClose,
+  PanelLeftOpen,
+  PanelRightClose,
+  PanelRightOpen,
+  Receipt,
+  RefreshCw,
+  UserCog,
+} from "lucide-react";
 import styles from "../styles/admin.module.css";
 
 /* ── Types ─────────────────────────────────────── */
@@ -1291,7 +1310,7 @@ function LeadsView({ toast }: { toast: (m: string) => void }) {
   const [stages, setStages] = useState<PipelineStage[]>(loadPipelineStages);
   const dragging = useRef<string | null>(null);
   const [dragOver, setDragOver] = useState<string | null>(null);
-  const [showActivityFeed, setShowActivityFeed] = useState(true);
+   const [activityCollapsed, setActivityCollapsed] = useState(false);
   const [globalActivities, setGlobalActivities] = useState<GlobalLeadActivity[]>([]);
   const [actFeedLoading, setActFeedLoading] = useState(false);
 
@@ -1432,11 +1451,11 @@ function LeadsView({ toast }: { toast: (m: string) => void }) {
           + New Lead
         </button>
         <button
-          className={`${styles.btn} ${showActivityFeed ? styles.btnPrimary : styles.btnSecondary} ${styles.btnSm}`}
-          onClick={() => setShowActivityFeed(v => !v)}
-          title="Toggle recent activity sidebar"
+          className={`${styles.btn} ${activityCollapsed ? styles.btnSecondary : styles.btnPrimary} ${styles.btnSm}`}
+          onClick={() => setActivityCollapsed(v => !v)}
+          title={activityCollapsed ? "Expand recent activity" : "Collapse recent activity"}
         >
-          ⚡ Activity
+          <Activity size={14} /> Activity
         </button>
       </div>
 
@@ -1607,17 +1626,29 @@ function LeadsView({ toast }: { toast: (m: string) => void }) {
       )}
 
       {/* Recent Activity sidebar */}
-      {showActivityFeed && (
-        <div className={styles.activitySidebar}>
+        <div className={`${styles.activitySidebar} ${activityCollapsed ? styles.activitySidebarCollapsed : ""}`}>
           <div className={styles.activitySidebarHeader}>
-            <span className={styles.activitySidebarTitle}>Recent Activity</span>
-            <button
-              className={styles.activitySidebarRefresh}
-              onClick={fetchGlobalActivities}
-              title="Refresh"
-            >↻</button>
+            {!activityCollapsed && <span className={styles.activitySidebarTitle}>Recent Activity</span>}
+            <div className={styles.activitySidebarActions}>
+              {!activityCollapsed && (
+                <button
+                  className={styles.activitySidebarRefresh}
+                  onClick={fetchGlobalActivities}
+                  title="Refresh"
+                  aria-label="Refresh recent activity"
+                ><RefreshCw size={14} /></button>
+              )}
+              <button
+                className={styles.activitySidebarToggle}
+                onClick={() => setActivityCollapsed(v => !v)}
+                title={activityCollapsed ? "Expand recent activity" : "Collapse recent activity"}
+                aria-label={activityCollapsed ? "Expand recent activity" : "Collapse recent activity"}
+              >
+                {activityCollapsed ? <PanelRightOpen size={15} /> : <PanelRightClose size={15} />}
+              </button>
+            </div>
           </div>
-          <div className={styles.activitySidebarBody}>
+          {!activityCollapsed && <div className={styles.activitySidebarBody}>
             {actFeedLoading && (
               <div className={styles.activityEmpty}>Loading…</div>
             )}
@@ -1653,9 +1684,8 @@ function LeadsView({ toast }: { toast: (m: string) => void }) {
                 </div>
               );
             })}
-          </div>
+          </div>}
         </div>
-      )}
       </div>{/* end leadsMainArea */}
 
       {/* Manage pipeline panel */}
@@ -4475,6 +4505,21 @@ const NAV: { view: View; label: string; section: string }[] = [
   { view: "team",      label: "Users & Activity", section: "Administration" },
 ];
 
+const NAV_ICONS = {
+  analytics: BarChart3,
+  leads: FolderKanban,
+  contacts: Contact,
+  clients: BriefcaseBusiness,
+  requests: FileText,
+  faq: CircleHelp,
+  invoices: Receipt,
+  portfolio: CreditCard,
+  card: CreditCard,
+  meta_ads: Megaphone,
+  notifications: Activity,
+  team: UserCog,
+} satisfies Record<View, typeof BarChart3>;
+
 /* ── Meta Ads View ──────────────────────────────── */
 function MetaAdsView({ toast, onDirtyChange }: { toast: (m: string) => void; onDirtyChange?: (dirty: boolean) => void }) {
   const links = [
@@ -4609,6 +4654,7 @@ function CardEditorView({ toast }: { toast: (m: string) => void }) {
   const [tagline,      setTagline]      = useState("");
   const [tagsInput,    setTagsInput]    = useState("");
   const [profileImage, setProfileImage] = useState("");
+  const [slug,         setSlug]         = useState("me");
 
   /* appearance */
   const [bannerColor,      setBannerColor]      = useState("#FF3C00");
@@ -4642,6 +4688,7 @@ function CardEditorView({ toast }: { toast: (m: string) => void }) {
         setName(c.name); setTitle(c.title); setCompany(c.company);
         setTagline(c.tagline); setTagsInput((c.tags as string[]).join(", "));
         setProfileImage(c.profileImage || "");
+         setSlug(c.slug || "me");
         setBannerImage(c.bannerImage   || "");
         setBannerColor(c.bannerColor); setAccentColor(c.accentColor);
         setProfilePhotoSize(c.profilePhotoSize || 92);
@@ -4676,12 +4723,17 @@ function CardEditorView({ toast }: { toast: (m: string) => void }) {
         name, title, company, tagline,
         tags: tagsInput.split(",").map((t: string) => t.trim()).filter(Boolean),
         profileImage: profileImage || null, bannerImage: bannerImage || null,
-        bannerColor, accentColor, links, profilePhotoSize, bannerBgColor, bannerPositionX, bannerPositionY,
+         bannerColor, accentColor, slug, links, profilePhotoSize, bannerBgColor, bannerPositionX, bannerPositionY,
       }),
     });
+    const data = await res.json().catch(() => ({}));
     setSaving(false);
-    if (res.ok) toast("Tarjeta actualizada ✓");
-    else toast("Error al guardar");
+    if (res.ok) {
+      if (data.card?.slug) setSlug(data.card.slug);
+      toast("Tarjeta actualizada ✓");
+    } else {
+      toast(data.error || "Error al guardar");
+    }
   };
 
   const addLink = () => {
@@ -4706,7 +4758,8 @@ function CardEditorView({ toast }: { toast: (m: string) => void }) {
     setEditingLinkId(null);
   };
 
-  const cardUrl = typeof window !== "undefined" ? `${window.location.origin}/me` : "https://myspecialistcrew.com/me";
+  const cardPath = slug === "me" ? "/me" : `/me/${encodeURIComponent(slug)}`;
+  const cardUrl = typeof window !== "undefined" ? `${window.location.origin}${cardPath}` : `https://myspecialistcrew.com${cardPath}`;
   const copyUrl = () => { navigator.clipboard.writeText(cardUrl); setCopied(true); setTimeout(() => setCopied(false), 2200); };
 
   const iS: React.CSSProperties = { width: "100%", padding: "7px 10px", background: "#1a1a1a", border: "1px solid #333", borderRadius: 6, color: "#fff", fontSize: "0.85rem", fontFamily: "inherit", boxSizing: "border-box", outline: "none" };
@@ -4780,6 +4833,16 @@ function CardEditorView({ toast }: { toast: (m: string) => void }) {
                 <div className={`${styles.field} ${styles.fieldFull}`}>
                   <label className={styles.fieldLabel}>Subtítulo (una línea por línea)</label>
                   <textarea style={taS} rows={3} value={tagline} onChange={e => setTagline(e.target.value)} placeholder={"Meta Ads Manager\nWeb Dev"} />
+                </div>
+                <div className={`${styles.field} ${styles.fieldFull}`}>
+                  <label className={styles.fieldLabel}>Link público personalizado</label>
+                  <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                    <span style={{ color: "#6b7280", whiteSpace: "nowrap", fontSize: "0.82rem" }}>/me/</span>
+                    <input style={iS} value={slug} onChange={e => setSlug(e.target.value)} placeholder="nombre-apellido" />
+                  </div>
+                  <div style={{ color: "#9ca3af", fontSize: "0.7rem", marginTop: 5 }}>
+                    Usa letras, números y guiones. El link debe ser único.
+                  </div>
                 </div>
                 <div className={`${styles.field} ${styles.fieldFull}`}>
                   <label className={styles.fieldLabel}>Foto de perfil</label>
@@ -5006,7 +5069,7 @@ function CardEditorView({ toast }: { toast: (m: string) => void }) {
             <button className={`${styles.btn} ${styles.btnPrimary}`} onClick={handleSave} disabled={saving}>
               {saving ? "Guardando…" : "Guardar tarjeta"}
             </button>
-            <a href="/me" target="_blank" rel="noopener noreferrer" className={`${styles.btn} ${styles.btnSecondary}`} style={{ textDecoration: "none" }}>
+            <a href={cardPath} target="_blank" rel="noopener noreferrer" className={`${styles.btn} ${styles.btnSecondary}`} style={{ textDecoration: "none" }}>
               Ver tarjeta →
             </a>
           </div>
@@ -5180,7 +5243,7 @@ const PERMISSIONS_LIST = [
   { id: "notifications", label: "Notifications" },
   { id: "users", label: "Team Admin" },
 ];
-const DEFAULT_TEAM_PERMISSIONS = ["analytics", "leads", "clients", "users"];
+const DEFAULT_TEAM_PERMISSIONS = ["analytics", "leads", "clients", "card", "users"];
 const AGENCY_EMAIL_DOMAIN = "myspecialistcrew.com";
 
 function generateTemporaryPassword() {
@@ -5536,6 +5599,7 @@ export default function AdminDashboard() {
   const { msg: toastMsg, show: showToast } = useToast();
   const [roleStatus, setRoleStatus] = useState<"loading" | "admin" | "denied">("loading");
   const [adminProfile, setAdminProfile] = useState<AdminProfile | null>(null);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   // Tracks whether the Meta Ads form currently has unsaved changes
   const metaAdsDirtyRef = useRef(false);
@@ -5571,6 +5635,20 @@ export default function AdminDashboard() {
       })
       .catch(() => setRoleStatus("denied"));
   }, [user, isLoaded, setLocation]);
+
+  useEffect(() => {
+    try {
+      setSidebarCollapsed(localStorage.getItem("sc_admin_sidebar_collapsed") === "true");
+    } catch {}
+  }, []);
+
+  const toggleSidebar = () => {
+    setSidebarCollapsed(prev => {
+      const next = !prev;
+      try { localStorage.setItem("sc_admin_sidebar_collapsed", String(next)); } catch {}
+      return next;
+    });
+  };
 
   const isAllowed = useCallback((v: View) => {
     if (!adminProfile) return false;
@@ -5629,10 +5707,20 @@ export default function AdminDashboard() {
   return (
     <div className={styles.adminLayout}>
       {/* ── Sidebar ── */}
-      <aside className={styles.sidebar}>
+      <aside className={`${styles.sidebar} ${sidebarCollapsed ? styles.sidebarCollapsed : ""}`}>
         <div className={styles.sidebarLogo}>
-          <img src="/brand/icon-w.png" alt="SC" style={{ height: 32, width: 32, borderRadius: 7, display: "block" }} />
-          Command Center
+          <div className={styles.sidebarBrand}>
+            <img src="/brand/icon-w.png" alt="SC" style={{ height: 32, width: 32, borderRadius: 7, display: "block" }} />
+            <span className={styles.sidebarLogoText}>Command Center</span>
+          </div>
+          <button
+            className={styles.sidebarToggle}
+            onClick={toggleSidebar}
+            aria-label={sidebarCollapsed ? "Expand Command Center" : "Collapse Command Center"}
+            title={sidebarCollapsed ? "Expand Command Center" : "Collapse Command Center"}
+          >
+            {sidebarCollapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
+          </button>
         </div>
 
         {sections.map(section => (
@@ -5643,8 +5731,13 @@ export default function AdminDashboard() {
                 key={n.view}
                 className={`${styles.navItem} ${view === n.view ? styles.active : ""}`}
                 onClick={() => guardedNavigate(n.view)}
+                title={sidebarCollapsed ? n.label : undefined}
               >
-                {n.label}
+                {(() => {
+                  const Icon = NAV_ICONS[n.view];
+                  return <Icon className={styles.navIco} size={16} strokeWidth={1.8} />;
+                })()}
+                <span className={styles.navLabel}>{n.label}</span>
               </button>
             ))}
           </div>
@@ -5653,7 +5746,10 @@ export default function AdminDashboard() {
         <div className={styles.sidebarFooter}>
           <div className={styles.sidebarUser}>{user.fullName || user.firstName || user.emailAddresses[0]?.emailAddress}</div>
           <div className={styles.sidebarRole}>Administrator</div>
-          <button className={styles.btnLogout} onClick={handleSignOut}>Sign Out</button>
+          <button className={styles.btnLogout} onClick={handleSignOut} title={sidebarCollapsed ? "Sign Out" : undefined}>
+            <LogOut size={15} />
+            <span className={styles.navLabel}>Sign Out</span>
+          </button>
         </div>
       </aside>
 

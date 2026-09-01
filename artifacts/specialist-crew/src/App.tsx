@@ -126,6 +126,7 @@ function Router() {
           <Route path="/contact" component={Contact} />
           <Route path="/faq" component={FAQ} />
           <Route path="/terms" component={Terms} />
+          <Route path="/me/:slug" component={Card} />
           <Route path="/me" component={Card} />
           <Route component={NotFound} />
         </Switch>

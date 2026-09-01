@@ -16,6 +16,7 @@
   flex-direction: column;
   flex-shrink: 0;
   overflow-y: auto;
+  transition: width 0.22s ease;
 }
 
 .sidebarLogo {
@@ -30,6 +31,80 @@
   gap: 10px;
   text-transform: uppercase;
   text-decoration: none;
+}
+
+.sidebarBrand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.sidebarLogoText {
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.sidebarToggle {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 6px;
+  color: #9ca3af;
+  cursor: pointer;
+  transition: color 0.15s, background 0.15s;
+}
+
+.sidebarToggle:hover {
+  color: #fff;
+  background: rgba(255,255,255,0.12);
+}
+
+.sidebarCollapsed {
+  width: 72px;
+}
+
+.sidebarCollapsed .sidebarLogo {
+  padding: 16px 10px;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sidebarCollapsed .sidebarBrand {
+  justify-content: center;
+}
+
+.sidebarCollapsed .sidebarLogoText,
+.sidebarCollapsed .sidebarSection,
+.sidebarCollapsed .sidebarUser,
+.sidebarCollapsed .sidebarRole {
+  display: none;
+}
+
+.sidebarCollapsed .navItem {
+  justify-content: center;
+  gap: 0;
+  padding: 11px 8px;
+}
+
+.sidebarCollapsed .navIco {
+  margin: 0;
+}
+
+.sidebarCollapsed .sidebarFooter {
+  padding: 12px 10px;
+}
+
+.sidebarCollapsed .btnLogout {
+  justify-content: center;
+  gap: 0;
+  padding: 8px;
 }
 
 .logoBadge {
@@ -88,6 +163,9 @@
   width: 16px;
   text-align: center;
   flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .sidebarFooter {
@@ -122,6 +200,10 @@
   font-size: 0.78rem;
   cursor: pointer;
   transition: all 0.2s;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
 }
 
 .btnLogout:hover {
@@ -827,6 +909,8 @@ tbody tr:hover {
   .sidebarLogo { display: none; }
   .sidebarFooter { display: none; }
   .sidebarSection { display: none; }
+  .sidebarCollapsed .navLabel { display: inline; }
+  .sidebarCollapsed .navItem { justify-content: flex-start; gap: 9px; padding: 12px 18px; }
 
   /* Nav becomes a horizontal row */
   .navMenu {
@@ -1744,6 +1828,16 @@ tbody tr:hover {
   align-self: stretch;
   background: #fafafa;
   border-radius: 0 0 12px 0;
+  transition: width 0.22s ease;
+}
+
+.activitySidebarCollapsed {
+  width: 42px;
+}
+
+.activitySidebarCollapsed .activitySidebarHeader {
+  justify-content: center;
+  padding: 10px 4px;
 }
 
 .activitySidebarHeader {
@@ -1754,6 +1848,12 @@ tbody tr:hover {
   border-bottom: 1px solid #e5e7eb;
   background: #fff;
   flex-shrink: 0;
+}
+
+.activitySidebarActions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
 }
 
 .activitySidebarTitle {
@@ -1776,6 +1876,24 @@ tbody tr:hover {
   line-height: 1;
 }
 .activitySidebarRefresh:hover { color: #374151; background: #f3f4f6; }
+
+.activitySidebarToggle {
+  background: none;
+  border: none;
+  color: #9ca3af;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: color 0.15s, background 0.15s;
+}
+
+.activitySidebarToggle:hover {
+  color: #374151;
+  background: #f3f4f6;
+}
 
 .activitySidebarBody {
   flex: 1;

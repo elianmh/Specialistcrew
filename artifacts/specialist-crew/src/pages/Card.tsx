@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useLocation } from "wouter";
 import { CardPreview, type CardPreviewData, type CardPreviewLink } from "../components/CardPreview";
 
 /* ─── vCard download ────────────────────────────────────────── */
@@ -28,15 +29,17 @@ function downloadVCard(card: CardPreviewData) {
 
 /* ─── Card page ─────────────────────────────────────────────── */
 export default function Card() {
+  const [location] = useLocation();
+  const slug = location.startsWith("/me/") ? decodeURIComponent(location.slice("/me/".length)) : "";
   const [card, setCard] = useState<CardPreviewData | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch("/api/card")
+    fetch(slug ? `/api/card/${encodeURIComponent(slug)}` : "/api/card")
       .then(r => r.json())
       .then(d => { setCard(d.card); setLoading(false); })
       .catch(() => setLoading(false));
-  }, []);
+  }, [slug]);
 
   useEffect(() => {
     if (card) document.title = `${card.name} · ${card.company}`;

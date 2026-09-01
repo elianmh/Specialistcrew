@@ -331,6 +331,7 @@ export type Lead = typeof leadsTable.$inferSelect;
 /* ── Digital Business Card ─────────────────────────────────── */
 export const businessCardTable = pgTable("business_card", {
   id:               text("id").primaryKey().default("default"),
+  userId:           text("user_id").references(() => usersTable.id, { onDelete: "cascade" }).unique(),
   name:             text("name").notNull().default(""),
   title:            text("title").notNull().default(""),
   company:          text("company").notNull().default(""),
@@ -340,7 +341,7 @@ export const businessCardTable = pgTable("business_card", {
   bannerImage:      text("banner_image"),
   bannerColor:      text("banner_color").notNull().default("#FF3C00"),
   accentColor:      text("accent_color").notNull().default("#FF3C00"),
-  slug:             text("slug").notNull().default("me"),
+  slug:             text("slug").notNull().default("me").unique(),
   links:            text("links").notNull().default("[]"),
   profilePhotoSize: integer("profile_photo_size").notNull().default(92),
   bannerBgColor:    text("banner_bg_color").notNull().default("#000000"),
