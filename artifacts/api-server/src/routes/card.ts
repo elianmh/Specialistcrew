@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { db, businessCardTable, usersTable } from "@workspace/db";
-import { eq, ne } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 import { requireAuth, requireAdmin, requirePermission } from "../middleware/auth";
 import { randomUUID } from "crypto";
 
@@ -32,6 +32,22 @@ const DEFAULT_CARD = {
     { id: "7", type: "whatsapp",  label: "Add me on WhatsApp",      value: "+12397105099" },
     { id: "8", type: "cashapp",   label: "Pay via CashApp",         value: "$ElianMadrazo" },
   ]),
+};
+
+const TEAM_CARD_DEFAULTS = {
+  title:            "",
+  company:          "Specialist Crew",
+  tagline:          "",
+  tags:             "[]",
+  profileImage:     null as string | null,
+  bannerImage:      null as string | null,
+  bannerColor:      "#FF3C00",
+  accentColor:      "#FF3C00",
+  profilePhotoSize: 92,
+  bannerBgColor:    "#000000",
+  bannerPositionX:  50,
+  bannerPositionY:  50,
+  links:             "[]",
 };
 
 type CardRow = typeof businessCardTable.$inferSelect;
@@ -74,23 +90,22 @@ async function getDefaultCard(): Promise<CardRow> {
 async function getOrCreateCard(userId?: string, isOwner = false): Promise<CardRow> {
   if (!userId) return getDefaultCard();
 
+  // /me belongs exclusively to the primary owner.
+  if (isOwner) {
+    const ownerCard = await getDefaultCard();
+    if (ownerCard.userId !== userId) {
+      await db.update(businessCardTable)
+        .set({ userId, slug: "me" })
+        .where(eq(businessCardTable.id, ownerCard.id));
+      return { ...ownerCard, userId, slug: "me" };
+    }
+    return ownerCard;
+  }
+
   let card = await db.query.businessCardTable.findFirst({
     where: eq(businessCardTable.userId, userId),
   });
   if (card) return card;
-
-  // Preserve the original owner card and its existing /me URL.
-  if (isOwner) {
-    const legacyCard = await db.query.businessCardTable.findFirst({
-      where: eq(businessCardTable.id, "default"),
-    });
-    if (legacyCard && !legacyCard.userId) {
-      await db.update(businessCardTable)
-        .set({ userId })
-        .where(eq(businessCardTable.id, legacyCard.id));
-      return { ...legacyCard, userId };
-    }
-  }
 
   const user = await db.query.usersTable.findFirst({
     where: eq(usersTable.id, userId),
@@ -98,7 +113,7 @@ async function getOrCreateCard(userId?: string, isOwner = false): Promise<CardRo
   const slug = await uniqueSlug(user?.name || "team-member");
   const id = randomUUID();
   await db.insert(businessCardTable).values({
-    ...DEFAULT_CARD,
+    ...TEAM_CARD_DEFAULTS,
     id,
     userId,
     name: user?.name || "",
@@ -130,7 +145,8 @@ router.get("/", async (req, res) => {
 router.get("/config", requireAuth, requireAdmin, requirePermission("card"), async (req, res) => {
   try {
     const user = req.authedUser!;
-    res.json({ card: parseCard(await getOrCreateCard(user.id, user.permissions.length === 0)) });
+    const isOwner = user.permissions.length === 0;
+    res.json({ card: parseCard(await getOrCreateCard(user.id, isOwner)), isOwner });
   } catch (err) {
     req.log.error({ err }, "admin get card error");
     res.status(500).json({ error: "Server error" });
@@ -142,7 +158,8 @@ router.put("/config", requireAuth, requireAdmin, requirePermission("card"), asyn
   const { name, title, company, tagline, tags, profileImage, bannerImage, bannerColor, accentColor, slug, links, profilePhotoSize, bannerBgColor, bannerPositionX, bannerPositionY } = req.body;
   try {
     const user = req.authedUser!;
-    const current = await getOrCreateCard(user.id, user.permissions.length === 0);
+    const isOwner = user.permissions.length === 0;
+    const current = await getOrCreateCard(user.id, isOwner);
     const update: Record<string, unknown> = { updatedAt: new Date() };
     if (name             !== undefined) update.name             = name;
     if (title            !== undefined) update.title            = title;
@@ -153,7 +170,9 @@ router.put("/config", requireAuth, requireAdmin, requirePermission("card"), asyn
     if (bannerImage      !== undefined) update.bannerImage      = bannerImage  || null;
     if (bannerColor      !== undefined) update.bannerColor      = bannerColor;
     if (accentColor      !== undefined) update.accentColor      = accentColor;
-    if (slug             !== undefined) {
+    if (isOwner) {
+      update.slug = "me";
+    } else if (slug !== undefined) {
       const normalizedSlug = slugify(typeof slug === "string" ? slug : "");
       if (!normalizedSlug) {
         res.status(400).json({ error: "A valid card link is required" });
@@ -175,19 +194,19 @@ router.put("/config", requireAuth, requireAdmin, requirePermission("card"), asyn
     if (bannerPositionY  !== undefined) update.bannerPositionY  = Number(bannerPositionY);
     await db.update(businessCardTable).set(update).where(eq(businessCardTable.id, current.id));
     const card = await db.query.businessCardTable.findFirst({ where: eq(businessCardTable.id, current.id) });
-    res.json({ card: parseCard(card!) });
+    res.json({ card: parseCard(card!), isOwner });
   } catch (err) {
     req.log.error({ err }, "admin update card error");
     res.status(500).json({ error: "Server error" });
   }
 });
 
-/* ── Public GET by personalized slug ── */
-router.get("/:slug", async (req, res) => {
+/* ── Public GET for agency-member cards ── */
+router.get("/member/:slug", async (req, res) => {
   try {
     const slug = Array.isArray(req.params.slug) ? req.params.slug[0] : req.params.slug;
     const card = await db.query.businessCardTable.findFirst({
-      where: eq(businessCardTable.slug, slug),
+      where: and(eq(businessCardTable.slug, slug), ne(businessCardTable.id, "default")),
     });
     if (!card) {
       res.status(404).json({ error: "Card not found" });
@@ -195,7 +214,7 @@ router.get("/:slug", async (req, res) => {
     }
     res.json({ card: parseCard(card) });
   } catch (err) {
-    req.log.error({ err }, "get card by slug error");
+    req.log.error({ err }, "get member card by slug error");
     res.status(500).json({ error: "Server error" });
   }
 });

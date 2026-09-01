@@ -4655,6 +4655,7 @@ function CardEditorView({ toast }: { toast: (m: string) => void }) {
   const [tagsInput,    setTagsInput]    = useState("");
   const [profileImage, setProfileImage] = useState("");
   const [slug,         setSlug]         = useState("me");
+  const [isOwnerCard,  setIsOwnerCard]  = useState(false);
 
   /* appearance */
   const [bannerColor,      setBannerColor]      = useState("#FF3C00");
@@ -4689,6 +4690,7 @@ function CardEditorView({ toast }: { toast: (m: string) => void }) {
         setTagline(c.tagline); setTagsInput((c.tags as string[]).join(", "));
         setProfileImage(c.profileImage || "");
          setSlug(c.slug || "me");
+         setIsOwnerCard(Boolean(d.isOwner));
         setBannerImage(c.bannerImage   || "");
         setBannerColor(c.bannerColor); setAccentColor(c.accentColor);
         setProfilePhotoSize(c.profilePhotoSize || 92);
@@ -4730,6 +4732,7 @@ function CardEditorView({ toast }: { toast: (m: string) => void }) {
     setSaving(false);
     if (res.ok) {
       if (data.card?.slug) setSlug(data.card.slug);
+      if (data.isOwner !== undefined) setIsOwnerCard(Boolean(data.isOwner));
       toast("Tarjeta actualizada ✓");
     } else {
       toast(data.error || "Error al guardar");
@@ -4758,7 +4761,7 @@ function CardEditorView({ toast }: { toast: (m: string) => void }) {
     setEditingLinkId(null);
   };
 
-  const cardPath = slug === "me" ? "/me" : `/me/${encodeURIComponent(slug)}`;
+  const cardPath = isOwnerCard ? "/me" : `/em/${encodeURIComponent(slug)}`;
   const cardUrl = typeof window !== "undefined" ? `${window.location.origin}${cardPath}` : `https://myspecialistcrew.com${cardPath}`;
   const copyUrl = () => { navigator.clipboard.writeText(cardUrl); setCopied(true); setTimeout(() => setCopied(false), 2200); };
 
@@ -4784,13 +4787,13 @@ function CardEditorView({ toast }: { toast: (m: string) => void }) {
       {/* URL strip */}
       <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "12px 14px", background: "rgba(255,255,255,0.04)", borderRadius: 10, marginBottom: 20, border: "1px solid #2a2a2a" }}>
         <span style={{ fontSize: "0.82rem", color: "#9ca3af" }}>Tu tarjeta:</span>
-        <a href="/me" target="_blank" rel="noopener noreferrer" style={{ flex: 1, fontSize: "0.85rem", color: "#93c5fd", textDecoration: "none", fontFamily: "monospace", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+        <a href={cardPath} target="_blank" rel="noopener noreferrer" style={{ flex: 1, fontSize: "0.85rem", color: "#93c5fd", textDecoration: "none", fontFamily: "monospace", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
           {cardUrl}
         </a>
         <button className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`} style={{ fontSize: "0.72rem", flexShrink: 0 }} onClick={copyUrl}>
           {copied ? "✓ Copiado" : "Copiar link"}
         </button>
-        <a href="/me" target="_blank" rel="noopener noreferrer" className={`${styles.btn} ${styles.btnPrimary} ${styles.btnSm}`} style={{ fontSize: "0.72rem", flexShrink: 0, textDecoration: "none" }}>
+        <a href={cardPath} target="_blank" rel="noopener noreferrer" className={`${styles.btn} ${styles.btnPrimary} ${styles.btnSm}`} style={{ fontSize: "0.72rem", flexShrink: 0, textDecoration: "none" }}>
           Ver →
         </a>
       </div>
@@ -4837,11 +4840,13 @@ function CardEditorView({ toast }: { toast: (m: string) => void }) {
                 <div className={`${styles.field} ${styles.fieldFull}`}>
                   <label className={styles.fieldLabel}>Link público personalizado</label>
                   <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                    <span style={{ color: "#6b7280", whiteSpace: "nowrap", fontSize: "0.82rem" }}>/me/</span>
-                    <input style={iS} value={slug} onChange={e => setSlug(e.target.value)} placeholder="nombre-apellido" />
+                    <span style={{ color: "#6b7280", whiteSpace: "nowrap", fontSize: "0.82rem" }}>{isOwnerCard ? "/me" : "/em/"}</span>
+                    {!isOwnerCard && <input style={iS} value={slug} onChange={e => setSlug(e.target.value)} placeholder="nombre-apellido" />}
                   </div>
                   <div style={{ color: "#9ca3af", fontSize: "0.7rem", marginTop: 5 }}>
-                    Usa letras, números y guiones. El link debe ser único.
+                    {isOwnerCard
+                      ? "Este enlace está reservado exclusivamente para la tarjeta del propietario."
+                      : "Usa letras, números y guiones. El link debe ser único."}
                   </div>
                 </div>
                 <div className={`${styles.field} ${styles.fieldFull}`}>

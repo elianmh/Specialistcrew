@@ -30,12 +30,12 @@ function downloadVCard(card: CardPreviewData) {
 /* ─── Card page ─────────────────────────────────────────────── */
 export default function Card() {
   const [location] = useLocation();
-  const slug = location.startsWith("/me/") ? decodeURIComponent(location.slice("/me/".length)) : "";
+  const slug = location.startsWith("/em/") ? decodeURIComponent(location.slice("/em/".length)) : "";
   const [card, setCard] = useState<CardPreviewData | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch(slug ? `/api/card/${encodeURIComponent(slug)}` : "/api/card")
+    fetch(slug ? `/api/card/member/${encodeURIComponent(slug)}` : "/api/card")
       .then(r => r.json())
       .then(d => { setCard(d.card); setLoading(false); })
       .catch(() => setLoading(false));
