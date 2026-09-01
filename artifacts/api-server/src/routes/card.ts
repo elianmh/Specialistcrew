@@ -75,7 +75,7 @@ const CARD_COLUMNS_WITHOUT_USER_ID = {
 function isMissingUserIdColumn(error: unknown): boolean {
   let current: unknown = error;
   while (current instanceof Error) {
-    if (/column ["']?user_id["']? does not exist/i.test(current.message)) return true;
+    if (/user_id[\s\S]*does not exist|does not exist[\s\S]*user_id/i.test(current.message)) return true;
     current = current.cause;
   }
   return false;
@@ -147,6 +147,9 @@ async function getOrCreateCard(userId?: string, isOwner = false): Promise<CardRo
 
   let card = await db.query.businessCardTable.findFirst({
     where: eq(businessCardTable.userId, userId),
+  }).catch((error) => {
+    if (isMissingUserIdColumn(error)) return undefined;
+    throw error;
   });
   if (card) return card;
 
@@ -189,7 +192,8 @@ router.get("/config", requireAuth, requireAdmin, requirePermission("card"), asyn
   try {
     const user = req.authedUser!;
     const isOwner = user.permissions.length === 0;
-    res.json({ card: parseCard(await getOrCreateCard(user.id, isOwner)), isOwner });
+    const card = await getOrCreateCard(user.id, isOwner);
+    res.json({ card: parseCard(card), isOwner: isOwner || card.id === "default" });
   } catch (err) {
     req.log.error({ err }, "admin get card error");
     res.status(500).json({ error: "Server error" });
@@ -203,6 +207,7 @@ router.put("/config", requireAuth, requireAdmin, requirePermission("card"), asyn
     const user = req.authedUser!;
     const isOwner = user.permissions.length === 0;
     const current = await getOrCreateCard(user.id, isOwner);
+    const isPrimaryOwnerCard = isOwner || current.id === "default";
     const update: Record<string, unknown> = { updatedAt: new Date() };
     if (name             !== undefined) update.name             = name;
     if (title            !== undefined) update.title            = title;
@@ -213,7 +218,7 @@ router.put("/config", requireAuth, requireAdmin, requirePermission("card"), asyn
     if (bannerImage      !== undefined) update.bannerImage      = bannerImage  || null;
     if (bannerColor      !== undefined) update.bannerColor      = bannerColor;
     if (accentColor      !== undefined) update.accentColor      = accentColor;
-    if (isOwner) {
+    if (isPrimaryOwnerCard) {
       update.slug = "me";
     } else if (slug !== undefined) {
       const normalizedSlug = slugify(typeof slug === "string" ? slug : "");
@@ -237,7 +242,7 @@ router.put("/config", requireAuth, requireAdmin, requirePermission("card"), asyn
     if (bannerPositionY  !== undefined) update.bannerPositionY  = Number(bannerPositionY);
     await db.update(businessCardTable).set(update).where(eq(businessCardTable.id, current.id));
     const card = await getCardById(current.id);
-    res.json({ card: parseCard(card!), isOwner });
+    res.json({ card: parseCard(card!), isOwner: isPrimaryOwnerCard });
   } catch (err) {
     req.log.error({ err }, "admin update card error");
     res.status(500).json({ error: "Server error" });
@@ -248,11 +253,17 @@ router.put("/config", requireAuth, requireAdmin, requirePermission("card"), asyn
 router.get("/member/:slug", async (req, res) => {
   try {
     const slug = Array.isArray(req.params.slug) ? req.params.slug[0] : req.params.slug;
-    const [legacyCompatibleCard] = await db
-      .select(CARD_COLUMNS_WITHOUT_USER_ID)
-      .from(businessCardTable)
-      .where(and(eq(businessCardTable.slug, slug), ne(businessCardTable.id, "default")))
-      .limit(1);
+    const [legacyCompatibleCard] = slug === "me"
+      ? await db
+        .select(CARD_COLUMNS_WITHOUT_USER_ID)
+        .from(businessCardTable)
+        .where(eq(businessCardTable.id, "default"))
+        .limit(1)
+      : await db
+        .select(CARD_COLUMNS_WITHOUT_USER_ID)
+        .from(businessCardTable)
+        .where(and(eq(businessCardTable.slug, slug), ne(businessCardTable.id, "default")))
+        .limit(1);
     const card: CardRow | undefined = legacyCompatibleCard
       ? { ...legacyCompatibleCard, userId: null }
       : undefined;

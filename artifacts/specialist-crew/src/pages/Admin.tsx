@@ -4690,7 +4690,7 @@ function CardEditorView({ toast }: { toast: (m: string) => void }) {
         setTagline(c.tagline); setTagsInput((c.tags as string[]).join(", "));
         setProfileImage(c.profileImage || "");
          setSlug(c.slug || "me");
-         setIsOwnerCard(Boolean(d.isOwner));
+         setIsOwnerCard(Boolean(d.isOwner) || c.id === "default" || c.slug === "me");
         setBannerImage(c.bannerImage   || "");
         setBannerColor(c.bannerColor); setAccentColor(c.accentColor);
         setProfilePhotoSize(c.profilePhotoSize || 92);
@@ -4732,7 +4732,7 @@ function CardEditorView({ toast }: { toast: (m: string) => void }) {
     setSaving(false);
     if (res.ok) {
       if (data.card?.slug) setSlug(data.card.slug);
-      if (data.isOwner !== undefined) setIsOwnerCard(Boolean(data.isOwner));
+       if (data.isOwner !== undefined) setIsOwnerCard(Boolean(data.isOwner) || data.card?.id === "default" || data.card?.slug === "me");
       toast("Tarjeta actualizada ✓");
     } else {
       toast(data.error || "Error al guardar");
@@ -4761,7 +4761,7 @@ function CardEditorView({ toast }: { toast: (m: string) => void }) {
     setEditingLinkId(null);
   };
 
-  const cardPath = isOwnerCard ? "/me" : `/em/${encodeURIComponent(slug)}`;
+   const cardPath = isOwnerCard ? "/em/me" : `/em/${encodeURIComponent(slug)}`;
   const cardUrl = typeof window !== "undefined" ? `${window.location.origin}${cardPath}` : `https://myspecialistcrew.com${cardPath}`;
   const copyUrl = () => { navigator.clipboard.writeText(cardUrl); setCopied(true); setTimeout(() => setCopied(false), 2200); };
 
@@ -4840,7 +4840,7 @@ function CardEditorView({ toast }: { toast: (m: string) => void }) {
                 <div className={`${styles.field} ${styles.fieldFull}`}>
                   <label className={styles.fieldLabel}>Link público personalizado</label>
                   <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                    <span style={{ color: "#6b7280", whiteSpace: "nowrap", fontSize: "0.82rem" }}>{isOwnerCard ? "/me" : "/em/"}</span>
+                    <span style={{ color: "#6b7280", whiteSpace: "nowrap", fontSize: "0.82rem" }}>{isOwnerCard ? "/em/me" : "/em/"}</span>
                     {!isOwnerCard && <input style={iS} value={slug} onChange={e => setSlug(e.target.value)} placeholder="nombre-apellido" />}
                   </div>
                   <div style={{ color: "#9ca3af", fontSize: "0.7rem", marginTop: 5 }}>
