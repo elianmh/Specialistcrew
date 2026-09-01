@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { db, businessCardTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
-import { requireAuth, requireAdmin } from "../middleware/auth";
+import { requireAuth, requireAdmin, requirePermission } from "../middleware/auth";
 
 const router = Router();
 
@@ -63,7 +63,7 @@ router.get("/", async (req, res) => {
 });
 
 /* ── Admin GET ── */
-router.get("/config", requireAuth, requireAdmin, async (req, res) => {
+router.get("/config", requireAuth, requireAdmin, requirePermission("card"), async (req, res) => {
   try {
     res.json({ card: parseCard(await getOrCreateCard()) });
   } catch (err) {
@@ -73,7 +73,7 @@ router.get("/config", requireAuth, requireAdmin, async (req, res) => {
 });
 
 /* ── Admin PUT ── */
-router.put("/config", requireAuth, requireAdmin, async (req, res) => {
+router.put("/config", requireAuth, requireAdmin, requirePermission("card"), async (req, res) => {
   const { name, title, company, tagline, tags, profileImage, bannerImage, bannerColor, accentColor, slug, links, profilePhotoSize, bannerBgColor, bannerPositionX, bannerPositionY } = req.body;
   try {
     await getOrCreateCard();

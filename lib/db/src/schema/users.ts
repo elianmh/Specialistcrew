@@ -10,6 +10,8 @@ export const usersTable = pgTable("users", {
   passwordHash: text("password_hash"),
   clerkId: text("clerk_id").unique(),
   role: text("role").notNull().default("USER"),
+  permissions: text("permissions").notNull().default("[]"),
+  active: boolean("active").notNull().default(true),
   lastSigninNotifiedAt: timestamp("last_signin_notified_at"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
@@ -258,6 +260,22 @@ export const leadActivitiesTable = pgTable("lead_activities", {
 });
 
 export type LeadActivity = typeof leadActivitiesTable.$inferSelect;
+
+// ── Admin audit log ───────────────────────────────────────────────────────────
+// Records successful write actions performed inside the admin panel.
+export const adminAuditLogsTable = pgTable("admin_audit_logs", {
+  id:         text("id").primaryKey(),
+  actorId:    text("actor_id").references(() => usersTable.id, { onDelete: "set null" }),
+  actorName:  text("actor_name"),
+  actorEmail: text("actor_email"),
+  action:     text("action").notNull(),
+  method:     text("method").notNull(),
+  path:       text("path").notNull(),
+  details:    text("details").notNull().default("{}"),
+  createdAt:  timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+export type AdminAuditLog = typeof adminAuditLogsTable.$inferSelect;
 
 // ── Contacts (CRM address book) ───────────────────────────────────────────────
 // source: 'MANUAL' | 'LEAD' | 'FORM' | 'IMPORT'

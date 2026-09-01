@@ -1,10 +1,11 @@
 import { Router } from "express";
-import { db, usersTable, projectsTable, tasksTable, projectRequestsTable, invoicesTable, faqQuestionsTable, faqItemsTable, visitorSessionsTable, visitorEventsTable, pipelineStagesTable, metaAdsResultsTable, sitemapTimestampsTable } from "@workspace/db";
+import { db, usersTable, projectsTable, tasksTable, projectRequestsTable, invoicesTable, faqQuestionsTable, faqItemsTable, visitorSessionsTable, visitorEventsTable, pipelineStagesTable, metaAdsResultsTable, sitemapTimestampsTable, adminAuditLogsTable } from "@workspace/db";
 import { sendInvoiceNotification } from "../lib/email";
 import { eq, asc, desc } from "drizzle-orm";
 import { randomUUID } from "crypto";
 import bcrypt from "bcryptjs";
-import { requireAuth, requireAdmin } from "../middleware/auth";
+import { clerkClient } from "@clerk/express";
+import { requireAuth, requireAdmin, requirePermission } from "../middleware/auth";
 
 const router = Router();
 
@@ -16,6 +17,183 @@ router.get("/me", (req, res) => {
 });
 
 router.use(requireAdmin);
+
+function permissionForAdminPath(path: string): string | null {
+  if (path.startsWith("/team-users") || path.startsWith("/audit-log")) return "users";
+  if (path.startsWith("/users") || path.startsWith("/projects") || path.startsWith("/tasks")) return "clients";
+  if (path.startsWith("/requests")) return "requests";
+  if (path.startsWith("/invoices")) return "invoices";
+  if (path.startsWith("/faq")) return "faq";
+  if (path.startsWith("/analytics")) return "analytics";
+  if (path.startsWith("/pipeline-stages")) return "leads";
+  if (path.startsWith("/meta-ads-results")) return "meta_ads";
+  return null;
+}
+
+router.use((req, res, next) => {
+  const permission = permissionForAdminPath(req.path);
+  if (!permission) {
+    next();
+    return;
+  }
+  requirePermission(permission)(req, res, next);
+});
+
+const VALID_ADMIN_PERMISSIONS = [
+  "analytics", "leads", "contacts", "clients", "requests", "invoices",
+  "faq", "portfolio", "meta_ads", "card", "notifications", "users",
+] as const;
+
+function normalizePermissions(input: unknown): string[] {
+  if (!Array.isArray(input)) return [];
+  return [...new Set(input.filter((item): item is string =>
+    typeof item === "string" && VALID_ADMIN_PERMISSIONS.includes(item as typeof VALID_ADMIN_PERMISSIONS[number])
+  ))];
+}
+
+function parseStoredPermissions(value: string): string[] {
+  try {
+    const parsed = JSON.parse(value);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+/* ── Team users & audit ── */
+
+router.get("/team-users", async (req, res) => {
+  try {
+    const users = await db.query.usersTable.findMany({
+      where: eq(usersTable.role, "ADMIN"),
+      orderBy: (u, { desc }) => [desc(u.createdAt)],
+    });
+    res.json({
+      users: users.map(({ passwordHash: _passwordHash, permissions, ...user }) => ({
+        ...user,
+        permissions: parseStoredPermissions(permissions),
+        isOwner: parseStoredPermissions(permissions).length === 0,
+      })),
+    });
+  } catch (err) {
+    req.log.error({ err }, "team users list error");
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
+router.post("/team-users", async (req, res) => {
+  const name = typeof req.body.name === "string" ? req.body.name.trim() : "";
+  const email = typeof req.body.email === "string" ? req.body.email.trim().toLowerCase() : "";
+  const password = typeof req.body.password === "string" ? req.body.password : "";
+  const permissions = normalizePermissions(req.body.permissions);
+  if (!name || !email || !email.includes("@") || password.length < 8 || permissions.length === 0) {
+    res.status(400).json({ error: "Name, valid email, password of at least 8 characters, and one permission are required" });
+    return;
+  }
+
+  try {
+    const existing = await db.query.usersTable.findFirst({ where: eq(usersTable.email, email) });
+    if (existing?.role === "ADMIN") {
+      res.status(409).json({ error: "A team user already exists with that email" });
+      return;
+    }
+
+    const existingClerk = await clerkClient.users.getUserList({ emailAddress: [email], limit: 1 });
+    let clerkUser = existingClerk.data[0];
+    let createdClerkUser = false;
+    if (!clerkUser) {
+      const nameParts = name.split(/\s+/);
+      clerkUser = await clerkClient.users.createUser({
+        emailAddress: [email],
+        password,
+        firstName: nameParts[0],
+        lastName: nameParts.slice(1).join(" ") || undefined,
+      });
+      createdClerkUser = true;
+    }
+
+    try {
+      if (existing) {
+        await db.update(usersTable).set({
+          clerkId: clerkUser.id,
+          name,
+          role: "ADMIN",
+          permissions: JSON.stringify(permissions),
+          active: true,
+        }).where(eq(usersTable.id, existing.id));
+      } else {
+        await db.insert(usersTable).values({
+          id: randomUUID(),
+          clerkId: clerkUser.id,
+          email,
+          name,
+          role: "ADMIN",
+          permissions: JSON.stringify(permissions),
+          active: true,
+        });
+      }
+    } catch (dbError) {
+      if (createdClerkUser) await clerkClient.users.deleteUser(clerkUser.id).catch(() => undefined);
+      throw dbError;
+    }
+
+    res.status(201).json({ ok: true });
+  } catch (err) {
+    req.log.error({ err }, "team user create error");
+    const message = err instanceof Error ? err.message : "Server error";
+    res.status(500).json({ error: message });
+  }
+});
+
+router.patch("/team-users/:id", async (req, res) => {
+  const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  if (id === req.authedUser!.id) {
+    res.status(400).json({ error: "You cannot change your own access from this panel" });
+    return;
+  }
+  try {
+    const target = await db.query.usersTable.findFirst({ where: eq(usersTable.id, id) });
+    if (!target || target.role !== "ADMIN") {
+      res.status(404).json({ error: "Team user not found" });
+      return;
+    }
+    if (req.authedUser!.permissions.length > 0 && parseStoredPermissions(target.permissions).length === 0) {
+      res.status(403).json({ error: "Only the owner can change another owner account" });
+      return;
+    }
+
+    const updates: Record<string, unknown> = {};
+    if (req.body.permissions !== undefined) {
+      const permissions = normalizePermissions(req.body.permissions);
+      if (permissions.length === 0) {
+        res.status(400).json({ error: "Select at least one permission" });
+        return;
+      }
+      updates.permissions = JSON.stringify(permissions);
+    }
+    if (typeof req.body.active === "boolean") updates.active = req.body.active;
+    if (typeof req.body.name === "string" && req.body.name.trim()) updates.name = req.body.name.trim();
+    await db.update(usersTable).set(updates).where(eq(usersTable.id, id));
+    res.json({ ok: true });
+  } catch (err) {
+    req.log.error({ err }, "team user update error");
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
+router.get("/audit-log", async (req, res) => {
+  const rawLimit = Number(req.query.limit ?? 100);
+  const limit = Number.isFinite(rawLimit) ? Math.min(250, Math.max(1, Math.floor(rawLimit))) : 100;
+  try {
+    const entries = await db.select().from(adminAuditLogsTable)
+      .orderBy(desc(adminAuditLogsTable.createdAt))
+      .limit(limit);
+    res.json({ entries });
+  } catch (err) {
+    req.log.error({ err }, "admin audit list error");
+    res.status(500).json({ error: "Server error" });
+  }
+});
 
 /* ── Users ── */
 

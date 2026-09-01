@@ -2,7 +2,7 @@ import { Router } from "express";
 import { db, portfolioTable, metaAdsResultsTable } from "@workspace/db";
 import { eq, asc } from "drizzle-orm";
 import { randomUUID } from "crypto";
-import { requireAuth, requireAdmin } from "../middleware/auth";
+import { requireAuth, requireAdmin, requirePermission } from "../middleware/auth";
 
 const router = Router();
 
@@ -38,7 +38,7 @@ router.get("/meta-ads-results", async (req, res) => {
 });
 
 // Admin routes below — all require auth + admin
-router.use(requireAuth, requireAdmin);
+router.use(requireAuth, requireAdmin, requirePermission("portfolio"));
 
 router.get("/admin", async (req, res) => {
   try {

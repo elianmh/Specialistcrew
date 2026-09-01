@@ -47,6 +47,11 @@ type MetaAdsResult = {
   clicks: string; ctr: string; conversions: string; spend: string;
   imageUrl: string; sortOrder: number; createdAt: string;
 };
+
+type AdminProfile = { id: string; email: string; name: string; role: string; active: boolean; permissions: string[] };
+type TeamUser = { id: string; clerkId: string; email: string; name: string; role: string; active: boolean; permissions: string[]; isOwner: boolean; createdAt: string };
+type AuditEntry = { id: string; actorId: string | null; actorName: string | null; actorEmail: string | null; action: string; method: string; path: string; details: string | null; createdAt: string };
+
 const STAGES = ["NEW", "CONTACTED", "QUALIFIED", "WON", "LOST"] as const;
 const STAGE_LABELS: Record<string, string> = {
   NEW: "New", CONTACTED: "Contacted", QUALIFIED: "Qualified", WON: "Won", LOST: "Lost",
@@ -4448,7 +4453,7 @@ function ContactsView({ toast, navigate }: {
 }
 
 /* ── Admin Dashboard (main) ─────────────────────── */
-type View = "analytics" | "leads" | "contacts" | "portfolio" | "clients" | "requests" | "invoices" | "faq" | "meta_ads" | "card" | "notifications";
+type View = "analytics" | "leads" | "contacts" | "portfolio" | "clients" | "requests" | "invoices" | "faq" | "meta_ads" | "card" | "notifications" | "team";
 
 const NAV: { view: View; label: string; section: string }[] = [
   { view: "analytics", label: "Analytics",        section: "Dashboard" },
@@ -4461,6 +4466,7 @@ const NAV: { view: View; label: string; section: string }[] = [
   { view: "portfolio", label: "Portfolio",        section: "Content" },
   { view: "card",      label: "Mi Tarjeta",       section: "Content" },
   { view: "meta_ads",  label: "Meta Ads",         section: "Marketing" },
+  { view: "team",      label: "Users & Activity", section: "Administration" },
 ];
 
 /* ── Meta Ads View ──────────────────────────────── */
@@ -5129,15 +5135,340 @@ const TAB_TITLES: Record<View, string> = {
   meta_ads:      "Meta Ads Manager",
   card:          "Mi Tarjeta Digital",
   notifications: "Notificaciones",
+  team:          "Users & Activity",
 };
 
-const VALID_VIEWS: View[] = ["analytics", "leads", "contacts", "clients", "requests", "faq", "invoices", "portfolio", "meta_ads", "card", "notifications"];
+const VALID_VIEWS: View[] = ["analytics", "leads", "contacts", "clients", "requests", "faq", "invoices", "portfolio", "meta_ads", "card", "notifications", "team"];
+
+const VIEW_TO_PERMISSION: Record<View, string> = {
+  analytics: "analytics",
+  leads: "leads",
+  contacts: "contacts",
+  clients: "clients",
+  requests: "requests",
+  invoices: "invoices",
+  faq: "faq",
+  portfolio: "portfolio",
+  meta_ads: "meta_ads",
+  card: "card",
+  notifications: "notifications",
+  team: "users",
+};
 
 function readViewFromHash(): View {
   const h = window.location.hash.replace("#", "") as View;
   return VALID_VIEWS.includes(h) ? h : "analytics";
 }
 
+const PERMISSIONS_LIST = [
+  { id: "analytics", label: "Analytics" },
+  { id: "leads", label: "Leads CRM" },
+  { id: "contacts", label: "Contacts" },
+  { id: "clients", label: "Clients" },
+  { id: "requests", label: "Project Requests" },
+  { id: "invoices", label: "Invoices" },
+  { id: "faq", label: "FAQ Questions" },
+  { id: "portfolio", label: "Portfolio" },
+  { id: "meta_ads", label: "Meta Ads" },
+  { id: "card", label: "Mi Tarjeta" },
+  { id: "notifications", label: "Notifications" },
+  { id: "users", label: "Team Admin" },
+];
+
+function TeamView({ adminProfile, toast }: { adminProfile: AdminProfile | null; toast: (m: string) => void }) {
+  const [tab, setTab] = useState<"users" | "audit">("users");
+  const [users, setUsers] = useState<TeamUser[]>([]);
+  const [audit, setAudit] = useState<AuditEntry[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [err, setErr] = useState("");
+
+  const [modalUser, setModalUser] = useState<Partial<TeamUser> | null>(null);
+
+  const fetchUsers = () => {
+    setLoading(true);
+    fetch("/api/admin/team-users", { credentials: "include" })
+      .then(r => r.ok ? r.json() : Promise.reject())
+      .then(d => setUsers(d.users || []))
+      .catch(() => setErr("Failed to load users."))
+      .finally(() => setLoading(false));
+  };
+
+  const fetchAudit = () => {
+    setLoading(true);
+    fetch("/api/admin/audit-log?limit=150", { credentials: "include" })
+      .then(r => r.ok ? r.json() : Promise.reject())
+      .then(d => setAudit(d.entries || []))
+      .catch(() => setErr("Failed to load audit log."))
+      .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    if (tab === "users") fetchUsers();
+    else fetchAudit();
+  }, [tab]);
+
+  const handleSaveUser = async (data: any) => {
+    try {
+      const isNew = !modalUser?.id;
+      const url = isNew ? "/api/admin/team-users" : `/api/admin/team-users/${modalUser.id}`;
+      const method = isNew ? "POST" : "PATCH";
+
+      const res = await fetch(url, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify(data),
+      });
+
+      if (!res.ok) throw new Error(await res.text());
+
+      toast(isNew ? "User created successfully" : "User updated successfully");
+      setModalUser(null);
+      setErr("");
+      fetchUsers();
+    } catch (e: any) {
+      setErr("Error: " + e.message);
+    }
+  };
+
+  return (
+    <div>
+      <div style={{ display: "flex", gap: 16, marginBottom: 20, borderBottom: "1px solid #e5e7eb", paddingBottom: 10 }}>
+        <button
+          onClick={() => setTab("users")}
+          style={{ background: "none", border: "none", fontSize: "0.9rem", fontWeight: tab === "users" ? 700 : 500, color: tab === "users" ? "#111827" : "#6b7280", cursor: "pointer" }}
+        >
+          Team Users
+        </button>
+        <button
+          onClick={() => setTab("audit")}
+          style={{ background: "none", border: "none", fontSize: "0.9rem", fontWeight: tab === "audit" ? 700 : 500, color: tab === "audit" ? "#111827" : "#6b7280", cursor: "pointer" }}
+        >
+          Audit Log
+        </button>
+      </div>
+
+      {err && <div className={styles.formPanelError} style={{ marginBottom: 16 }}>{err}</div>}
+
+      {tab === "users" && (
+        <div className={styles.tableWrap}>
+          <div className={styles.tableHeader}>
+            <div className={styles.tableTitle}>Team Members</div>
+            <button className={`${styles.btn} ${styles.btnPrimary} ${styles.btnSm}`} onClick={() => setModalUser({})}>
+              + Add User
+            </button>
+          </div>
+          {loading ? (
+            <div className={styles.empty}>Loading users...</div>
+          ) : (
+            <table>
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Email</th>
+                  <th>Role</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {users.map(u => (
+                  <tr
+                    key={u.id}
+                    className={styles.trClickable}
+                    onClick={() => {
+                      if (u.isOwner) {
+                        toast("Owner accounts cannot be edited.");
+                        return;
+                      }
+                      if (u.id === adminProfile?.id) {
+                        toast("You cannot edit your own access here.");
+                        return;
+                      }
+                      setModalUser(u);
+                    }}
+                  >
+                    <td>
+                      <div className={styles.clientName}>{u.name || "Unnamed"} {u.isOwner && "(Owner)"}</div>
+                    </td>
+                    <td><div className={styles.clientEmail}>{u.email}</div></td>
+                    <td>
+                      <span className={`${styles.pill} ${u.isOwner ? styles.pillFeatured : styles.pillAdmin}`}>
+                        {u.permissions.length === 0 ? "Full Access" : `${u.permissions.length} Permissions`}
+                      </span>
+                    </td>
+                    <td>
+                      <span className={`${styles.pill} ${u.active ? styles.pillActive : styles.pillHidden}`}>
+                        {u.active ? "Active" : "Inactive"}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+                {users.length === 0 && (
+                  <tr>
+                    <td colSpan={4} className={styles.empty}>No team members found.</td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          )}
+        </div>
+      )}
+
+      {tab === "audit" && (
+        <div className={styles.tableWrap}>
+          <div className={styles.tableHeader}>
+            <div className={styles.tableTitle}>Activity Log</div>
+          </div>
+          {loading ? (
+            <div className={styles.empty}>Loading activity...</div>
+          ) : (
+            <table>
+              <thead>
+                <tr>
+                  <th>Time</th>
+                  <th>Actor</th>
+                  <th>Action</th>
+                  <th>Details</th>
+                </tr>
+              </thead>
+              <tbody>
+                {audit.map(a => (
+                  <tr key={a.id}>
+                    <td style={{ whiteSpace: "nowrap", fontSize: "0.75rem", color: "#6b7280" }}>
+                      {new Date(a.createdAt).toLocaleString()}
+                    </td>
+                    <td>
+                      <div className={styles.clientName}>{a.actorName || "System"}</div>
+                      <div className={styles.clientEmail}>{a.actorEmail}</div>
+                    </td>
+                    <td>
+                      <span className={styles.pill} style={{ background: "#f3f4f6", color: "#374151" }}>
+                        {a.action}
+                      </span>
+                    </td>
+                    <td style={{ fontSize: "0.75rem", color: "#6b7280", maxWidth: 250, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={a.details || ""}>
+                      {a.details || "-"}
+                    </td>
+                  </tr>
+                ))}
+                {audit.length === 0 && (
+                  <tr>
+                    <td colSpan={4} className={styles.empty}>No activity found.</td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          )}
+        </div>
+      )}
+
+      {modalUser && (
+        <TeamUserModal
+          user={modalUser}
+          onClose={() => setModalUser(null)}
+          onSave={handleSaveUser}
+        />
+      )}
+    </div>
+  );
+}
+
+function TeamUserModal({ user, onClose, onSave }: { user: Partial<TeamUser>; onClose: () => void; onSave: (d: any) => Promise<void> }) {
+  const isNew = !user.id;
+  const [name, setName] = useState(user.name || "");
+  const [email, setEmail] = useState(user.email || "");
+  const [password, setPassword] = useState("");
+  const [active, setActive] = useState(user.active !== false);
+  const [permissions, setPermissions] = useState<string[]>(user.permissions || []);
+  const [saving, setSaving] = useState(false);
+  const [err, setErr] = useState("");
+
+  const handleToggle = (id: string) => {
+    setPermissions(prev => prev.includes(id) ? prev.filter(p => p !== id) : [...prev, id]);
+  };
+
+  const handleSave = async () => {
+    if (!name.trim()) return setErr("Name is required");
+    if (isNew && !email.trim()) return setErr("Email is required");
+    if (isNew && !password.trim()) return setErr("Password is required");
+
+    setErr("");
+    setSaving(true);
+    const data: any = { name: name.trim(), permissions, active };
+    if (isNew) {
+      data.email = email.trim();
+      data.password = password;
+    }
+
+    await onSave(data);
+    setSaving(false);
+  };
+
+  return (
+    <div className={styles.modalOverlay} onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className={styles.modalBox} style={{ maxWidth: 500 }}>
+        <div className={styles.modalHeader}>
+          <span className={styles.modalTitle}>{isNew ? "New Team Member" : "Edit Team Member"}</span>
+          <button className={styles.modalClose} onClick={onClose}>✕</button>
+        </div>
+
+        <div className={styles.modalBody}>
+          {err && <div className={styles.formPanelError} style={{ marginBottom: 12 }}>{err}</div>}
+          <div className={styles.formRow}>
+            <div className={`${styles.field} ${styles.fieldFull}`}>
+              <label className={styles.fieldLabel}>Name</label>
+              <input className={styles.fieldInput} value={name} onChange={e => setName(e.target.value)} placeholder="Full Name" />
+            </div>
+            {isNew && (
+              <>
+                <div className={`${styles.field} ${styles.fieldFull}`}>
+                  <label className={styles.fieldLabel}>Email Address</label>
+                  <input className={styles.fieldInput} type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="name@example.com" />
+                </div>
+                <div className={`${styles.field} ${styles.fieldFull}`}>
+                  <label className={styles.fieldLabel}>Temporary Password</label>
+                  <input className={styles.fieldInput} type="text" value={password} onChange={e => setPassword(e.target.value)} placeholder="Provide a temporary password" />
+                </div>
+              </>
+            )}
+            {!isNew && (
+              <div className={`${styles.field} ${styles.fieldFull}`}>
+                <label className={styles.checkRow}>
+                  <input type="checkbox" checked={active} onChange={e => setActive(e.target.checked)} />
+                  Account is active
+                </label>
+              </div>
+            )}
+          </div>
+
+          <div className={styles.modalSectionTitle} style={{ marginTop: 12 }}>Permissions</div>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+            {PERMISSIONS_LIST.map(p => (
+              <label key={p.id} className={styles.checkRow} style={{ background: "#f9fafb", padding: "8px 12px", borderRadius: 6, border: "1px solid #e5e7eb" }}>
+                <input
+                  type="checkbox"
+                  checked={permissions.includes(p.id)}
+                  onChange={() => handleToggle(p.id)}
+                />
+                {p.label}
+              </label>
+            ))}
+          </div>
+          <div style={{ fontSize: "0.7rem", color: "#9ca3af", marginTop: 4 }}>
+            Select at least one permission. Full owner access is reserved for the primary account.
+          </div>
+        </div>
+
+        <div className={styles.modalFooter}>
+          <button className={`${styles.btn} ${styles.btnSecondary}`} onClick={onClose} disabled={saving}>Cancel</button>
+          <button className={`${styles.btn} ${styles.btnPrimary}`} onClick={handleSave} disabled={saving}>
+            {saving ? "Saving..." : "Save"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
 export default function AdminDashboard() {
   const { user, isLoaded } = useUser();
   const { signOut } = useClerk();
@@ -5145,24 +5476,25 @@ export default function AdminDashboard() {
   const [view, setView] = useState<View>(readViewFromHash);
   const { msg: toastMsg, show: showToast } = useToast();
   const [roleStatus, setRoleStatus] = useState<"loading" | "admin" | "denied">("loading");
+  const [adminProfile, setAdminProfile] = useState<AdminProfile | null>(null);
 
   // Tracks whether the Meta Ads form currently has unsaved changes
   const metaAdsDirtyRef = useRef(false);
 
-  const navigate = (v: View) => {
+  const navigate = useCallback((v: View) => {
     setView(v);
     window.location.hash = v;
-  };
+  }, []);
 
   // Guard sidebar navigation: prompt the admin when Meta Ads form has unsaved changes
-  const guardedNavigate = (v: View) => {
+  const guardedNavigate = useCallback((v: View) => {
     if (metaAdsDirtyRef.current && view !== v) {
       if (!window.confirm("You have unsaved Meta Ads changes. Leave without saving?")) return;
       // User confirmed leaving — clear dirty flag so guard doesn't re-trigger
       metaAdsDirtyRef.current = false;
     }
     navigate(v);
-  };
+  }, [view, navigate]);
 
   useEffect(() => {
     if (!isLoaded) return;
@@ -5171,11 +5503,30 @@ export default function AdminDashboard() {
     fetch("/api/admin/me", { credentials: "include" })
       .then(r => r.ok ? r.json() : Promise.reject(r.status))
       .then(d => {
-        if (d.user?.role === "ADMIN") setRoleStatus("admin");
-        else setRoleStatus("denied");
+        if (d.user?.role === "ADMIN") {
+          setRoleStatus("admin");
+          setAdminProfile(d.user);
+        } else {
+          setRoleStatus("denied");
+        }
       })
       .catch(() => setRoleStatus("denied"));
-  }, [user, isLoaded]);
+  }, [user, isLoaded, setLocation]);
+
+  const isAllowed = useCallback((v: View) => {
+    if (!adminProfile) return false;
+    if (!adminProfile.permissions || adminProfile.permissions.length === 0) return true;
+    return adminProfile.permissions.includes(VIEW_TO_PERMISSION[v]);
+  }, [adminProfile]);
+
+  useEffect(() => {
+    if (roleStatus === "admin" && adminProfile) {
+      if (!isAllowed(view)) {
+         const firstAllowed = NAV.find(n => isAllowed(n.view));
+         if (firstAllowed) guardedNavigate(firstAllowed.view);
+      }
+    }
+  }, [roleStatus, adminProfile, view, isAllowed, guardedNavigate]);
 
   const handleSignOut = async () => {
     if (metaAdsDirtyRef.current) {
@@ -5197,7 +5548,6 @@ export default function AdminDashboard() {
   if (roleStatus === "denied") {
     return (
       <div style={{ minHeight: "100dvh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", background: "#0a0a0a", gap: 18 }}>
-        <div style={{ fontSize: "2.5rem" }}>🔒</div>
         <div style={{ color: "#f9fafb", fontWeight: 700, fontSize: "1.2rem" }}>Acceso restringido</div>
         <div style={{ color: "#9ca3af", fontSize: "0.9rem", textAlign: "center", maxWidth: 340 }}>
           Tu cuenta no tiene permisos de administrador. Si crees que esto es un error, contacta al administrador del sistema.
@@ -5214,7 +5564,8 @@ export default function AdminDashboard() {
     );
   }
 
-  const sections = [...new Set(NAV.map(n => n.section))];
+  const allowedNav = NAV.filter(n => isAllowed(n.view));
+  const sections = [...new Set(allowedNav.map(n => n.section))];
 
   return (
     <div className={styles.adminLayout}>
@@ -5228,7 +5579,7 @@ export default function AdminDashboard() {
         {sections.map(section => (
           <div key={section}>
             <div className={styles.sidebarSection}>{section}</div>
-            {NAV.filter(n => n.section === section).map(n => (
+            {allowedNav.filter(n => n.section === section).map(n => (
               <button
                 key={n.view}
                 className={`${styles.navItem} ${view === n.view ? styles.active : ""}`}
@@ -5270,6 +5621,7 @@ export default function AdminDashboard() {
           {view === "faq"       && <FaqView toast={showToast} />}
           {view === "card"          && <CardEditorView toast={showToast} />}
           {view === "notifications"  && <NotificationsView toast={showToast} />}
+          {view === "team"      && <TeamView adminProfile={adminProfile} toast={showToast} />}
         </div>
       </main>
 

@@ -2,7 +2,7 @@ import { Router } from "express";
 import { db, leadsTable, leadActivitiesTable, projectRequestsTable, usersTable } from "@workspace/db";
 import { eq, desc } from "drizzle-orm";
 import { randomUUID } from "crypto";
-import { requireAuth, requireAdmin } from "../middleware/auth";
+import { requireAuth, requireAdmin, requirePermission } from "../middleware/auth";
 import { upsertContactFromLead } from "./contacts";
 import { sendLeadConfirmation, sendLeadNotification } from "../lib/email";
 
@@ -42,6 +42,7 @@ const SOURCES = ["MANUAL", "ADVERTISING", "FORM", "PROJECT_REQUEST", "REFERRAL",
 const router = Router();
 router.use(requireAuth);
 router.use(requireAdmin);
+router.use(requirePermission("leads"));
 
 /* ── List ── */
 router.get("/", async (req, res) => {

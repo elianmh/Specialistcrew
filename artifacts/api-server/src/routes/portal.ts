@@ -59,7 +59,7 @@ router.post("/request-project", async (req, res) => {
     const user = await db.query.usersTable.findFirst({ where: eq(usersTable.id, userId) }).catch(() => null);
     if (user) {
       sendRequestConfirmation(
-        { name: user.name, email: user.email },
+        { name: user.name || user.email, email: user.email },
         { title: request.title, description: request.description },
       ).catch(() => {});
     }

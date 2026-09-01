@@ -39,9 +39,31 @@ declare global {
         email: string;
         name: string | null;
         role: string;
+        permissions: string[];
+        active: boolean;
       };
     }
   }
+}
+
+function parsePermissions(value: string | null | undefined): string[] {
+  try {
+    const parsed = JSON.parse(value || "[]");
+    return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+function toAuthedUser(user: typeof usersTable.$inferSelect) {
+  return {
+    id: user.id,
+    email: user.email,
+    name: user.name,
+    role: user.role,
+    permissions: parsePermissions(user.permissions),
+    active: user.active,
+  };
 }
 
 /** JIT-provision or link a Clerk user to our DB users table. */
@@ -98,7 +120,7 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
     if (auth?.userId) {
       const user = await resolveClerkUser(auth.userId);
       if (!user) { res.status(401).json({ error: "Unauthorized" }); return; }
-      req.authedUser = { id: user.id, email: user.email, name: user.name, role: user.role };
+      req.authedUser = toAuthedUser(user);
       next();
       return;
     }
@@ -123,6 +145,8 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
         email: session.user.email,
         name: session.user.name,
         role: session.user.role,
+        permissions: parsePermissions(session.user.permissions),
+        active: session.user.active,
       };
       next();
       return;
@@ -130,15 +154,31 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
 
     res.status(401).json({ error: "Unauthorized" });
   } catch (err) {
-    console.error("[requireAuth] Unhandled error:", err);
+    req.log.error({ err }, "requireAuth unhandled error");
     res.status(500).json({ error: "Server error" });
   }
 }
 
 export function requireAdmin(req: Request, res: Response, next: NextFunction) {
-  if (req.authedUser?.role !== "ADMIN") {
+  if (req.authedUser?.role !== "ADMIN" || !req.authedUser.active) {
     res.status(403).json({ error: "Forbidden" });
     return;
   }
   next();
+}
+
+export function requirePermission(permission: string) {
+  return (req: Request, res: Response, next: NextFunction) => {
+    const user = req.authedUser;
+    if (!user || user.role !== "ADMIN" || !user.active) {
+      res.status(403).json({ error: "Forbidden" });
+      return;
+    }
+    // Existing administrators with no explicit permissions are full-access owners.
+    if (user.permissions.length === 0 || user.permissions.includes(permission)) {
+      next();
+      return;
+    }
+    res.status(403).json({ error: "You do not have permission to access this section" });
+  };
 }

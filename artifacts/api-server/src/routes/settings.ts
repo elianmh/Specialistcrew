@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { db, appSettingsTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
-import { requireAuth, requireAdmin } from "../middleware/auth";
+import { requireAuth, requireAdmin, requirePermission } from "../middleware/auth";
 
 const router = Router();
 
@@ -14,7 +14,7 @@ async function getOrCreateSettings() {
   return s!;
 }
 
-router.get("/", requireAuth, requireAdmin, async (req, res) => {
+router.get("/", requireAuth, requireAdmin, requirePermission("notifications"), async (req, res) => {
   try {
     res.json({ settings: await getOrCreateSettings() });
   } catch (err) {
@@ -23,7 +23,7 @@ router.get("/", requireAuth, requireAdmin, async (req, res) => {
   }
 });
 
-router.put("/", requireAuth, requireAdmin, async (req, res) => {
+router.put("/", requireAuth, requireAdmin, requirePermission("notifications"), async (req, res) => {
   const { notifySignup, notifySignin, adminEmail } = req.body;
   try {
     await getOrCreateSettings();

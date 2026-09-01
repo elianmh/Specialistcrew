@@ -15,6 +15,7 @@ import mcpRouter from "./mcp";
 import mcpRemoteRouter from "./mcp-remote";
 import mcpOauthRouter from "./mcp-oauth";
 import storageRouter from "./storage";
+import { auditAdminAction } from "../middleware/adminAudit";
 
 const router: IRouter = Router();
 
@@ -22,13 +23,16 @@ router.use(healthRouter);
 router.use(storageRouter);
 router.use("/auth", authRouter);
 router.use("/portal", portalRouter);
+router.use("/admin", auditAdminAction);
 router.use("/admin/leads", leadsRouter);
 router.use("/admin/contacts", contactsRouter);
 router.use("/admin", adminRouter);
 router.use("/leads", publicLeadsRouter);
+router.use("/portfolio", auditAdminAction);
 router.use("/portfolio", portfolioRouter);
 router.use("/faq", faqRouter);
 router.use("/track", trackRouter);
+router.use("/card", auditAdminAction);
 router.use("/card", cardRouter);
 router.use("/admin/settings", settingsRouter);
 router.use("/mcp", mcpRouter);

@@ -2,13 +2,14 @@ import { Router } from "express";
 import { db, contactsTable, leadsTable, contactGroupsTable, contactGroupMembersTable } from "@workspace/db";
 import { eq, or, desc, and, ne } from "drizzle-orm";
 import { randomUUID } from "crypto";
-import { requireAuth, requireAdmin } from "../middleware/auth";
+import { requireAuth, requireAdmin, requirePermission } from "../middleware/auth";
 
 const SOURCES = ["MANUAL", "LEAD", "FORM", "IMPORT"] as const;
 
 const router = Router();
 router.use(requireAuth);
 router.use(requireAdmin);
+router.use(requirePermission("contacts"));
 
 /* ── Helpers ── */
 
