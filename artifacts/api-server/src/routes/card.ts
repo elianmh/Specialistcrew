@@ -52,6 +52,44 @@ const TEAM_CARD_DEFAULTS = {
 
 type CardRow = typeof businessCardTable.$inferSelect;
 
+const CARD_COLUMNS_WITHOUT_USER_ID = {
+  id: businessCardTable.id,
+  name: businessCardTable.name,
+  title: businessCardTable.title,
+  company: businessCardTable.company,
+  tagline: businessCardTable.tagline,
+  tags: businessCardTable.tags,
+  profileImage: businessCardTable.profileImage,
+  bannerImage: businessCardTable.bannerImage,
+  bannerColor: businessCardTable.bannerColor,
+  accentColor: businessCardTable.accentColor,
+  slug: businessCardTable.slug,
+  links: businessCardTable.links,
+  profilePhotoSize: businessCardTable.profilePhotoSize,
+  bannerBgColor: businessCardTable.bannerBgColor,
+  bannerPositionX: businessCardTable.bannerPositionX,
+  bannerPositionY: businessCardTable.bannerPositionY,
+  updatedAt: businessCardTable.updatedAt,
+};
+
+function isMissingUserIdColumn(error: unknown): boolean {
+  let current: unknown = error;
+  while (current instanceof Error) {
+    if (/column ["']?user_id["']? does not exist/i.test(current.message)) return true;
+    current = current.cause;
+  }
+  return false;
+}
+
+async function getCardById(id: string): Promise<CardRow | undefined> {
+  const [card] = await db
+    .select(CARD_COLUMNS_WITHOUT_USER_ID)
+    .from(businessCardTable)
+    .where(eq(businessCardTable.id, id))
+    .limit(1);
+  return card ? { ...card, userId: null } : undefined;
+}
+
 function slugify(value: string): string {
   return value
     .normalize("NFD")
@@ -79,10 +117,10 @@ async function uniqueSlug(preferred: string, excludeId?: string): Promise<string
 }
 
 async function getDefaultCard(): Promise<CardRow> {
-  let card = await db.query.businessCardTable.findFirst({ where: eq(businessCardTable.id, "default") });
+  let card = await getCardById("default");
   if (!card) {
     await db.insert(businessCardTable).values(DEFAULT_CARD);
-    card = await db.query.businessCardTable.findFirst({ where: eq(businessCardTable.id, "default") });
+    card = await getCardById("default");
   }
   return card!;
 }
@@ -94,9 +132,14 @@ async function getOrCreateCard(userId?: string, isOwner = false): Promise<CardRo
   if (isOwner) {
     const ownerCard = await getDefaultCard();
     if (ownerCard.userId !== userId) {
-      await db.update(businessCardTable)
-        .set({ userId, slug: "me" })
-        .where(eq(businessCardTable.id, ownerCard.id));
+      try {
+        await db.update(businessCardTable)
+          .set({ userId, slug: "me" })
+          .where(eq(businessCardTable.id, ownerCard.id));
+      } catch (error) {
+        if (!isMissingUserIdColumn(error)) throw error;
+        return ownerCard;
+      }
       return { ...ownerCard, userId, slug: "me" };
     }
     return ownerCard;
@@ -193,7 +236,7 @@ router.put("/config", requireAuth, requireAdmin, requirePermission("card"), asyn
     if (bannerPositionX  !== undefined) update.bannerPositionX  = Number(bannerPositionX);
     if (bannerPositionY  !== undefined) update.bannerPositionY  = Number(bannerPositionY);
     await db.update(businessCardTable).set(update).where(eq(businessCardTable.id, current.id));
-    const card = await db.query.businessCardTable.findFirst({ where: eq(businessCardTable.id, current.id) });
+    const card = await getCardById(current.id);
     res.json({ card: parseCard(card!), isOwner });
   } catch (err) {
     req.log.error({ err }, "admin update card error");
@@ -205,9 +248,14 @@ router.put("/config", requireAuth, requireAdmin, requirePermission("card"), asyn
 router.get("/member/:slug", async (req, res) => {
   try {
     const slug = Array.isArray(req.params.slug) ? req.params.slug[0] : req.params.slug;
-    const card = await db.query.businessCardTable.findFirst({
-      where: and(eq(businessCardTable.slug, slug), ne(businessCardTable.id, "default")),
-    });
+    const [legacyCompatibleCard] = await db
+      .select(CARD_COLUMNS_WITHOUT_USER_ID)
+      .from(businessCardTable)
+      .where(and(eq(businessCardTable.slug, slug), ne(businessCardTable.id, "default")))
+      .limit(1);
+    const card: CardRow | undefined = legacyCompatibleCard
+      ? { ...legacyCompatibleCard, userId: null }
+      : undefined;
     if (!card) {
       res.status(404).json({ error: "Card not found" });
       return;
