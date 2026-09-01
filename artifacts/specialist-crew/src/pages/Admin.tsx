@@ -2551,7 +2551,7 @@ function InvoicesView({ toast }: { toast: (m: string) => void }) {
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [form, setForm] = useState({
     clientName: "", clientEmail: "", title: "", amount: "",
-    currency: "USD", status: "DRAFT", dueDate: "", notes: "", userId: "",
+    currency: "USD", status: "DRAFT", dueDate: "", notes: "", userId: "", sendEmail: false,
   });
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
@@ -2587,14 +2587,15 @@ function InvoicesView({ toast }: { toast: (m: string) => void }) {
     const res = await fetch("/api/admin/invoices", {
       method: "POST", headers: { "Content-Type": "application/json" },
       credentials: "include",
-      body: JSON.stringify({ ...form, userId: form.userId || null }),
+       body: JSON.stringify({ ...form, userId: form.userId || null }),
     });
     setSaving(false);
     if (!res.ok) { setFormError("Failed to save. Try again."); return; }
-    setForm({ clientName: "", clientEmail: "", title: "", amount: "", currency: "USD", status: "DRAFT", dueDate: "", notes: "", userId: "" });
+    const result = await res.json().catch(() => ({}));
+    setForm({ clientName: "", clientEmail: "", title: "", amount: "", currency: "USD", status: "DRAFT", dueDate: "", notes: "", userId: "", sendEmail: false });
     setShowForm(false);
     fetchAll();
-    toast("Invoice created");
+    toast(result.emailSent ? "Invoice created and emailed" : "Invoice created");
   };
 
   const handleStatus = async (id: string, status: string) => {
@@ -2667,6 +2668,11 @@ function InvoicesView({ toast }: { toast: (m: string) => void }) {
               <input className={styles.fieldInput} type="email" placeholder="jane@company.com" value={form.clientEmail}
                 onChange={e => setForm(f => ({ ...f, clientEmail: e.target.value }))} />
             </div>
+            <label className={styles.checkRow} style={{ alignSelf: "end", paddingBottom: 8 }}>
+              <input type="checkbox" checked={form.sendEmail}
+                onChange={e => setForm(f => ({ ...f, sendEmail: e.target.checked }))} />
+              Send invoice email to client
+            </label>
             <div className={`${styles.field} ${styles.fieldFull}`}>
               <label className={styles.fieldLabel}>Invoice Title / Description *</label>
               <input className={styles.fieldInput} placeholder="e.g. Web App Development — Phase 1" value={form.title}
@@ -5174,6 +5180,15 @@ const PERMISSIONS_LIST = [
   { id: "notifications", label: "Notifications" },
   { id: "users", label: "Team Admin" },
 ];
+const DEFAULT_TEAM_PERMISSIONS = ["analytics", "leads", "clients", "users"];
+const AGENCY_EMAIL_DOMAIN = "myspecialistcrew.com";
+
+function generateTemporaryPassword() {
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%";
+  const randomValues = new Uint32Array(16);
+  window.crypto.getRandomValues(randomValues);
+  return `Sc!7${Array.from(randomValues, value => alphabet[value % alphabet.length]).join("")}`;
+}
 
 function TeamView({ adminProfile, toast }: { adminProfile: AdminProfile | null; toast: (m: string) => void }) {
   const [tab, setTab] = useState<"users" | "audit">("users");
@@ -5208,27 +5223,25 @@ function TeamView({ adminProfile, toast }: { adminProfile: AdminProfile | null; 
   }, [tab]);
 
   const handleSaveUser = async (data: any) => {
-    try {
-      const isNew = !modalUser?.id;
-      const url = isNew ? "/api/admin/team-users" : `/api/admin/team-users/${modalUser.id}`;
-      const method = isNew ? "POST" : "PATCH";
+    const isNew = !modalUser?.id;
+    const url = isNew ? "/api/admin/team-users" : `/api/admin/team-users/${modalUser.id}`;
+    const method = isNew ? "POST" : "PATCH";
 
-      const res = await fetch(url, {
-        method,
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify(data),
-      });
+    const res = await fetch(url, {
+      method,
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify(data),
+    });
+    const result = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(result.error || "Could not save the team user");
 
-      if (!res.ok) throw new Error(await res.text());
-
-      toast(isNew ? "User created successfully" : "User updated successfully");
-      setModalUser(null);
-      setErr("");
-      fetchUsers();
-    } catch (e: any) {
-      setErr("Error: " + e.message);
-    }
+    toast(isNew
+      ? (result.emailSent ? "User created and login details emailed" : "User created, but the welcome email could not be sent")
+      : "User updated successfully");
+    setModalUser(null);
+    setErr("");
+    fetchUsers();
   };
 
   return (
@@ -5377,9 +5390,13 @@ function TeamUserModal({ user, onClose, onSave }: { user: Partial<TeamUser>; onC
   const isNew = !user.id;
   const [name, setName] = useState(user.name || "");
   const [email, setEmail] = useState(user.email || "");
-  const [password, setPassword] = useState("");
+  const [useAgencyEmail, setUseAgencyEmail] = useState(false);
+  const [emailPrefix, setEmailPrefix] = useState("");
+  const [password, setPassword] = useState(() => isNew ? generateTemporaryPassword() : "");
   const [active, setActive] = useState(user.active !== false);
-  const [permissions, setPermissions] = useState<string[]>(user.permissions || []);
+  const [permissions, setPermissions] = useState<string[]>(
+    user.permissions && user.permissions.length > 0 ? user.permissions : (isNew ? DEFAULT_TEAM_PERMISSIONS : []),
+  );
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState("");
 
@@ -5389,19 +5406,35 @@ function TeamUserModal({ user, onClose, onSave }: { user: Partial<TeamUser>; onC
 
   const handleSave = async () => {
     if (!name.trim()) return setErr("Name is required");
-    if (isNew && !email.trim()) return setErr("Email is required");
+    const generatedPrefix = (emailPrefix || name)
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9]+/g, ".")
+      .replace(/^\.+|\.+$/g, "");
+    const finalEmail = useAgencyEmail ? `${generatedPrefix}@${AGENCY_EMAIL_DOMAIN}` : email.trim().toLowerCase();
+    if (isNew && !finalEmail) return setErr("Email is required");
+    if (isNew && useAgencyEmail && !generatedPrefix) return setErr("Enter a valid email name");
     if (isNew && !password.trim()) return setErr("Password is required");
+    if (isNew && password.length < 8) return setErr("Password must be at least 8 characters");
+    if (permissions.length === 0) return setErr("Select at least one permission");
 
     setErr("");
     setSaving(true);
     const data: any = { name: name.trim(), permissions, active };
     if (isNew) {
-      data.email = email.trim();
+      data.email = finalEmail;
       data.password = password;
+      data.sendWelcomeEmail = true;
     }
 
-    await onSave(data);
-    setSaving(false);
+    try {
+      await onSave(data);
+    } catch (error) {
+      setErr(error instanceof Error ? error.message : "Could not save the team user");
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -5423,11 +5456,37 @@ function TeamUserModal({ user, onClose, onSave }: { user: Partial<TeamUser>; onC
               <>
                 <div className={`${styles.field} ${styles.fieldFull}`}>
                   <label className={styles.fieldLabel}>Email Address</label>
-                  <input className={styles.fieldInput} type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="name@example.com" />
+                  <label className={styles.checkRow} style={{ marginBottom: 8 }}>
+                    <input type="checkbox" checked={useAgencyEmail} onChange={e => {
+                      const enabled = e.target.checked;
+                      setUseAgencyEmail(enabled);
+                      if (enabled && !emailPrefix && name) setEmailPrefix(name);
+                    }} />
+                    Use agency email (@{AGENCY_EMAIL_DOMAIN})
+                  </label>
+                  {useAgencyEmail ? (
+                    <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                      <input className={styles.fieldInput} value={emailPrefix} onChange={e => setEmailPrefix(e.target.value)} placeholder="first.last" />
+                      <span style={{ color: "#6b7280", whiteSpace: "nowrap" }}>@{AGENCY_EMAIL_DOMAIN}</span>
+                    </div>
+                  ) : (
+                    <input className={styles.fieldInput} type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="name@example.com" />
+                  )}
+                  <div style={{ color: "#9ca3af", fontSize: "0.7rem", marginTop: 5 }}>
+                    This creates the login address. The mailbox or forwarding address must already exist with your email provider.
+                  </div>
                 </div>
                 <div className={`${styles.field} ${styles.fieldFull}`}>
                   <label className={styles.fieldLabel}>Temporary Password</label>
-                  <input className={styles.fieldInput} type="text" value={password} onChange={e => setPassword(e.target.value)} placeholder="Provide a temporary password" />
+                  <div style={{ display: "flex", gap: 8 }}>
+                    <input className={styles.fieldInput} type="text" autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Use a strong password" />
+                    <button type="button" className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`} onClick={() => setPassword(generateTemporaryPassword())}>
+                      Generate
+                    </button>
+                  </div>
+                  <div style={{ color: "#9ca3af", fontSize: "0.7rem", marginTop: 5 }}>
+                    A secure password is generated automatically and the login details are emailed to the new user.
+                  </div>
                 </div>
               </>
             )}

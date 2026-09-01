@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { db, usersTable, projectsTable, tasksTable, projectRequestsTable, invoicesTable, faqQuestionsTable, faqItemsTable, visitorSessionsTable, visitorEventsTable, pipelineStagesTable, metaAdsResultsTable, sitemapTimestampsTable, adminAuditLogsTable } from "@workspace/db";
-import { sendInvoiceNotification } from "../lib/email";
+import { sendInvoiceNotification, sendTeamUserWelcome } from "../lib/email";
 import { eq, asc, desc } from "drizzle-orm";
 import { randomUUID } from "crypto";
 import bcrypt from "bcryptjs";
@@ -86,6 +86,7 @@ router.post("/team-users", async (req, res) => {
   const email = typeof req.body.email === "string" ? req.body.email.trim().toLowerCase() : "";
   const password = typeof req.body.password === "string" ? req.body.password : "";
   const permissions = normalizePermissions(req.body.permissions);
+  const sendWelcomeEmail = req.body.sendWelcomeEmail !== false;
   if (!name || !email || !email.includes("@") || password.length < 8 || permissions.length === 0) {
     res.status(400).json({ error: "Name, valid email, password of at least 8 characters, and one permission are required" });
     return;
@@ -137,11 +138,33 @@ router.post("/team-users", async (req, res) => {
       throw dbError;
     }
 
-    res.status(201).json({ ok: true });
+    let emailSent = false;
+    if (sendWelcomeEmail) {
+      try {
+        await sendTeamUserWelcome({
+          name,
+          email,
+          password: createdClerkUser ? password : undefined,
+        });
+        emailSent = true;
+      } catch (emailError) {
+        req.log.error({ err: emailError, email }, "team user welcome email error");
+      }
+    }
+
+    res.status(201).json({ ok: true, emailSent });
   } catch (err) {
     req.log.error({ err }, "team user create error");
-    const message = err instanceof Error ? err.message : "Server error";
-    res.status(500).json({ error: message });
+    const clerkErrors = typeof err === "object" && err !== null && "errors" in err
+      ? (err as { errors?: Array<{ longMessage?: string; message?: string }> }).errors
+      : undefined;
+    const message = clerkErrors?.[0]?.longMessage
+      || clerkErrors?.[0]?.message
+      || (err instanceof Error ? err.message : "Server error");
+    const status = typeof err === "object" && err !== null && "status" in err
+      ? Number((err as { status?: number }).status)
+      : 500;
+    res.status(status >= 400 && status < 500 ? status : 500).json({ error: message });
   }
 });
 
@@ -334,6 +357,7 @@ router.get("/invoices", async (req, res) => {
 
 router.post("/invoices", async (req, res) => {
   const { clientName, clientEmail, title, amount, currency, status, dueDate, notes, userId } = req.body;
+  const sendEmail = req.body.sendEmail === true;
   if (!clientName || !title) {
     res.status(400).json({ error: "clientName and title are required" });
     return;
@@ -352,15 +376,20 @@ router.post("/invoices", async (req, res) => {
       dueDate: dueDate || "",
       notes: notes || "",
     });
-    // Notify client if email provided and invoice is not a draft
-    if (clientEmail && status && status !== "DRAFT") {
-      sendInvoiceNotification(
-        { name: clientName, email: clientEmail },
-        { title, amount: amount || "0", currency: currency || "USD", dueDate: dueDate || null },
-      ).catch(() => {});
+    let emailSent = false;
+    if (sendEmail && clientEmail) {
+      try {
+        await sendInvoiceNotification(
+          { name: clientName, email: clientEmail },
+          { title, amount: amount || "0", currency: currency || "USD", dueDate: dueDate || null },
+        );
+        emailSent = true;
+      } catch (emailError) {
+        req.log.error({ err: emailError, invoiceId: id }, "invoice email error");
+      }
     }
 
-    res.status(201).json({ ok: true, id });
+    res.status(201).json({ ok: true, id, emailSent });
   } catch (err) {
     req.log.error({ err }, "create invoice error");
     res.status(500).json({ error: "Server error" });

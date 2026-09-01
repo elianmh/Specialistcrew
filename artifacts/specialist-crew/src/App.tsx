@@ -70,7 +70,7 @@ function SignInPage() {
 function SignUpPage() {
   return (
     <div style={{ background: "#f9fafb", minHeight: "100dvh", display: "flex", alignItems: "center", justifyContent: "center" }}>
-      <SignUp routing="path" path={`${basePath}/sign-up`} signInUrl={`${basePath}/sign-in`} />
+      <SignUp routing="path" path={`${basePath}/sign-up`} signInUrl={`${basePath}/sign-in`} fallbackRedirectUrl={`${basePath}/auth/callback`} />
     </div>
   );
 }
@@ -102,8 +102,6 @@ function Router() {
       appearance={clerkAppearance}
       signInUrl={`${basePath}/sign-in`}
       signUpUrl={`${basePath}/sign-up`}
-      afterSignInUrl={`${basePath}/auth/callback`}
-      afterSignUpUrl={`${basePath}/auth/callback`}
       localization={{
         signIn: { start: { title: "Welcome back", subtitle: "Sign in to your Specialist Crew account" } },
         signUp: { start: { title: "Create your account", subtitle: "Join Specialist Crew and manage your projects" } },

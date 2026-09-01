@@ -14,6 +14,16 @@ const FROM = process.env.SMTP_FROM || "Specialist Crew <main@myspecialistcrew.co
 const NOTIFY = process.env.NOTIFY_EMAIL || "main@myspecialistcrew.com";
 
 /* ── Shared layout ── */
+function escapeHtml(value: string) {
+  return value.replace(/[&<>"']/g, (character) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#039;",
+  })[character] || character);
+}
+
 function layout(body: string) {
   return `<!DOCTYPE html>
 <html lang="en">
@@ -176,7 +186,37 @@ export async function sendInvoiceNotification(client: {
   });
 }
 
-/* ── 5. Admin — new user signed up ── */
+/* ── 5. Team member welcome email ── */
+export async function sendTeamUserWelcome(user: {
+  name: string;
+  email: string;
+  password?: string;
+}) {
+  const safeName = escapeHtml(user.name);
+  const safeEmail = escapeHtml(user.email);
+  const firstName = safeName.split(" ")[0] || safeName;
+  const credentials = user.password
+    ? `<span class="field"><strong>Temporary password:</strong> ${escapeHtml(user.password)}</span>`
+    : `<span class="field"><strong>Password:</strong> Your existing Specialist Crew password was not changed.</span>`;
+  const body = `
+    <h2>Welcome to Specialist Crew, ${firstName}!</h2>
+    <p>Your team administrator created an account for you in the Specialist Crew admin panel.</p>
+    <div class="highlight">
+      <span class="field"><strong>Login email:</strong> ${safeEmail}</span>
+      ${credentials}
+    </div>
+    <p>Use these details to sign in. If a temporary password was provided, change it after your first login and do not share it with anyone.</p>
+    <a href="https://myspecialistcrew.com/sign-in" class="btn">Sign in to Specialist Crew →</a>
+  `;
+  await transporter.sendMail({
+    from: FROM,
+    to: user.email,
+    subject: "Your Specialist Crew team account",
+    html: layout(body),
+  });
+}
+
+/* ── 6. Admin — new user signed up ── */
 export async function sendSignupNotification(
   user:  { name: string; email: string },
   adminEmail: string,
@@ -199,7 +239,7 @@ export async function sendSignupNotification(
   });
 }
 
-/* ── 6. Admin — existing user signed in ── */
+/* ── 7. Admin — existing user signed in ── */
 export async function sendSigninNotification(
   user:  { name: string; email: string },
   adminEmail: string,
