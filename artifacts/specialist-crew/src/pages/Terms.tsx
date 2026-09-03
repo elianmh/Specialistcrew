@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { Link, useLocation } from "wouter";
+import Seo from "../components/Seo";
 import styles from "../styles/terms.module.css";
 import SCLogo from "../components/SCLogo";
 
@@ -20,6 +21,11 @@ export default function Terms() {
 
   return (
     <div className={styles.page}>
+      <Seo
+        title="Terms & Conditions | Specialist Crew"
+        description="Review the terms and conditions for using Specialist Crew's website and marketing, web development, CRM, and automation services."
+        path="/terms"
+      />
       {/* Nav */}
       <nav className={styles.nav}>
         <Link href="/" className={styles.navLogo}>

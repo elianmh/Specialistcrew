@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
     <!-- Primary SEO -->
     <title>Specialist Crew | Meta Ads, Web Development &amp; CRM</title>
@@ -10,6 +10,7 @@
     <meta name="keywords" content="meta ads agency, facebook ads agency, web development, website design, CRM, AI automation, AI setter, appointment setter, lead generation, digital marketing, marketing agency, specialist crew" />
     <link rel="canonical" href="https://myspecialistcrew.com/" />
     <meta name="robots" content="index, follow" />
+    <meta name="theme-color" content="#ffffff" />
 
     <!-- Open Graph -->
     <meta property="og:type" content="website" />
@@ -33,33 +34,100 @@
     <link rel="icon" type="image/png" sizes="48x48" href="/brand/icon-b.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/brand/icon-b.png" />
 
-    <!-- JSON-LD: Organization structured data -->
+    <!-- JSON-LD: Organization, WebSite, WebPage, and service entities -->
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
-      "@type": "MarketingAgency",
-      "name": "Specialist Crew",
-      "url": "https://myspecialistcrew.com",
-      "logo": "https://myspecialistcrew.com/brand/logo-horizontal.png",
-      "image": "https://myspecialistcrew.com/opengraph.jpg",
-      "description": "Digital marketing agency specializing in Meta Ads campaigns, website development, CRM systems, and AI setter automation.",
-      "sameAs": [],
-      "contactPoint": {
-        "@type": "ContactPoint",
-        "contactType": "sales",
-        "url": "https://myspecialistcrew.com/contact"
-      },
-      "offers": [
-        { "@type": "Offer", "name": "Meta Ads Management", "description": "High-ROI Meta Ads and Facebook advertising campaigns." },
-        { "@type": "Offer", "name": "Website Development", "description": "Conversion-focused websites, landing pages, and sales funnels." },
-        { "@type": "Offer", "name": "CRM Systems", "description": "Custom CRM and client management systems for agencies and service businesses." },
-        { "@type": "Offer", "name": "AI Setter Automation", "description": "AI-powered appointment setter bots that qualify and book leads 24/7." }
+      "@graph": [
+        {
+          "@type": ["Organization", "MarketingAgency"],
+          "@id": "https://myspecialistcrew.com/#organization",
+          "name": "Specialist Crew",
+          "url": "https://myspecialistcrew.com/",
+          "logo": "https://myspecialistcrew.com/brand/logo-horizontal.png",
+          "image": "https://myspecialistcrew.com/opengraph.jpg",
+          "description": "Digital marketing agency specializing in Meta Ads campaigns, website development, CRM systems, and AI automation.",
+          "sameAs": ["https://www.instagram.com/elian_madrz/"],
+          "contactPoint": {
+            "@type": "ContactPoint",
+            "contactType": "sales",
+            "url": "https://myspecialistcrew.com/contact"
+          },
+          "hasOfferCatalog": {
+            "@type": "OfferCatalog",
+            "name": "Specialist Crew marketing services",
+            "itemListElement": [
+              { "@type": "Offer", "itemOffered": { "@id": "https://myspecialistcrew.com/#meta-ads" } },
+              { "@type": "Offer", "itemOffered": { "@id": "https://myspecialistcrew.com/#web-development" } },
+              { "@type": "Offer", "itemOffered": { "@id": "https://myspecialistcrew.com/#seo" } },
+              { "@type": "Offer", "itemOffered": { "@id": "https://myspecialistcrew.com/#ai-automation" } }
+            ]
+          }
+        },
+        {
+          "@type": "WebSite",
+          "@id": "https://myspecialistcrew.com/#website",
+          "url": "https://myspecialistcrew.com/",
+          "name": "Specialist Crew",
+          "description": "Marketing systems that generate growth through Meta Ads, websites, CRM, SEO, and AI automation.",
+          "publisher": { "@id": "https://myspecialistcrew.com/#organization" },
+          "inLanguage": "en-US"
+        },
+        {
+          "@type": "WebPage",
+          "@id": "https://myspecialistcrew.com/#webpage",
+          "url": "https://myspecialistcrew.com/",
+          "name": "Specialist Crew | Meta Ads, Web Development & CRM",
+          "description": "Specialist Crew helps businesses grow with Meta Ads, high-converting websites, CRM systems, and AI automation built to generate leads and sales 24/7.",
+          "isPartOf": { "@id": "https://myspecialistcrew.com/#website" },
+          "about": { "@id": "https://myspecialistcrew.com/#organization" },
+          "primaryImageOfPage": { "url": "https://myspecialistcrew.com/opengraph.jpg" },
+          "inLanguage": "en-US"
+        },
+        {
+          "@type": "Service",
+          "@id": "https://myspecialistcrew.com/#meta-ads",
+          "name": "Meta Ads Management",
+          "serviceType": "Meta Ads management",
+          "description": "Campaign strategy, tracking, creative testing, and optimization for Meta advertising.",
+          "provider": { "@id": "https://myspecialistcrew.com/#organization" },
+          "areaServed": "Worldwide"
+        },
+        {
+          "@type": "Service",
+          "@id": "https://myspecialistcrew.com/#web-development",
+          "name": "Web Design & Development",
+          "serviceType": "Website design and development",
+          "description": "Conversion-focused websites, landing pages, and web apps engineered for speed and results.",
+          "provider": { "@id": "https://myspecialistcrew.com/#organization" },
+          "areaServed": "Worldwide"
+        },
+        {
+          "@type": "Service",
+          "@id": "https://myspecialistcrew.com/#seo",
+          "name": "SEO Strategy",
+          "serviceType": "Search engine optimization",
+          "description": "Technical and content SEO that improves visibility and drives compounding organic traffic.",
+          "provider": { "@id": "https://myspecialistcrew.com/#organization" },
+          "areaServed": "Worldwide"
+        },
+        {
+          "@type": "Service",
+          "@id": "https://myspecialistcrew.com/#ai-automation",
+          "name": "AI & Automation",
+          "serviceType": "AI automation and appointment setting",
+          "description": "AI-powered workflows and appointment setter systems that qualify and book leads 24/7.",
+          "provider": { "@id": "https://myspecialistcrew.com/#organization" },
+          "areaServed": "Worldwide"
+        }
       ]
     }
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
   </head>
   <body>
     <div id="root"></div>

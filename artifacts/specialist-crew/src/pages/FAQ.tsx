@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link } from "wouter";
 import { trackEvent } from "../hooks/useTrack";
+import Seo from "../components/Seo";
 import styles from "../styles/faq.module.css";
 import SCLogo from "../components/SCLogo";
 
@@ -396,6 +397,14 @@ export default function FAQ() {
 
   return (
     <div className={styles.page}>
+      <Seo
+        title={lang === "es" ? "Preguntas frecuentes | Specialist Crew" : "Frequently Asked Questions | Specialist Crew"}
+        description={lang === "es"
+          ? "Respuestas sobre Meta Ads, sitios web, SEO, automatización y los sistemas de crecimiento de Specialist Crew."
+          : "Answers about Meta Ads, websites, SEO, automation, and the growth systems Specialist Crew builds for businesses."
+        }
+        path="/faq"
+      />
       {/* Header */}
       <header className={styles.header}>
         <Link href="/">

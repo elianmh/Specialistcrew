@@ -11,6 +11,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
 import Chatbot from "../components/Chatbot";
 import ParticleCanvas from "../components/ParticleCanvas";
+import Seo from "../components/Seo";
 import styles from "../styles/page.module.css";
 import SCLogo from "../components/SCLogo";
 
@@ -554,6 +555,9 @@ export default function Home() {
   };
   const [menuOpen, setMenuOpen] = useState(false);
   const [portfolioItems, setPortfolioItems] = useState<PortfolioItem[]>([]);
+  const portfolioSectionRef = useRef<HTMLElement>(null);
+  const [shouldLoadPortfolio, setShouldLoadPortfolio] = useState(false);
+  const [portfolioLoading, setPortfolioLoading] = useState(false);
   const [metaDisc, setMetaDisc] = useState(false);
   const [metaAdsRows, setMetaAdsRows] = useState<MetaAdsResult[]>([]);
   const [metaAdsLoading, setMetaAdsLoading] = useState(true);
@@ -561,11 +565,30 @@ export default function Home() {
   const [hoveredMarketingIcon, setHoveredMarketingIcon] = useState<string | null>(null);
 
   useEffect(() => {
+    const section = portfolioSectionRef.current;
+    if (!section || shouldLoadPortfolio) return;
+    const observer = new IntersectionObserver(
+      entries => {
+        if (entries.some(entry => entry.isIntersecting)) {
+          setShouldLoadPortfolio(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "500px 0px" },
+    );
+    observer.observe(section);
+    return () => observer.disconnect();
+  }, [shouldLoadPortfolio]);
+
+  useEffect(() => {
+    if (!shouldLoadPortfolio) return;
+    setPortfolioLoading(true);
     fetch("/api/portfolio")
       .then(r => r.json())
       .then(d => setPortfolioItems(d.items || []))
-      .catch(() => {});
-  }, []);
+      .catch(() => {})
+      .finally(() => setPortfolioLoading(false));
+  }, [shouldLoadPortfolio]);
 
   useEffect(() => {
     fetch("/api/portfolio/meta-ads-results")
@@ -698,6 +721,11 @@ export default function Home() {
 
   return (
     <main className={styles.container} ref={container}>
+      <Seo
+        title="Specialist Crew | Meta Ads, Web Development & CRM"
+        description="Specialist Crew helps businesses grow with Meta Ads, high-converting websites, CRM systems, and AI automation built to generate leads and sales 24/7."
+        path="/"
+      />
       {/* Full-screen menu overlay */}
       <div className={`${styles.menuOverlay} ${menuOpen ? styles.menuOverlayOpen : ""}`}>
         <button className={styles.menuClose} onClick={() => setMenuOpen(false)}>✕ Close</button>
@@ -982,11 +1010,15 @@ export default function Home() {
         </div>
       </section>
 
-      <section id="work" className={styles.portfolioWorkSection}>
+      <section id="work" ref={portfolioSectionRef} className={styles.portfolioWorkSection}>
         <div className={styles.portfolioWorkInner}>
           <span className={styles.funnelEyebrow}>Our Work</span>
           <h2 className={styles.sectionTitle}>Projects we've shipped.</h2>
-          {portfolioItems.length === 0 ? (
+          {!shouldLoadPortfolio || portfolioLoading ? (
+            <div className={styles.workEmpty}>
+              <p>Loading selected work…</p>
+            </div>
+          ) : portfolioItems.length === 0 ? (
             <div className={styles.workEmpty}>
               <p>Portfolio coming soon. We're building something great.</p>
             </div>

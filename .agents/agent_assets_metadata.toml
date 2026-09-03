@@ -11,15 +11,32 @@ id = "B89vRdsOxXMsc-i-XRfIF"
 uri = "file://attached_assets/contactos_cape_coral_fixed.csv"
 type = "table"
 title = "contactos_cape_coral_fixed.csv — 100 contactos limpios"
+logical_id = "b8edb0ce-c7f2-44bc-a61d-f643a784da46"
 
 [[outputs]]
 id = "dT0uXMIwqXR53fwneQkkU"
 uri = "file://attached_assets/contactos_fort_myers_fixed.csv"
 type = "table"
 title = "contactos_fort_myers_fixed.csv — 100 contactos con Rating y Notas"
+logical_id = "9e8d4d65-0c6c-4a6a-9182-7561393930be"
 
 [[outputs]]
 id = "1xUE46e5LoWu7ksZwmeFZ"
 uri = "file://attached_assets/leads_export_fixed.csv"
 type = "table"
 title = "leads_export_fixed.csv — 30 leads reales (20 falsos eliminados)"
+logical_id = "aad7ab51-4818-4a2c-8c2d-0bdaffcc81d0"
+
+[[outputs]]
+id = "wxSshrN-1hRrx19iFF6BF"
+uri = "file://docs/seo-content-plan.md"
+type = "text"
+title = "Specialist Crew SEO Content Plan"
+description = "12-week SEO roadmap with service-page targets, article topics, internal linking, and measurement goals."
+logical_id = "09b5ce6c-8963-4e3a-86a8-98641b7ca7e2"
+content_hash = "sha256:e29c1e62ed31b3da2ccb39013be5744a9c679022485b1f29a615a88898756497"
+size = 4369
+mtime_ms = 1788461949329
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:f37ef535-7e42-42d5-9aa6-ed68ebea68ce/09b5ce6c-8963-4e3a-86a8-98641b7ca7e2/fb44d4dc-1870-4446-994e-6fabb452dc45"
+storage_version_token = "1788462710761663"
+content_type = "text/markdown"

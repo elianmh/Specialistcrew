@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "wouter";
 import { trackEvent } from "../hooks/useTrack";
+import Seo from "../components/Seo";
 import styles from "../styles/page.module.css";
 import contactStyles from "../styles/contact.module.css";
 
@@ -191,6 +192,11 @@ export default function Contact() {
 
   return (
     <div className={contactStyles.page}>
+      <Seo
+        title="Contact Specialist Crew | Build Your Growth System"
+        description="Tell Specialist Crew what you need: Meta Ads, a high-converting website, SEO, CRM, or AI automation. Start with a practical growth plan."
+        path="/contact"
+      />
       {/* Header */}
       <header className={contactStyles.header}>
         <Link href="/">

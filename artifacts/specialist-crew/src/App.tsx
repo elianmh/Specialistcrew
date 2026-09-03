@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { lazy, Suspense, useEffect, useRef } from "react";
 import { ClerkProvider, SignIn, SignUp } from "@clerk/react";
 import { publishableKeyFromHost } from "@clerk/react/internal";
 
@@ -6,16 +6,17 @@ import { Switch, Route, Router as WouterRouter, useLocation } from "wouter";
 import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 import { useClerk } from "@clerk/react";
 import Home from "./pages/Home";
-import Portal from "./pages/Portal";
-import Admin from "./pages/Admin";
-import AuthCallback from "./pages/AuthCallback";
-import Contact from "./pages/Contact";
-import FAQ from "./pages/FAQ";
-import Terms from "./pages/Terms";
-import Card from "./pages/Card";
-import NotFound from "./pages/not-found";
 import PageTracker from "./components/PageTracker";
 import "./styles/globals.css";
+
+const Portal = lazy(() => import("./pages/Portal"));
+const Admin = lazy(() => import("./pages/Admin"));
+const AuthCallback = lazy(() => import("./pages/AuthCallback"));
+const Contact = lazy(() => import("./pages/Contact"));
+const FAQ = lazy(() => import("./pages/FAQ"));
+const Terms = lazy(() => import("./pages/Terms"));
+const Card = lazy(() => import("./pages/Card"));
+const NotFound = lazy(() => import("./pages/not-found"));
 
 const queryClient = new QueryClient();
 
@@ -112,24 +113,26 @@ function Router() {
       <QueryClientProvider client={queryClient}>
         <ClerkCacheInvalidator />
         <PageTracker />
-        <Switch>
-          <Route path="/" component={Home} />
-          {/* REQUIRED — /*? is the only wouter syntax that matches Clerk's OAuth sub-paths */}
-          <Route path="/sign-in/*?" component={SignInPage} />
-          <Route path="/sign-up/*?" component={SignUpPage} />
-          <Route path="/auth/callback" component={AuthCallback} />
-          {/* Legacy redirects */}
-          <Route path="/login">{() => { window.location.replace(`${basePath}/sign-in`); return null; }}</Route>
-          <Route path="/signup">{() => { window.location.replace(`${basePath}/sign-up`); return null; }}</Route>
-          <Route path="/portal" component={Portal} />
-          <Route path="/admin" component={Admin} />
-          <Route path="/contact" component={Contact} />
-          <Route path="/faq" component={FAQ} />
-          <Route path="/terms" component={Terms} />
-          <Route path="/em/:slug" component={Card} />
-          <Route path="/me" component={Card} />
-          <Route component={NotFound} />
-        </Switch>
+        <Suspense fallback={null}>
+          <Switch>
+            <Route path="/" component={Home} />
+            {/* REQUIRED — /*? is the only wouter syntax that matches Clerk's OAuth sub-paths */}
+            <Route path="/sign-in/*?" component={SignInPage} />
+            <Route path="/sign-up/*?" component={SignUpPage} />
+            <Route path="/auth/callback" component={AuthCallback} />
+            {/* Legacy redirects */}
+            <Route path="/login">{() => { window.location.replace(`${basePath}/sign-in`); return null; }}</Route>
+            <Route path="/signup">{() => { window.location.replace(`${basePath}/sign-up`); return null; }}</Route>
+            <Route path="/portal" component={Portal} />
+            <Route path="/admin" component={Admin} />
+            <Route path="/contact" component={Contact} />
+            <Route path="/faq" component={FAQ} />
+            <Route path="/terms" component={Terms} />
+            <Route path="/em/:slug" component={Card} />
+            <Route path="/me" component={Card} />
+            <Route component={NotFound} />
+          </Switch>
+        </Suspense>
       </QueryClientProvider>
     </ClerkProvider>
   );
