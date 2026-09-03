@@ -829,9 +829,9 @@ export default function Home() {
           <div className={styles.solidLayer}>
             <div className={styles.logoWrapper}>
               <h1 className={`${styles.massiveTitle} ${styles.seoHeroTitle} heroTitle`}>
-                <span>Specialist Crew —</span>
+                <span className={styles.transparentText}>Specialist Crew —</span>
                 <span className={styles.accent}>Marketing systems</span>
-                <span>that generate growth</span>
+                <span className={styles.transparentText}>that generate growth</span>
               </h1>
               <button className={styles.heroCta} onClick={scrollToFunnel}>
                 Request a Project →
