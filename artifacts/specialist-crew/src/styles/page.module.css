@@ -265,10 +265,6 @@
   text-transform: uppercase;
 }
 
-.seoHeroTitle {
-  font-size: clamp(2.4rem, 8vw, 8rem);
-}
-
 .massiveTitle span {
   display: block;
 }

@@ -814,7 +814,7 @@ export default function Home() {
           <div className={styles.maskLayer}>
             <div className={styles.logoWrapper}>
               <div aria-hidden="true" className={`${styles.massiveTitle} heroTitle`}>
-                <span>Specialist Crew —</span>
+                <span>Specialist Crew</span>
                 <span className={styles.whiteText}>Marketing systems</span>
                 <span ref={maskAdvRef}>that generate growth</span>
               </div>
@@ -828,8 +828,8 @@ export default function Home() {
 
           <div className={styles.solidLayer}>
             <div className={styles.logoWrapper}>
-              <h1 className={`${styles.massiveTitle} ${styles.seoHeroTitle} heroTitle`}>
-                <span className={styles.transparentText}>Specialist Crew —</span>
+              <h1 className={`${styles.massiveTitle} heroTitle`}>
+                <span className={styles.transparentText}>Specialist Crew</span>
                 <span className={styles.accent}>Marketing systems</span>
                 <span className={styles.transparentText}>that generate growth</span>
               </h1>
