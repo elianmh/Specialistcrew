@@ -1,3 +1,4 @@
 - [Drizzle db package composite build](drizzle-db-composite-build.md) — new schema tables need `tsc -b --force` on lib/db before dependent packages typecheck clean.
 - [Clerk Express API Quirks](clerk-express-api-quirks.md) — clerkClient is an object not a function; clerkMiddleware takes no args; cssLayerName breaks Tailwind v4 buttons.
 - [Business card schema compatibility](business-card-schema-compatibility.md) — public owner-card reads must tolerate production temporarily lacking the optional user ownership column.
+- [SPA SEO shell](spa-seo-shell.md) — keep metadata and a crawler-visible H1 in the static HTML shell, plus one fixed runtime H1.

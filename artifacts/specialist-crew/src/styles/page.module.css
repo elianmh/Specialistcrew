@@ -226,6 +226,7 @@
   flex-direction: column;
   justify-content: flex-end;
   padding: 2rem 5vw 4rem;
+  display: none;
 }
 
 .solidLayer {
@@ -263,6 +264,10 @@
   margin: 0;
   padding: 0;
   text-transform: uppercase;
+}
+
+.seoHeroTitle {
+  font-size: clamp(2.4rem, 8vw, 8rem);
 }
 
 .massiveTitle span {

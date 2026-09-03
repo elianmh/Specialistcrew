@@ -545,7 +545,6 @@ function PortfolioCarousel({ items }: { items: PortfolioItem[] }) {
 export default function Home() {
   const container = useRef<HTMLDivElement>(null);
   const maskAdvRef = useRef<HTMLSpanElement>(null);
-  const solidAdvRef = useRef<HTMLSpanElement>(null);
   const [selectedServices, setSelectedServices] = useState<string[]>([]);
   const toggleService = (s: string) =>
     setSelectedServices(prev => prev.includes(s) ? prev.filter(x => x !== s) : [...prev, s]);
@@ -588,7 +587,6 @@ export default function Home() {
 
     const setDisplay = (text: string) => {
       if (maskAdvRef.current) maskAdvRef.current.textContent = text;
-      if (solidAdvRef.current) solidAdvRef.current.textContent = text;
     };
 
     const rand = () => CHARS[Math.floor(Math.random() * CHARS.length)];
@@ -787,13 +785,11 @@ export default function Home() {
 
           <div className={styles.maskLayer}>
             <div className={styles.logoWrapper}>
-              {/* aria-hidden: the solid layer h1 below is the real SEO h1 */}
-              <h1 aria-hidden="true" className={`${styles.massiveTitle} heroTitle`}>
-                <span>We engineer</span>
-                <span className={styles.whiteText}>Unfair</span>
-                <span>Digital</span>
-                <span ref={maskAdvRef}>Advantages.</span>
-              </h1>
+              <div aria-hidden="true" className={`${styles.massiveTitle} heroTitle`}>
+                <span>Specialist Crew —</span>
+                <span className={styles.whiteText}>Marketing systems</span>
+                <span ref={maskAdvRef}>that generate growth</span>
+              </div>
               <span className={styles.heroCta} style={{ background: "#fff", color: "#fff" }}>
                 Request a Project →
               </span>
@@ -804,11 +800,10 @@ export default function Home() {
 
           <div className={styles.solidLayer}>
             <div className={styles.logoWrapper}>
-              <h1 className={`${styles.massiveTitle} heroTitle`}>
-                <span className={styles.transparentText}>We engineer</span>
-                <span className={styles.accent}>Unfair</span>
-                <span className={styles.transparentText}>Digital</span>
-                <span ref={solidAdvRef} className={styles.transparentText}>Advantages.</span>
+              <h1 className={`${styles.massiveTitle} ${styles.seoHeroTitle} heroTitle`}>
+                <span>Specialist Crew —</span>
+                <span className={styles.accent}>Marketing systems</span>
+                <span>that generate growth</span>
               </h1>
               <button className={styles.heroCta} onClick={scrollToFunnel}>
                 Request a Project →
