@@ -546,6 +546,7 @@ function PortfolioCarousel({ items }: { items: PortfolioItem[] }) {
 export default function Home() {
   const container = useRef<HTMLDivElement>(null);
   const maskAdvRef = useRef<HTMLSpanElement>(null);
+  const solidAdvRef = useRef<HTMLSpanElement>(null);
   const [selectedServices, setSelectedServices] = useState<string[]>([]);
   const toggleService = (s: string) =>
     setSelectedServices(prev => prev.includes(s) ? prev.filter(x => x !== s) : [...prev, s]);
@@ -610,6 +611,7 @@ export default function Home() {
 
     const setDisplay = (text: string) => {
       if (maskAdvRef.current) maskAdvRef.current.textContent = text;
+      if (solidAdvRef.current) solidAdvRef.current.textContent = text;
     };
 
     const rand = () => CHARS[Math.floor(Math.random() * CHARS.length)];
@@ -831,7 +833,7 @@ export default function Home() {
               <h1 className={`${styles.massiveTitle} heroTitle`}>
                 <span className={styles.transparentText}>Specialist Crew</span>
                 <span className={styles.accent}>Marketing systems</span>
-                <span className={styles.transparentText}>that generate growth</span>
+                <span ref={solidAdvRef} className={styles.transparentText}>that generate growth</span>
               </h1>
               <button className={styles.heroCta} onClick={scrollToFunnel}>
                 Request a Project →

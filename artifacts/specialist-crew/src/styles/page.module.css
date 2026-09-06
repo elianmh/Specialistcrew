@@ -226,6 +226,7 @@
   flex-direction: column;
   justify-content: flex-end;
   padding: 2rem 5vw 4rem;
+  box-sizing: border-box;
 }
 
 .solidLayer {
@@ -240,6 +241,7 @@
   flex-direction: column;
   justify-content: flex-end;
   padding: 2rem 5vw 4rem;
+  box-sizing: border-box;
 }
 
 .whiteText {
@@ -255,9 +257,9 @@
 }
 
 .massiveTitle {
-  font-size: clamp(2.5rem, 11vw, 10rem);
+  font-size: clamp(2.5rem, min(11vw, 10svh), 10rem);
   font-weight: 700;
-  line-height: 0.9;
+  line-height: 0.94;
   letter-spacing: -0.05em;
   color: var(--black);
   margin: 0;
@@ -267,6 +269,7 @@
 
 .massiveTitle span {
   display: block;
+  padding-block: 0.015em;
 }
 
 .massiveTitle span.accent {
