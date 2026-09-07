@@ -41,6 +41,7 @@ type MetaAdsResult = {
 };
 
 const MENU_LINKS = [
+  { label: "About", href: "/about" },
   { label: "Services", href: "#services" },
   { label: "Our Work", href: "#work" },
   { label: "Get Started", href: "#funnel" },
@@ -1234,6 +1235,8 @@ export default function Home() {
               <div className={styles.footerCol}>
                 <h4>Legal</h4>
                 <Link href="/terms">Terms & Conditions</Link>
+                <Link href="/privacy">Privacy</Link>
+                <Link href="/about">About</Link>
                 <Link href="/terms#privacy">Privacy Policy</Link>
               </div>
             </div>

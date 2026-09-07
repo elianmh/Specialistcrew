@@ -1,0 +1,80 @@
+import { createReadStream, existsSync, readFileSync, statSync } from "node:fs";
+import { createServer } from "node:http";
+import { extname, join, normalize, relative } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { getPage, pageToHtml, pageToMarkdown } from "./content.mjs";
+
+const MIME = {
+  ".css": "text/css; charset=utf-8", ".html": "text/html; charset=utf-8",
+  ".ico": "image/x-icon", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
+  ".js": "text/javascript; charset=utf-8", ".json": "application/json; charset=utf-8",
+  ".map": "application/json; charset=utf-8", ".mp4": "video/mp4", ".png": "image/png",
+  ".svg": "image/svg+xml", ".txt": "text/plain; charset=utf-8", ".webp": "image/webp",
+  ".woff2": "font/woff2",
+};
+const EXACT_ROUTES = new Set(["/", "/about", "/contact", "/privacy", "/faq", "/terms", "/portal", "/admin", "/auth/callback", "/login", "/signup", "/me"]);
+const PREFIX_ROUTES = ["/sign-in", "/sign-up", "/em/"];
+
+export function isSpaRoute(pathname) {
+  return EXACT_ROUTES.has(pathname) || PREFIX_ROUTES.some(prefix => pathname === prefix || pathname.startsWith(`${prefix}/`) || (prefix.endsWith("/") && pathname.startsWith(prefix)));
+}
+
+function acceptsMarkdown(header = "") {
+  return header.toLowerCase().split(",").some(value => value.trim().startsWith("text/markdown"));
+}
+
+function injectStaticContent(indexHtml, page) {
+  return indexHtml.replace(/<div id="root">[\s\S]*?<\/div>/, `<div id="root">${pageToHtml(page)}</div>`);
+}
+
+function send(res, status, body, type) {
+  res.statusCode = status;
+  res.setHeader("Content-Type", type);
+  res.setHeader("Vary", "Accept, Accept-Encoding");
+  res.setHeader("Cache-Control", status === 200 ? "public, max-age=300" : "no-store");
+  res.end(body);
+}
+
+export function createAppServer(distDir) {
+  const root = normalize(distDir);
+  const indexPath = join(root, "index.html");
+  return createServer((req, res) => {
+    const url = new URL(req.url || "/", "http://localhost");
+    let pathname;
+    try { pathname = decodeURIComponent(url.pathname); }
+    catch { return send(res, 400, "# Bad request\n", "text/markdown; charset=utf-8"); }
+
+    const candidate = normalize(join(root, pathname));
+    const insideRoot = relative(root, candidate);
+    if (insideRoot && !insideRoot.startsWith("..") && !insideRoot.includes(`..${process.platform === "win32" ? "\\" : "/"}`) && existsSync(candidate) && statSync(candidate).isFile()) {
+      res.statusCode = 200;
+      res.setHeader("Content-Type", MIME[extname(candidate).toLowerCase()] || "application/octet-stream");
+      res.setHeader("Vary", "Accept-Encoding");
+      res.setHeader("Cache-Control", pathname.includes("/assets/") ? "public, max-age=31536000, immutable" : "public, max-age=300");
+      return req.method === "HEAD" ? res.end() : createReadStream(candidate).pipe(res);
+    }
+
+    const page = getPage(pathname);
+    if (page && acceptsMarkdown(req.headers.accept)) {
+      return send(res, 200, pageToMarkdown(page), "text/markdown; charset=utf-8");
+    }
+    if (isSpaRoute(pathname) && existsSync(indexPath)) {
+      const html = page ? injectStaticContent(readFileSync(indexPath, "utf8"), page) : readFileSync(indexPath, "utf8");
+      return send(res, 200, req.method === "HEAD" ? "" : html, "text/html; charset=utf-8");
+    }
+    return send(
+      res,
+      404,
+      "# Not found\n\nThis resource does not exist. See https://myspecialistcrew.com/sitemap.xml or https://myspecialistcrew.com/llms.txt for available content.\n",
+      "text/markdown; charset=utf-8",
+    );
+  });
+}
+
+const isMain = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
+if (isMain) {
+  const here = fileURLToPath(new URL(".", import.meta.url));
+  const server = createAppServer(join(here, "..", "dist", "public"));
+  const port = Number(process.env.PORT || 4173);
+  server.listen(port, "0.0.0.0", () => console.log(`Specialist Crew web server listening on ${port}`));
+}

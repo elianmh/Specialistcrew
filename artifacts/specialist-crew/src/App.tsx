@@ -13,6 +13,8 @@ const Portal = lazy(() => import("./pages/Portal"));
 const Admin = lazy(() => import("./pages/Admin"));
 const AuthCallback = lazy(() => import("./pages/AuthCallback"));
 const Contact = lazy(() => import("./pages/Contact"));
+const About = lazy(() => import("./pages/About"));
+const Privacy = lazy(() => import("./pages/Privacy"));
 const FAQ = lazy(() => import("./pages/FAQ"));
 const Terms = lazy(() => import("./pages/Terms"));
 const Card = lazy(() => import("./pages/Card"));
@@ -126,6 +128,8 @@ function Router() {
             <Route path="/portal" component={Portal} />
             <Route path="/admin" component={Admin} />
             <Route path="/contact" component={Contact} />
+            <Route path="/about" component={About} />
+            <Route path="/privacy" component={Privacy} />
             <Route path="/faq" component={FAQ} />
             <Route path="/terms" component={Terms} />
             <Route path="/em/:slug" component={Card} />

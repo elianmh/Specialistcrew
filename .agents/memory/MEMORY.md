@@ -3,3 +3,4 @@
 - [Business card schema compatibility](business-card-schema-compatibility.md) — public owner-card reads must tolerate production temporarily lacking the optional user ownership column.
 - [SPA SEO shell](spa-seo-shell.md) — keep metadata and a crawler-visible H1 in the static HTML shell, plus one fixed runtime H1.
 - [Lighthouse on Replit](lighthouse-on-replit.md) — use Replit's managed Chromium path; Lighthouse 13 uses mobile as the default preset.
+- [Agent-ready web serving](agent-ready-web-serving.md) — production must run the web server; static SPA rewrites cannot provide real 404s or Accept-based Markdown.

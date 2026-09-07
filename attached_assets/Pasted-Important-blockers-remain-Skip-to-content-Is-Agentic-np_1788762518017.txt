@@ -1,0 +1,385 @@
+Important blockers remain
+Skip to content
+Is Agentic
+
+$ npx is-agentic myspecialistcrew.com
+myspecialistcrew.com
+
+Share
+Important blockers remain
+65
+/ 100
+Prompt to improve
+Rescan
+Essential
+5 of 8 checks passed
+50 / 80
+→
+Open the checks behind this score
+Recommended
+5 of 8 checks passed
+13.8 / 20
+→
+Open the checks behind this score
+Bonus signals
+8 positive, never required
++1.2
+→
+Open the checks behind this score
+Task
+What does myspecialistcrew.com do and who is it for? Explain it back to me.
+
+10 steps
+2 reasoning steps
+3 searches
+
+home
+home
+docs
+docs
+/services
+search
+search
+search
+Evaluator notes
+The agent could identify only that Specialist Crew offers Meta Ads, Web Development, and CRM services, but the site provided minimal substantive content—no pricing, no team details, no value proposition, and no social proof were accessible. The agent filled gaps with inferences about target audience and market positioning based on general knowledge rather than site-provided differentiation.
+
+1 observed run
+View journey ↗
+Critical access needs attention
+These checks describe whether an ordinary agent can enter, read, and operate the public site.
+
+✓
+Agents can reach the site
+
+Crawler access and bot defenses.
+
+2 / 2 passed
+~
+Core content is available
+
+Useful content remains accessible without a fragile browser-only path.
+
+1 / 2 passed
+~
+Navigation fails safely
+
+Redirects and missing pages give agents a recoverable path.
+
+1 / 2 passed
+Evaluated surfaces have material gaps
+The public website is always evaluated. Optional surfaces appear when the scan finds positive evidence that they apply.
+
+Public website
+Needs work
+
+63%
+9 of 15 mature checks passed
+
+Authentication
+Strong
+
+100%
+1 of 1 mature checks passed
+
+Fix these gaps first
+Critical access gaps come first, followed by other applicable readiness gaps.
+
+01
+Agent-friendly 404s
+Copy fix
+Return a real HTTP 404 (or 410) status for nonexistent paths - never a 200 with your app shell, which makes agents believe every path exists. For full credit, give the 404 response a short markdown body pointing agents at your sitemap, llms.txt, or docs index. Verify with curl -s -o /dev/null -w "%{http_code}" https://yourdomain.com/some-path-that-does-not-exist - it must print 404.
+
+Copy fix
+Critical access
+02
+Content without JavaScript
+Copy fix
+Serve at least 500 characters of meaningful homepage content in raw HTML. Add a clear H1, keep deeper heading levels sequential, and remove excessive non-content markup.
+
+Copy fix
+Critical access
+03
+Markdown content negotiation (acceptmarkdown.com)
+Copy fix
+On the responses that serve text/markdown via Accept negotiation, add Accept to the Vary header (Vary: Accept, Accept-Encoding). Without it, CDNs can serve the cached HTML variant to an agent asking for markdown (or vice versa), depending on which variant landed in cache first.
+
+Copy fix
+Other readiness checks
+04
+Agent instruction / when-to-use
+Copy fix
+Tell agents when to reach for you: add a 'when to use this' section to your llms.txt (or a dedicated agent-instructions file) that names your best-fit use cases and how an agent should call you. Be specific about the jobs you are right for - generic marketing copy does not read as guidance.
+
+Copy fix
+Other readiness checks
+05
+Trust anchor pages
+Copy fix
+Publish real /about, /contact, and /privacy pages with at least 500 characters of content each. These are the pages AI agents check to verify your business is legitimate before recommending you.
+
+Copy fix
+Other readiness checks
+Audit the checks behind the score
+Applicable evidence is grouped by how it contributes to this preview model. Bonus checks appear only when they add points.
+
+Essential5 of 8 passed · 50 / 80 points
+Content without JavaScript
+Failed
+Very little text content (49 chars) - likely JS-rendered, invisible to AI crawlers
+
+Copy fix
+Recommendation
+
+Serve at least 500 characters of meaningful homepage content in raw HTML. Add a clear H1, keep deeper heading levels sequential, and remove excessive non-content markup.
+
+Copy fix
+Not blocked by bot detection
+Passed
+Site accessible to 6 AI agent user-agents
+
+Copy fix
+Recommendation
+
+Allowlist known AI agent User-Agents (ChatGPT-User, ClaudeBot, Google-Extended, DeepSeekBot) in your WAF or bot-detection rules.
+
+Copy fix
+Redirect hygiene
+Passed
+No meta-refresh stubs, JavaScript-redirect stubs, or cross-domain hops across 5 checked pages
+
+Copy fix
+Recommendation
+
+Replace meta-refresh and JavaScript-only redirects with real HTTP 301/302 redirects. Non-JS agents never execute location.href or wait for a meta refresh - they see only the stub page. Verify with curl -sI <url> - you should see a Location header, not a 200 with a near-empty body.
+
+Copy fix
+Content behind auth
+Passed
+All 4 sampled pages are publicly readable (0 with substantive content)
+
+Copy fix
+Recommendation
+
+Serve your content pages without a login wall. Agents cannot complete auth flows while browsing - a 401/403 or a login-form page is invisible content. Keep public documentation public; if some content must stay gated, publish an ungated summary so agents can still represent it.
+
+Copy fix
+Markdown content negotiation (acceptmarkdown.com)
+Failed
+Not acceptmarkdown.com compliant: Accept: text/markdown returned text/html; charset=utf-8; Vary header missing Accept (got "none")
+
+Copy fix
+Recommendation
+
+On the responses that serve text/markdown via Accept negotiation, add Accept to the Vary header (Vary: Accept, Accept-Encoding). Without it, CDNs can serve the cached HTML variant to an agent asking for markdown (or vice versa), depending on which variant landed in cache first.
+
+Copy fix
+Agent crawler reachability
+Passed
+Reachable to all major AI crawlers - ChatGPT-User: reachable, ClaudeBot: reachable, Google-Extended: reachable, ora-agent: reachable, DeepSeekBot: reachable
+
+Copy fix
+Recommendation
+
+Verify that major agent User-Agents can reach the homepage. If your WAF or bot rules block them, remove or narrow the blocking rule. Add an allow rule only when your security setup denies them by default.
+
+Copy fix
+OAuth 2.0 support
+Passed
+OAuth authorization server metadata at https://myspecialistcrew.com (issuer=https://myspecialistcrew.com)
+
+Copy fix
+Recommendation
+
+Implement OAuth 2.0 for API authentication. Publish your authorization server metadata at /.well-known/oauth-authorization-server.
+
+Copy fix
+Agent-friendly 404s
+Failed
+Nonexistent paths return HTTP 200 with the app shell (soft-404). Agents probing for resources conclude every path exists. Return a real HTTP 404 status for unknown paths.
+
+Copy fix
+Recommendation
+
+Return a real HTTP 404 (or 410) status for nonexistent paths - never a 200 with your app shell, which makes agents believe every path exists. For full credit, give the 404 response a short markdown body pointing agents at your sitemap, llms.txt, or docs index. Verify with curl -s -o /dev/null -w "%{http_code}" https://yourdomain.com/some-path-that-does-not-exist - it must print 404.
+
+Copy fix
+Recommended5 of 8 passed · 13.8 / 20 points
+Brand name discoverability
+Passed
+myspecialistcrew.com appears at position #1 in a clean brand-name search for "Specialist Crew" (1 total match)
+
+Copy fix
+Recommendation
+
+Make sure a clean search for your brand name returns your own domain in the top results. If it does not, your brand may be too generic, conflict with a more established term, or not yet indexed. Strengthen brand-name search by claiming consistent NAP across listings, earning press mentions that link to the canonical domain, and avoiding redirect chains that mask the apex domain in search results.
+
+Copy fix
+Sitemap exists
+Passed
+Valid sitemap found at https://myspecialistcrew.com/sitemap.xml with 5 entries
+
+Copy fix
+Recommendation
+
+Add a valid XML sitemap at /sitemap.xml listing all indexable URLs. Include lastmod dates and keep it under 50MB.
+
+Copy fix
+JSON-LD structured data
+Passed
+Rich JSON-LD identity: Organization with name, description, url, and sameAs/logo/address (1 block(s))
+
+Copy fix
+Recommendation
+
+Add JSON-LD structured data to your homepage using the identity type that matches your site - SoftwareApplication for products, Organization or LocalBusiness for companies, Person for personal sites, Article for blogs - with name, description, url, and type-appropriate fields (offers, sameAs, author) so AI can parse your identity programmatically.
+
+Copy fix
+Agent instruction / when-to-use
+Failed
+No agent instruction file with when-to-use guidance found
+
+Copy fix
+Recommendation
+
+Tell agents when to reach for you: add a 'when to use this' section to your llms.txt (or a dedicated agent-instructions file) that names your best-fit use cases and how an agent should call you. Be specific about the jobs you are right for - generic marketing copy does not read as guidance.
+
+Copy fix
+Metadata completeness
+Passed
+All metadata signals present: canonical URL, lang="en", og:image, og:type
+
+Copy fix
+Recommendation
+
+Add all four signals to your homepage: , , , and . Agents use these for entity resolution and attribution.
+
+Copy fix
+Organization schema completeness
+Partial (50%)
+Organization schema found but missing: address
+
+Copy fix
+Recommendation
+
+Add Organization JSON-LD that includes both contactPoint (with email/phone and contactType) and address (PostalAddress). This lets AI verify your business legitimacy and answer contact queries.
+
+Copy fix
+Trust anchor pages
+Failed
+No trust anchor pages found with sufficient content (About, Contact, Privacy)
+
+Copy fix
+Recommendation
+
+Publish real /about, /contact, and /privacy pages with at least 500 characters of content each. These are the pages AI agents check to verify your business is legitimate before recommending you.
+
+Copy fix
+Page token budget
+Passed
+All 5 measured pages fit an agent context budget (largest ~1K tokens)
+
+Copy fix
+Recommendation
+
+Keep each page's extracted text under ~100K characters (~25K tokens) so it fits an agent's context window without truncation. Split oversized reference pages into focused per-topic documents and link them from an index. Check a page with curl -s <url> | wc -c and remember agents read the extracted text, not the raw HTML.
+
+Copy fix
+Bonus signals8 positive · +1.2 points
+pricing.md exists
+Partial (50%)
+pricing.md found at /pricing.md but thin (135 lines) - add plan tiers, prices, and feature breakdowns
+
+Copy fix
+Recommendation
+
+Create a /pricing.md file with your pricing tiers, features, and limits in plain markdown. This lets AI agents compare costs and recommend plans without scraping HTML pricing pages.
+
+Copy fix
+Agent mode view
+Partial (50%)
+Agent mode view detected at ?mode=agent but limited agent-specific content
+
+Copy fix
+Recommendation
+
+Add a ?mode=agent query parameter to your homepage that returns a structured, machine-readable view with API endpoints, authentication info, and key capabilities instead of marketing HTML.
+
+Copy fix
+Sitemap freshness (lastmod)
+Passed
+100% of 5 sampled sitemap entries carry lastmod; newest is 0 day(s) old
+
+Copy fix
+Recommendation
+
+Add dates (W3C datetime, e.g. 2026-08-01) to your sitemap entries and update them when content actually changes. Aim for lastmod on at least half your entries with the newest within the last year. Verify with curl https://yourdomain.com/sitemap.xml | grep lastmod.
+
+Copy fix
+Schema type breadth
+Partial (50%)
+Some extended schema types found: Service - add FAQPage, Service, or AggregateRating for full coverage
+
+Copy fix
+Recommendation
+
+Expand your JSON-LD beyond Organization/WebSite. Add FAQPage for common questions, Service or Product for offerings, AggregateRating or Review for social proof, and BreadcrumbList for navigation context.
+
+Copy fix
+API catalog (RFC 9727)
+Partial (50%)
+api-catalog responded but body is not valid JSON
+
+Copy fix
+Recommendation
+
+Publish an API catalog at /.well-known/api-catalog per RFC 9727. Serve it with Content-Type: application/linkset+json;profile="https://www.rfc-editor.org/info/rfc9727" and include a 'linkset' array with item entries pointing to your OpenAPI specs and service descriptions.
+
+Copy fix
+Web Bot Auth directory
+Partial (50%)
+Web Bot Auth directory found but body is not valid JSON
+
+Copy fix
+Recommendation
+
+Publish a Web Bot Auth directory at /.well-known/http-message-signatures-directory. Serve a JSON document with a 'keys' array of Ed25519 JWKs (kty=OKP, crv=Ed25519, kid, nbf, exp). This lets agents sign their requests per RFC 9421 so you can distinguish legitimate bots from spoofers.
+
+Copy fix
+Agent auth discovery metadata
+Partial (33%)
+Only AS metadata present; spec calls for both PRM and AS metadata
+
+Copy fix
+Recommendation
+
+Publish RFC 9728 protected-resource metadata at /.well-known/oauth-protected-resource on your resource server (the host that actually serves the API, e.g. api.) with resource and authorization_servers. Publish RFC 8414 authorization-server metadata at /.well-known/oauth-authorization-server on the AS origin, and include the WorkOS auth.md agent_auth block with identity_endpoint, identity_types_supported drawn from the spec enum (anonymous, identity_assertion, service_auth - the assertion variant, the ID-JAG URN urn:ietf:params:oauth:token-type:id-jag, belongs inside identity_assertion.assertion_types_supported, not at the top level), and the identity_assertion.assertion_types_supported block when you advertise that type, so agents can check their assertion shape is accepted before minting. Cross-link by listing the AS origin in PRM authorization_servers, and point agent_auth.skill back at your published /auth.md. Spec: https://github.com/workos/auth.md.
+
+Copy fix
+Accessibility-tree injection safety (bonus)
+Passed
+No hidden instruction text detected in accessibility-tree attributes or off-screen content.
+
+Inspect the underlying audit
+The complete Ora audit uses evidence from the scan on Sep 7, 2026, 1:16 AM UTC. After applying changes, run another scan from the homepage to refresh these recommendations.
+
+Sign me up for Vercel product updates and marketing emails.
+
+Unsubscribe anytime. Privacy Notice
+
+Email
+Email
+Sign up
+Source: Ora API
+
+Snapshot 2026-09-07T01-16-10-253Z
+
+© 2026 Vercel.
+Powered by Ora.
+
+About
+Methodology
+Docs
+Privacy
+Terms
+Contact

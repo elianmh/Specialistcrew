@@ -1,0 +1,41 @@
+import assert from "node:assert/strict";
+import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import test from "node:test";
+import { createAppServer, isSpaRoute } from "./serve.mjs";
+
+test("recognizes only published SPA routes", () => {
+  assert.equal(isSpaRoute("/contact"), true);
+  assert.equal(isSpaRoute("/em/team-member"), true);
+  assert.equal(isSpaRoute("/does-not-exist"), false);
+});
+
+test("serves HTML, Markdown, assets, and real 404 statuses", async (t) => {
+  const dist = mkdtempSync(join(tmpdir(), "specialist-crew-"));
+  mkdirSync(join(dist, "assets"));
+  writeFileSync(join(dist, "index.html"), "<html><body><div id=\"root\"></div></body></html>");
+  writeFileSync(join(dist, "assets", "app.js"), "console.log('ok')");
+  const server = createAppServer(dist);
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  t.after(() => server.close());
+  const origin = `http://127.0.0.1:${server.address().port}`;
+
+  const home = await fetch(`${origin}/`);
+  assert.equal(home.status, 200);
+  assert.match(await home.text(), /Specialist Crew/);
+
+  const markdown = await fetch(`${origin}/about`, { headers: { Accept: "text/markdown" } });
+  assert.equal(markdown.status, 200);
+  assert.match(markdown.headers.get("content-type"), /^text\/markdown/);
+  assert.equal(markdown.headers.get("vary"), "Accept, Accept-Encoding");
+  assert.ok((await markdown.text()).length > 500);
+
+  const asset = await fetch(`${origin}/assets/app.js`);
+  assert.equal(asset.status, 200);
+  assert.match(asset.headers.get("content-type"), /^text\/javascript/);
+
+  const missing = await fetch(`${origin}/does-not-exist`);
+  assert.equal(missing.status, 404);
+  assert.match(await missing.text(), /sitemap\.xml/);
+});

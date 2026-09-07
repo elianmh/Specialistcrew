@@ -36,6 +36,8 @@ interface PageDef {
 const PAGES: PageDef[] = [
   { path: "/",        changefreq: "weekly",  priority: "1.0", dateKey: "portfolio" },
   { path: "/contact", changefreq: "monthly", priority: "0.9", dateKey: "today" },
+  { path: "/about",   changefreq: "monthly", priority: "0.7", dateKey: "today" },
+  { path: "/privacy", changefreq: "monthly", priority: "0.5", dateKey: "today" },
   { path: "/faq",     changefreq: "weekly",  priority: "0.8", dateKey: "faq" },
   { path: "/terms",   changefreq: "monthly", priority: "0.5", dateKey: "today" },
   { path: "/me",      changefreq: "weekly",  priority: "0.7", dateKey: "today" },
