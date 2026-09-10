@@ -14,7 +14,10 @@ test("recognizes only published SPA routes", () => {
 test("serves HTML, Markdown, assets, and real 404 statuses", async (t) => {
   const dist = mkdtempSync(join(tmpdir(), "specialist-crew-"));
   mkdirSync(join(dist, "assets"));
-  writeFileSync(join(dist, "index.html"), "<html><body><div id=\"root\"></div></body></html>");
+  writeFileSync(
+    join(dist, "index.html"),
+    "<html><head><script>document.documentElement.classList.add(\"js\");</script><style>.js #static-content { display: none; }</style></head><body><div id=\"root\"></div></body></html>",
+  );
   writeFileSync(join(dist, "assets", "app.js"), "console.log('ok')");
   const server = createAppServer(dist);
   await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
@@ -23,7 +26,9 @@ test("serves HTML, Markdown, assets, and real 404 statuses", async (t) => {
 
   const home = await fetch(`${origin}/`);
   assert.equal(home.status, 200);
-  assert.match(await home.text(), /Specialist Crew/);
+  const homeHtml = await home.text();
+  assert.match(homeHtml, /Specialist Crew/);
+  assert.match(homeHtml, /\.js #static-content\s*\{\s*display:\s*none;\s*\}/);
 
   const markdown = await fetch(`${origin}/about`, { headers: { Accept: "text/markdown" } });
   assert.equal(markdown.status, 200);
