@@ -15,7 +15,6 @@ import {
   LogOut,
   Megaphone,
   PanelLeftClose,
-  PanelLeftOpen,
   PanelRightClose,
   PanelRightOpen,
   Receipt,
@@ -5604,7 +5603,7 @@ export default function AdminDashboard() {
   const { msg: toastMsg, show: showToast } = useToast();
   const [roleStatus, setRoleStatus] = useState<"loading" | "admin" | "denied">("loading");
   const [adminProfile, setAdminProfile] = useState<AdminProfile | null>(null);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => typeof window !== "undefined" && window.innerWidth <= 768);
 
   // Tracks whether the Meta Ads form currently has unsaved changes
   const metaAdsDirtyRef = useRef(false);
@@ -5706,55 +5705,100 @@ export default function AdminDashboard() {
     );
   }
 
+
   const allowedNav = NAV.filter(n => isAllowed(n.view));
   const sections = [...new Set(allowedNav.map(n => n.section))];
+  const activeSection = allowedNav.find(n => n.view === view)?.section || sections[0];
 
+  const SECTION_ICONS: Record<string, any> = {
+    "Dashboard": BarChart3,
+    "CRM": FolderKanban,
+    "Billing": Receipt,
+    "Content": FileText,
+    "Marketing": Megaphone,
+    "Administration": UserCog,
+  };
+
+  const handleSectionClick = (sec: string) => {
+    if (sidebarCollapsed) setSidebarCollapsed(false);
+    if (activeSection === sec) return;
+    const firstView = allowedNav.find(n => n.section === sec);
+    if (firstView) guardedNavigate(firstView.view);
+  };
+
+
+  const handleNavClick = (v: View) => {
+    guardedNavigate(v);
+    if (typeof window !== "undefined" && window.innerWidth <= 768) {
+      setSidebarCollapsed(true);
+    }
+  };
   return (
     <div className={styles.adminLayout}>
       {/* ── Sidebar ── */}
       <aside className={`${styles.sidebar} ${sidebarCollapsed ? styles.sidebarCollapsed : ""}`}>
-        <div className={styles.sidebarLogo}>
-          <div className={styles.sidebarBrand}>
+        {/* Primary Icons Pane */}
+        <div className={styles.sidebarPrimary}>
+          <div className={styles.sidebarLogo}>
             <img src="/brand/icon-w.png" alt="SC" style={{ height: 32, width: 32, borderRadius: 7, display: "block" }} />
-            <span className={styles.sidebarLogoText}>Command Center</span>
           </div>
-          <button
-            className={styles.sidebarToggle}
-            onClick={toggleSidebar}
-            aria-label={sidebarCollapsed ? "Expand Command Center" : "Collapse Command Center"}
-            title={sidebarCollapsed ? "Expand Command Center" : "Collapse Command Center"}
-          >
-            {sidebarCollapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
-          </button>
+          {sections.map(sec => {
+            const Icon = SECTION_ICONS[sec] || CircleHelp;
+            const isActive = activeSection === sec;
+            return (
+              <button
+                key={sec}
+                className={`${styles.primaryNavItem} ${isActive ? styles.active : ""}`}
+                onClick={() => handleSectionClick(sec)}
+                title={sec}
+                data-testid={`button-admin-section-${sec.toLowerCase().replace(/\s+/g, "-")}`}
+              >
+                <Icon size={20} strokeWidth={1.8} />
+              </button>
+            );
+          })}
+
+          <div className={styles.primaryBottom}>
+            <button
+              className={styles.sidebarToggle}
+              onClick={toggleSidebar}
+              aria-label={sidebarCollapsed ? "Expand Menu" : "Collapse Menu"}
+              title={sidebarCollapsed ? "Expand Menu" : "Collapse Menu"}
+            >
+              {sidebarCollapsed ? <PanelRightOpen size={16} /> : <PanelLeftClose size={16} />}
+            </button>
+          </div>
         </div>
 
-        {sections.map(section => (
-          <div key={section}>
-            <div className={styles.sidebarSection}>{section}</div>
-            {allowedNav.filter(n => n.section === section).map(n => (
+        {/* Secondary Navigation Pane */}
+        <div className={styles.sidebarSecondary}>
+          <div className={styles.secondaryHeader}>{activeSection}</div>
+          <div className={styles.secondaryNav}>
+            {allowedNav.filter(n => n.section === activeSection).map(n => (
               <button
                 key={n.view}
                 className={`${styles.navItem} ${view === n.view ? styles.active : ""}`}
-                onClick={() => guardedNavigate(n.view)}
-                title={sidebarCollapsed ? n.label : undefined}
+                onClick={() => handleNavClick(n.view)}
+                title={n.label}
+                data-testid={`button-admin-view-${n.view}`}
               >
                 {(() => {
                   const Icon = NAV_ICONS[n.view];
-                  return <Icon className={styles.navIco} size={16} strokeWidth={1.8} />;
+                  return <Icon className={styles.navIco} size={15} strokeWidth={1.8} />;
                 })()}
                 <span className={styles.navLabel}>{n.label}</span>
               </button>
             ))}
           </div>
-        ))}
 
-        <div className={styles.sidebarFooter}>
-          <div className={styles.sidebarUser}>{user.fullName || user.firstName || user.emailAddresses[0]?.emailAddress}</div>
-          <div className={styles.sidebarRole}>Administrator</div>
-          <button className={styles.btnLogout} onClick={handleSignOut} title={sidebarCollapsed ? "Sign Out" : undefined}>
-            <LogOut size={15} />
-            <span className={styles.navLabel}>Sign Out</span>
-          </button>
+          <div className={styles.secondaryFooter}>
+            <div className={styles.sidebarUser}>{user.fullName || user.firstName || user.emailAddresses[0]?.emailAddress}</div>
+            <div className={styles.sidebarRole}>Administrator</div>
+            <button className={styles.btnLogout} onClick={handleSignOut}>
+              <LogOut size={15} />
+              <span>Sign Out</span>
+            </button>
+          </div>
         </div>
       </aside>
 
