@@ -15,6 +15,91 @@ tags:
   - name: Storage
     description: Object storage upload and serving endpoints.
 paths:
+  /client-onboarding/invitations:
+    get:
+      operationId: listClientInvitations
+      tags: [portal]
+      responses:
+        '200':
+          description: Admin-only invitations and received company profiles.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientInvitationList'
+    post:
+      operationId: createClientInvitation
+      tags: [portal]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClientInvitationInput'
+      responses:
+        '201':
+          description: One-time display of the invitation token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientInvitationCreated'
+  /client-onboarding/invitations/{id}:
+    delete:
+      operationId: revokeClientInvitation
+      tags: [portal]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Invitation revoked.
+  /client-onboarding/check:
+    post:
+      operationId: checkClientInvitation
+      tags: [portal]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClientInvitationToken'
+      responses:
+        '200':
+          description: Public invitation preview without private company data.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientInvitationPreview'
+  /client-onboarding/complete:
+    post:
+      operationId: completeClientOnboarding
+      tags: [portal]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClientOnboardingInput'
+      responses:
+        '200':
+          description: Saved company information for the authenticated invited account.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientCompanyProfile'
+  /client-onboarding/profile:
+    get:
+      operationId: getClientCompanyProfile
+      tags: [portal]
+      responses:
+        '200':
+          description: Only the signed-in user's company profile.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientCompanyProfileResponse'
   /storage/uploads/request-url:
     post:
       tags: [Storage]
@@ -104,6 +189,157 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
 components:
   schemas:
+    ClientInvitationInput:
+      type: object
+      required: [email, companyName]
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        companyName:
+          type: string
+          minLength: 1
+          maxLength: 200
+    ClientInvitationToken:
+      type: object
+      required: [token]
+      properties:
+        token:
+          type: string
+          minLength: 64
+          maxLength: 64
+    ClientInvitationCreated:
+      type: object
+      required: [id, token, expiresAt]
+      properties:
+        id:
+          type: string
+        token:
+          type: string
+        expiresAt:
+          type: string
+    ClientInvitationPreview:
+      type: object
+      required: [companyName, emailHint, expiresAt]
+      properties:
+        companyName:
+          type: string
+        emailHint:
+          type: string
+        expiresAt:
+          type: string
+    ClientCompanyInformation:
+      type: object
+      required: [companyName, contactName, phone, industry, website, socialLinks, currentNetworks, targetNetworks, videoProduction, advertisingPlatforms, services, goals]
+      properties:
+        companyName:
+          type: string
+          minLength: 1
+          maxLength: 200
+        contactName:
+          type: string
+          minLength: 1
+          maxLength: 200
+        phone:
+          type: string
+          maxLength: 80
+        industry:
+          type: string
+          maxLength: 200
+        website:
+          type: string
+          maxLength: 500
+        socialLinks:
+          type: string
+          maxLength: 4000
+        currentNetworks:
+          type: array
+          maxItems: 10
+          items:
+            type: string
+            enum: [facebook, instagram, tiktok, youtube, linkedin, pinterest, x, whatsapp, other]
+        targetNetworks:
+          type: array
+          maxItems: 10
+          items:
+            type: string
+            enum: [facebook, instagram, tiktok, youtube, linkedin, pinterest, x, whatsapp, other]
+        videoProduction:
+          type: string
+          enum: [client, crew, both, none, undecided]
+        advertisingPlatforms:
+          type: array
+          maxItems: 10
+          items:
+            type: string
+            enum: [meta, google, pinterest, tiktok, linkedin, other]
+        services:
+          type: array
+          maxItems: 12
+          items:
+            type: string
+            enum: [social_media, video, advertising, website, whatsapp_ai, email_automation, social_automation, blog, seo, crm, other]
+        goals:
+          type: string
+          maxLength: 6000
+    ClientOnboardingInput:
+      type: object
+      required: [token, information]
+      properties:
+        token:
+          type: string
+          minLength: 64
+          maxLength: 64
+        information:
+          $ref: '#/components/schemas/ClientCompanyInformation'
+    ClientCompanyProfile:
+      type: object
+      required: [userId, companyName, information, createdAt]
+      properties:
+        userId:
+          type: string
+        companyName:
+          type: string
+        information:
+          $ref: '#/components/schemas/ClientCompanyInformation'
+        createdAt:
+          type: string
+    ClientCompanyProfileResponse:
+      type: object
+      required: [profile]
+      properties:
+        profile:
+          anyOf:
+            - $ref: '#/components/schemas/ClientCompanyProfile'
+            - type: 'null'
+    ClientInvitationSummary:
+      type: object
+      required: [id, email, companyName, expiresAt, createdAt, status]
+      properties:
+        id:
+          type: string
+        email:
+          type: string
+        companyName:
+          type: string
+        expiresAt:
+          type: string
+        createdAt:
+          type: string
+        status:
+          type: string
+          enum: [pending, expired, revoked, accepted]
+        profile:
+          $ref: '#/components/schemas/ClientCompanyProfile'
+    ClientInvitationList:
+      type: object
+      required: [invitations]
+      properties:
+        invitations:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClientInvitationSummary'
     HealthStatus:
       type: object
       properties:

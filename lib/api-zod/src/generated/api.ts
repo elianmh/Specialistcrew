@@ -8,6 +8,239 @@
 import * as zod from 'zod';
 
 
+export const listClientInvitationsResponseInvitationsItemProfileInformationCompanyNameMax = 200;
+
+export const listClientInvitationsResponseInvitationsItemProfileInformationContactNameMax = 200;
+
+export const listClientInvitationsResponseInvitationsItemProfileInformationPhoneMax = 80;
+
+export const listClientInvitationsResponseInvitationsItemProfileInformationIndustryMax = 200;
+
+export const listClientInvitationsResponseInvitationsItemProfileInformationWebsiteMax = 500;
+
+export const listClientInvitationsResponseInvitationsItemProfileInformationSocialLinksMax = 4000;
+
+export const listClientInvitationsResponseInvitationsItemProfileInformationCurrentNetworksMax = 10;
+
+export const listClientInvitationsResponseInvitationsItemProfileInformationTargetNetworksMax = 10;
+
+export const listClientInvitationsResponseInvitationsItemProfileInformationAdvertisingPlatformsMax = 10;
+
+export const listClientInvitationsResponseInvitationsItemProfileInformationServicesMax = 12;
+
+export const listClientInvitationsResponseInvitationsItemProfileInformationGoalsMax = 6000;
+
+
+
+export const ListClientInvitationsResponse = zod.object({
+  "invitations": zod.array(zod.object({
+  "id": zod.string(),
+  "email": zod.string(),
+  "companyName": zod.string(),
+  "expiresAt": zod.string(),
+  "createdAt": zod.string(),
+  "status": zod.enum(['pending', 'expired', 'revoked', 'accepted']),
+  "profile": zod.object({
+  "userId": zod.string(),
+  "companyName": zod.string(),
+  "information": zod.object({
+  "companyName": zod.string().min(1).max(listClientInvitationsResponseInvitationsItemProfileInformationCompanyNameMax),
+  "contactName": zod.string().min(1).max(listClientInvitationsResponseInvitationsItemProfileInformationContactNameMax),
+  "phone": zod.string().max(listClientInvitationsResponseInvitationsItemProfileInformationPhoneMax),
+  "industry": zod.string().max(listClientInvitationsResponseInvitationsItemProfileInformationIndustryMax),
+  "website": zod.string().max(listClientInvitationsResponseInvitationsItemProfileInformationWebsiteMax),
+  "socialLinks": zod.string().max(listClientInvitationsResponseInvitationsItemProfileInformationSocialLinksMax),
+  "currentNetworks": zod.array(zod.enum(['facebook', 'instagram', 'tiktok', 'youtube', 'linkedin', 'pinterest', 'x', 'whatsapp', 'other'])).max(listClientInvitationsResponseInvitationsItemProfileInformationCurrentNetworksMax),
+  "targetNetworks": zod.array(zod.enum(['facebook', 'instagram', 'tiktok', 'youtube', 'linkedin', 'pinterest', 'x', 'whatsapp', 'other'])).max(listClientInvitationsResponseInvitationsItemProfileInformationTargetNetworksMax),
+  "videoProduction": zod.enum(['client', 'crew', 'both', 'none', 'undecided']),
+  "advertisingPlatforms": zod.array(zod.enum(['meta', 'google', 'pinterest', 'tiktok', 'linkedin', 'other'])).max(listClientInvitationsResponseInvitationsItemProfileInformationAdvertisingPlatformsMax),
+  "services": zod.array(zod.enum(['social_media', 'video', 'advertising', 'website', 'whatsapp_ai', 'email_automation', 'social_automation', 'blog', 'seo', 'crm', 'other'])).max(listClientInvitationsResponseInvitationsItemProfileInformationServicesMax),
+  "goals": zod.string().max(listClientInvitationsResponseInvitationsItemProfileInformationGoalsMax)
+}),
+  "createdAt": zod.string()
+}).optional()
+}))
+})
+
+
+export const createClientInvitationBodyEmailMax = 254;
+
+export const createClientInvitationBodyCompanyNameMax = 200;
+
+
+
+export const CreateClientInvitationBody = zod.object({
+  "email": zod.string().email().max(createClientInvitationBodyEmailMax),
+  "companyName": zod.string().min(1).max(createClientInvitationBodyCompanyNameMax)
+})
+
+export const CreateClientInvitationResponse = zod.object({
+  "id": zod.string(),
+  "token": zod.string(),
+  "expiresAt": zod.string()
+})
+
+
+export const RevokeClientInvitationParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const RevokeClientInvitationResponse = zod.void()
+
+
+export const checkClientInvitationBodyTokenMin = 64;
+export const checkClientInvitationBodyTokenMax = 64;
+
+
+
+export const CheckClientInvitationBody = zod.object({
+  "token": zod.string().min(checkClientInvitationBodyTokenMin).max(checkClientInvitationBodyTokenMax)
+})
+
+export const CheckClientInvitationResponse = zod.object({
+  "companyName": zod.string(),
+  "emailHint": zod.string(),
+  "expiresAt": zod.string()
+})
+
+
+export const completeClientOnboardingBodyTokenMin = 64;
+export const completeClientOnboardingBodyTokenMax = 64;
+
+export const completeClientOnboardingBodyInformationCompanyNameMax = 200;
+
+export const completeClientOnboardingBodyInformationContactNameMax = 200;
+
+export const completeClientOnboardingBodyInformationPhoneMax = 80;
+
+export const completeClientOnboardingBodyInformationIndustryMax = 200;
+
+export const completeClientOnboardingBodyInformationWebsiteMax = 500;
+
+export const completeClientOnboardingBodyInformationSocialLinksMax = 4000;
+
+export const completeClientOnboardingBodyInformationCurrentNetworksMax = 10;
+
+export const completeClientOnboardingBodyInformationTargetNetworksMax = 10;
+
+export const completeClientOnboardingBodyInformationAdvertisingPlatformsMax = 10;
+
+export const completeClientOnboardingBodyInformationServicesMax = 12;
+
+export const completeClientOnboardingBodyInformationGoalsMax = 6000;
+
+
+
+export const CompleteClientOnboardingBody = zod.object({
+  "token": zod.string().min(completeClientOnboardingBodyTokenMin).max(completeClientOnboardingBodyTokenMax),
+  "information": zod.object({
+  "companyName": zod.string().min(1).max(completeClientOnboardingBodyInformationCompanyNameMax),
+  "contactName": zod.string().min(1).max(completeClientOnboardingBodyInformationContactNameMax),
+  "phone": zod.string().max(completeClientOnboardingBodyInformationPhoneMax),
+  "industry": zod.string().max(completeClientOnboardingBodyInformationIndustryMax),
+  "website": zod.string().max(completeClientOnboardingBodyInformationWebsiteMax),
+  "socialLinks": zod.string().max(completeClientOnboardingBodyInformationSocialLinksMax),
+  "currentNetworks": zod.array(zod.enum(['facebook', 'instagram', 'tiktok', 'youtube', 'linkedin', 'pinterest', 'x', 'whatsapp', 'other'])).max(completeClientOnboardingBodyInformationCurrentNetworksMax),
+  "targetNetworks": zod.array(zod.enum(['facebook', 'instagram', 'tiktok', 'youtube', 'linkedin', 'pinterest', 'x', 'whatsapp', 'other'])).max(completeClientOnboardingBodyInformationTargetNetworksMax),
+  "videoProduction": zod.enum(['client', 'crew', 'both', 'none', 'undecided']),
+  "advertisingPlatforms": zod.array(zod.enum(['meta', 'google', 'pinterest', 'tiktok', 'linkedin', 'other'])).max(completeClientOnboardingBodyInformationAdvertisingPlatformsMax),
+  "services": zod.array(zod.enum(['social_media', 'video', 'advertising', 'website', 'whatsapp_ai', 'email_automation', 'social_automation', 'blog', 'seo', 'crm', 'other'])).max(completeClientOnboardingBodyInformationServicesMax),
+  "goals": zod.string().max(completeClientOnboardingBodyInformationGoalsMax)
+})
+})
+
+export const completeClientOnboardingResponseInformationCompanyNameMax = 200;
+
+export const completeClientOnboardingResponseInformationContactNameMax = 200;
+
+export const completeClientOnboardingResponseInformationPhoneMax = 80;
+
+export const completeClientOnboardingResponseInformationIndustryMax = 200;
+
+export const completeClientOnboardingResponseInformationWebsiteMax = 500;
+
+export const completeClientOnboardingResponseInformationSocialLinksMax = 4000;
+
+export const completeClientOnboardingResponseInformationCurrentNetworksMax = 10;
+
+export const completeClientOnboardingResponseInformationTargetNetworksMax = 10;
+
+export const completeClientOnboardingResponseInformationAdvertisingPlatformsMax = 10;
+
+export const completeClientOnboardingResponseInformationServicesMax = 12;
+
+export const completeClientOnboardingResponseInformationGoalsMax = 6000;
+
+
+
+export const CompleteClientOnboardingResponse = zod.object({
+  "userId": zod.string(),
+  "companyName": zod.string(),
+  "information": zod.object({
+  "companyName": zod.string().min(1).max(completeClientOnboardingResponseInformationCompanyNameMax),
+  "contactName": zod.string().min(1).max(completeClientOnboardingResponseInformationContactNameMax),
+  "phone": zod.string().max(completeClientOnboardingResponseInformationPhoneMax),
+  "industry": zod.string().max(completeClientOnboardingResponseInformationIndustryMax),
+  "website": zod.string().max(completeClientOnboardingResponseInformationWebsiteMax),
+  "socialLinks": zod.string().max(completeClientOnboardingResponseInformationSocialLinksMax),
+  "currentNetworks": zod.array(zod.enum(['facebook', 'instagram', 'tiktok', 'youtube', 'linkedin', 'pinterest', 'x', 'whatsapp', 'other'])).max(completeClientOnboardingResponseInformationCurrentNetworksMax),
+  "targetNetworks": zod.array(zod.enum(['facebook', 'instagram', 'tiktok', 'youtube', 'linkedin', 'pinterest', 'x', 'whatsapp', 'other'])).max(completeClientOnboardingResponseInformationTargetNetworksMax),
+  "videoProduction": zod.enum(['client', 'crew', 'both', 'none', 'undecided']),
+  "advertisingPlatforms": zod.array(zod.enum(['meta', 'google', 'pinterest', 'tiktok', 'linkedin', 'other'])).max(completeClientOnboardingResponseInformationAdvertisingPlatformsMax),
+  "services": zod.array(zod.enum(['social_media', 'video', 'advertising', 'website', 'whatsapp_ai', 'email_automation', 'social_automation', 'blog', 'seo', 'crm', 'other'])).max(completeClientOnboardingResponseInformationServicesMax),
+  "goals": zod.string().max(completeClientOnboardingResponseInformationGoalsMax)
+}),
+  "createdAt": zod.string()
+})
+
+
+export const getClientCompanyProfileResponseProfileOneInformationCompanyNameMax = 200;
+
+export const getClientCompanyProfileResponseProfileOneInformationContactNameMax = 200;
+
+export const getClientCompanyProfileResponseProfileOneInformationPhoneMax = 80;
+
+export const getClientCompanyProfileResponseProfileOneInformationIndustryMax = 200;
+
+export const getClientCompanyProfileResponseProfileOneInformationWebsiteMax = 500;
+
+export const getClientCompanyProfileResponseProfileOneInformationSocialLinksMax = 4000;
+
+export const getClientCompanyProfileResponseProfileOneInformationCurrentNetworksMax = 10;
+
+export const getClientCompanyProfileResponseProfileOneInformationTargetNetworksMax = 10;
+
+export const getClientCompanyProfileResponseProfileOneInformationAdvertisingPlatformsMax = 10;
+
+export const getClientCompanyProfileResponseProfileOneInformationServicesMax = 12;
+
+export const getClientCompanyProfileResponseProfileOneInformationGoalsMax = 6000;
+
+
+
+export const GetClientCompanyProfileResponse = zod.object({
+  "profile": zod.union([zod.object({
+  "userId": zod.string(),
+  "companyName": zod.string(),
+  "information": zod.object({
+  "companyName": zod.string().min(1).max(getClientCompanyProfileResponseProfileOneInformationCompanyNameMax),
+  "contactName": zod.string().min(1).max(getClientCompanyProfileResponseProfileOneInformationContactNameMax),
+  "phone": zod.string().max(getClientCompanyProfileResponseProfileOneInformationPhoneMax),
+  "industry": zod.string().max(getClientCompanyProfileResponseProfileOneInformationIndustryMax),
+  "website": zod.string().max(getClientCompanyProfileResponseProfileOneInformationWebsiteMax),
+  "socialLinks": zod.string().max(getClientCompanyProfileResponseProfileOneInformationSocialLinksMax),
+  "currentNetworks": zod.array(zod.enum(['facebook', 'instagram', 'tiktok', 'youtube', 'linkedin', 'pinterest', 'x', 'whatsapp', 'other'])).max(getClientCompanyProfileResponseProfileOneInformationCurrentNetworksMax),
+  "targetNetworks": zod.array(zod.enum(['facebook', 'instagram', 'tiktok', 'youtube', 'linkedin', 'pinterest', 'x', 'whatsapp', 'other'])).max(getClientCompanyProfileResponseProfileOneInformationTargetNetworksMax),
+  "videoProduction": zod.enum(['client', 'crew', 'both', 'none', 'undecided']),
+  "advertisingPlatforms": zod.array(zod.enum(['meta', 'google', 'pinterest', 'tiktok', 'linkedin', 'other'])).max(getClientCompanyProfileResponseProfileOneInformationAdvertisingPlatformsMax),
+  "services": zod.array(zod.enum(['social_media', 'video', 'advertising', 'website', 'whatsapp_ai', 'email_automation', 'social_automation', 'blog', 'seo', 'crm', 'other'])).max(getClientCompanyProfileResponseProfileOneInformationServicesMax),
+  "goals": zod.string().max(getClientCompanyProfileResponseProfileOneInformationGoalsMax)
+}),
+  "createdAt": zod.string()
+}),zod.null()])
+})
+
+
 /**
  * @summary Request a presigned URL for file upload
  */

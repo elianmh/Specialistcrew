@@ -22,6 +22,7 @@ import {
   UserCog,
 } from "lucide-react";
 import styles from "../styles/admin.module.css";
+import InvitationManager from "../components/onboarding/InvitationManager";
 
 /* ── Types ─────────────────────────────────────── */
 type Task = { id: string; title: string; completed: boolean };
@@ -2339,6 +2340,7 @@ function ClientsView({ toast }: { toast: (m: string) => void }) {
 
   return (
     <>
+      <InvitationManager onProfilesChanged={fetchUsers} />
       <div className={styles.statsGrid}>
         <div className={styles.statCard}>
           <div className={styles.statLabel}>Total Users</div>

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
 import { useUser, useClerk } from "@clerk/react";
 import styles from "../styles/portal.module.css";
+import CompanyProfileView from "../components/onboarding/CompanyProfileView";
 
 type Task = { id: string; title: string; completed: boolean };
 type Project = { id: string; title: string; tasks: Task[] };
@@ -23,7 +24,7 @@ type PortalData = {
   requests: ProjectRequest[];
 };
 
-type Tab = "overview" | "projects" | "ideas" | "request";
+type Tab = "overview" | "projects" | "ideas" | "request" | "company";
 
 const PROJECT_TYPES = [
   { value: "webapp", label: "Web Application" },
@@ -32,6 +33,16 @@ const PROJECT_TYPES = [
   { value: "ecommerce", label: "E-commerce" },
   { value: "design", label: "UI/UX Design" },
   { value: "other", label: "Other" },
+  { value: "social_media", label: "Redes sociales" },
+  { value: "video", label: "Video" },
+  { value: "advertising", label: "Publicidad" },
+  { value: "website", label: "Sitio web" },
+  { value: "whatsapp_ai", label: "WhatsApp con IA" },
+  { value: "email_automation", label: "Automatizacion de email" },
+  { value: "social_automation", label: "Automatizacion de redes" },
+  { value: "blog", label: "Blog" },
+  { value: "seo", label: "SEO" },
+  { value: "crm", label: "CRM" },
 ];
 
 const BUDGETS = [
@@ -157,6 +168,13 @@ export default function ClientPortal() {
     projects: "Projects",
     ideas: "Idea History",
     request: "Request a Project",
+    company: "Mi empresa",
+  };
+
+  const requestService = (type: string, title: string) => {
+    setForm((p) => ({ ...p, type, title, description: "" }));
+    setSubmitted(false);
+    setActiveTab("request");
   };
 
   return (
@@ -197,6 +215,13 @@ export default function ClientPortal() {
           </div>
           <div className={styles.navGroup}>
             <p className={styles.navGroupTitle}>Actions</p>
+            <button
+              onClick={() => setActiveTab("company")}
+              data-testid="tab-company"
+              className={`${styles.navItem} ${activeTab === "company" ? styles.active : ""}`}
+            >
+              Mi empresa
+            </button>
             <button
               onClick={() => { setActiveTab("request"); setSubmitted(false); }}
               className={`${styles.navItem} ${styles.navItemAccent} ${activeTab === "request" ? styles.active : ""}`}
@@ -313,6 +338,15 @@ export default function ClientPortal() {
                     </div>
                   </>
                 )}
+              </div>
+            </>
+          )}
+
+          {activeTab === "company" && (
+            <>
+              <h1 className={styles.docTitle}>Mi empresa</h1>
+              <div className={styles.docBody}>
+                <CompanyProfileView onRequest={requestService} />
               </div>
             </>
           )}

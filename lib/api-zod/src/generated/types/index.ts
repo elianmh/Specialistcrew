@@ -6,6 +6,22 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './clientCompanyInformation';
+export * from './clientCompanyInformationAdvertisingPlatformsItem';
+export * from './clientCompanyInformationCurrentNetworksItem';
+export * from './clientCompanyInformationServicesItem';
+export * from './clientCompanyInformationTargetNetworksItem';
+export * from './clientCompanyInformationVideoProduction';
+export * from './clientCompanyProfile';
+export * from './clientCompanyProfileResponse';
+export * from './clientInvitationCreated';
+export * from './clientInvitationInput';
+export * from './clientInvitationList';
+export * from './clientInvitationPreview';
+export * from './clientInvitationSummary';
+export * from './clientInvitationSummaryStatus';
+export * from './clientInvitationToken';
+export * from './clientOnboardingInput';
 export * from './errorResponse';
 export * from './healthStatus';
 export * from './portalChat';

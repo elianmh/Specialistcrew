@@ -12,7 +12,7 @@ const MIME = {
   ".svg": "image/svg+xml", ".txt": "text/plain; charset=utf-8", ".webp": "image/webp",
   ".woff2": "font/woff2",
 };
-const EXACT_ROUTES = new Set(["/", "/about", "/contact", "/privacy", "/faq", "/terms", "/portal", "/admin", "/auth/callback", "/login", "/signup", "/me"]);
+const EXACT_ROUTES = new Set(["/", "/about", "/contact", "/privacy", "/faq", "/terms", "/portal", "/admin", "/auth/callback", "/login", "/signup", "/me", "/bienvenida"]);
 const PREFIX_ROUTES = ["/sign-in", "/sign-up", "/em/"];
 
 export function isSpaRoute(pathname) {
@@ -59,7 +59,12 @@ export function createAppServer(distDir) {
       return send(res, 200, pageToMarkdown(page), "text/markdown; charset=utf-8");
     }
     if (isSpaRoute(pathname) && existsSync(indexPath)) {
-      const html = page ? injectStaticContent(readFileSync(indexPath, "utf8"), page) : readFileSync(indexPath, "utf8");
+      let html = page ? injectStaticContent(readFileSync(indexPath, "utf8"), page) : readFileSync(indexPath, "utf8");
+      if (pathname === "/bienvenida") {
+        res.setHeader("X-Robots-Tag", "noindex, nofollow");
+        res.setHeader("Referrer-Policy", "no-referrer");
+        html = html.replace('<meta name="robots" content="index, follow" />', '<meta name="robots" content="noindex, nofollow" /><meta name="referrer" content="no-referrer" />');
+      }
       return send(res, 200, req.method === "HEAD" ? "" : html, "text/html; charset=utf-8");
     }
     return send(

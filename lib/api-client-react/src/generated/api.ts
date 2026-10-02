@@ -20,6 +20,14 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  ClientCompanyProfile,
+  ClientCompanyProfileResponse,
+  ClientInvitationCreated,
+  ClientInvitationInput,
+  ClientInvitationList,
+  ClientInvitationPreview,
+  ClientInvitationToken,
+  ClientOnboardingInput,
   ErrorResponse,
   HealthStatus,
   PortalData,
@@ -53,6 +61,404 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getListClientInvitationsUrl = () => {
+
+
+
+
+  return `/api/client-onboarding/invitations`
+}
+
+export const listClientInvitations = async ( options?: RequestInit): Promise<ClientInvitationList> => {
+
+  return customFetch<ClientInvitationList>(getListClientInvitationsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListClientInvitationsQueryKey = () => {
+    return [
+    `/api/client-onboarding/invitations`
+    ] as const;
+    }
+
+
+export const getListClientInvitationsQueryOptions = <TData = Awaited<ReturnType<typeof listClientInvitations>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listClientInvitations>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListClientInvitationsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listClientInvitations>>> = ({ signal }) => listClientInvitations({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listClientInvitations>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListClientInvitationsQueryResult = NonNullable<Awaited<ReturnType<typeof listClientInvitations>>>
+export type ListClientInvitationsQueryError = ErrorType<unknown>
+
+
+
+export function useListClientInvitations<TData = Awaited<ReturnType<typeof listClientInvitations>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listClientInvitations>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListClientInvitationsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateClientInvitationUrl = () => {
+
+
+
+
+  return `/api/client-onboarding/invitations`
+}
+
+export const createClientInvitation = async (clientInvitationInput: ClientInvitationInput, options?: RequestInit): Promise<ClientInvitationCreated> => {
+
+  return customFetch<ClientInvitationCreated>(getCreateClientInvitationUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(clientInvitationInput)
+  }
+);}
+
+
+
+
+export const getCreateClientInvitationMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createClientInvitation>>, TError,{data: BodyType<ClientInvitationInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createClientInvitation>>, TError,{data: BodyType<ClientInvitationInput>}, TContext> => {
+
+const mutationKey = ['createClientInvitation'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createClientInvitation>>, {data: BodyType<ClientInvitationInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createClientInvitation(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateClientInvitationMutationResult = NonNullable<Awaited<ReturnType<typeof createClientInvitation>>>
+    export type CreateClientInvitationMutationBody = BodyType<ClientInvitationInput>
+    export type CreateClientInvitationMutationError = ErrorType<unknown>
+
+    export const useCreateClientInvitation = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createClientInvitation>>, TError,{data: BodyType<ClientInvitationInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createClientInvitation>>,
+        TError,
+        {data: BodyType<ClientInvitationInput>},
+        TContext
+      > => {
+      return useMutation(getCreateClientInvitationMutationOptions(options));
+    }
+
+export const getRevokeClientInvitationUrl = (id: string,) => {
+
+
+
+
+  return `/api/client-onboarding/invitations/${id}`
+}
+
+export const revokeClientInvitation = async (id: string, options?: RequestInit): Promise<void> => {
+
+  return customFetch<void>(getRevokeClientInvitationUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+export const getRevokeClientInvitationMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof revokeClientInvitation>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof revokeClientInvitation>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['revokeClientInvitation'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof revokeClientInvitation>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  revokeClientInvitation(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RevokeClientInvitationMutationResult = NonNullable<Awaited<ReturnType<typeof revokeClientInvitation>>>
+
+    export type RevokeClientInvitationMutationError = ErrorType<unknown>
+
+    export const useRevokeClientInvitation = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof revokeClientInvitation>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof revokeClientInvitation>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      return useMutation(getRevokeClientInvitationMutationOptions(options));
+    }
+
+export const getCheckClientInvitationUrl = () => {
+
+
+
+
+  return `/api/client-onboarding/check`
+}
+
+export const checkClientInvitation = async (clientInvitationToken: ClientInvitationToken, options?: RequestInit): Promise<ClientInvitationPreview> => {
+
+  return customFetch<ClientInvitationPreview>(getCheckClientInvitationUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(clientInvitationToken)
+  }
+);}
+
+
+
+
+export const getCheckClientInvitationMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof checkClientInvitation>>, TError,{data: BodyType<ClientInvitationToken>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof checkClientInvitation>>, TError,{data: BodyType<ClientInvitationToken>}, TContext> => {
+
+const mutationKey = ['checkClientInvitation'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof checkClientInvitation>>, {data: BodyType<ClientInvitationToken>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  checkClientInvitation(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CheckClientInvitationMutationResult = NonNullable<Awaited<ReturnType<typeof checkClientInvitation>>>
+    export type CheckClientInvitationMutationBody = BodyType<ClientInvitationToken>
+    export type CheckClientInvitationMutationError = ErrorType<unknown>
+
+    export const useCheckClientInvitation = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof checkClientInvitation>>, TError,{data: BodyType<ClientInvitationToken>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof checkClientInvitation>>,
+        TError,
+        {data: BodyType<ClientInvitationToken>},
+        TContext
+      > => {
+      return useMutation(getCheckClientInvitationMutationOptions(options));
+    }
+
+export const getCompleteClientOnboardingUrl = () => {
+
+
+
+
+  return `/api/client-onboarding/complete`
+}
+
+export const completeClientOnboarding = async (clientOnboardingInput: ClientOnboardingInput, options?: RequestInit): Promise<ClientCompanyProfile> => {
+
+  return customFetch<ClientCompanyProfile>(getCompleteClientOnboardingUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(clientOnboardingInput)
+  }
+);}
+
+
+
+
+export const getCompleteClientOnboardingMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof completeClientOnboarding>>, TError,{data: BodyType<ClientOnboardingInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof completeClientOnboarding>>, TError,{data: BodyType<ClientOnboardingInput>}, TContext> => {
+
+const mutationKey = ['completeClientOnboarding'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof completeClientOnboarding>>, {data: BodyType<ClientOnboardingInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  completeClientOnboarding(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CompleteClientOnboardingMutationResult = NonNullable<Awaited<ReturnType<typeof completeClientOnboarding>>>
+    export type CompleteClientOnboardingMutationBody = BodyType<ClientOnboardingInput>
+    export type CompleteClientOnboardingMutationError = ErrorType<unknown>
+
+    export const useCompleteClientOnboarding = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof completeClientOnboarding>>, TError,{data: BodyType<ClientOnboardingInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof completeClientOnboarding>>,
+        TError,
+        {data: BodyType<ClientOnboardingInput>},
+        TContext
+      > => {
+      return useMutation(getCompleteClientOnboardingMutationOptions(options));
+    }
+
+export const getGetClientCompanyProfileUrl = () => {
+
+
+
+
+  return `/api/client-onboarding/profile`
+}
+
+export const getClientCompanyProfile = async ( options?: RequestInit): Promise<ClientCompanyProfileResponse> => {
+
+  return customFetch<ClientCompanyProfileResponse>(getGetClientCompanyProfileUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetClientCompanyProfileQueryKey = () => {
+    return [
+    `/api/client-onboarding/profile`
+    ] as const;
+    }
+
+
+export const getGetClientCompanyProfileQueryOptions = <TData = Awaited<ReturnType<typeof getClientCompanyProfile>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getClientCompanyProfile>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetClientCompanyProfileQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getClientCompanyProfile>>> = ({ signal }) => getClientCompanyProfile({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getClientCompanyProfile>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetClientCompanyProfileQueryResult = NonNullable<Awaited<ReturnType<typeof getClientCompanyProfile>>>
+export type GetClientCompanyProfileQueryError = ErrorType<unknown>
+
+
+
+export function useGetClientCompanyProfile<TData = Awaited<ReturnType<typeof getClientCompanyProfile>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getClientCompanyProfile>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetClientCompanyProfileQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getRequestUploadUrlUrl = () => {
 

@@ -7,6 +7,7 @@ import { createAppServer, isSpaRoute } from "./serve.mjs";
 
 test("recognizes only published SPA routes", () => {
   assert.equal(isSpaRoute("/contact"), true);
+  assert.equal(isSpaRoute("/bienvenida"), true);
   assert.equal(isSpaRoute("/em/team-member"), true);
   assert.equal(isSpaRoute("/does-not-exist"), false);
 });
@@ -29,6 +30,11 @@ test("serves HTML, Markdown, assets, and real 404 statuses", async (t) => {
   const homeHtml = await home.text();
   assert.match(homeHtml, /Specialist Crew/);
   assert.match(homeHtml, /\.js #static-content\s*\{\s*display:\s*none;\s*\}/);
+
+  const onboarding = await fetch(`${origin}/bienvenida`);
+  assert.equal(onboarding.status, 200);
+  assert.equal(onboarding.headers.get("x-robots-tag"), "noindex, nofollow");
+  assert.equal(onboarding.headers.get("referrer-policy"), "no-referrer");
 
   const markdown = await fetch(`${origin}/about`, { headers: { Accept: "text/markdown" } });
   assert.equal(markdown.status, 200);

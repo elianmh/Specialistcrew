@@ -4,3 +4,4 @@
 - [SPA SEO shell](spa-seo-shell.md) — keep metadata and a crawler-visible H1 in the static HTML shell, plus one fixed runtime H1.
 - [Lighthouse on Replit](lighthouse-on-replit.md) — use Replit's managed Chromium path; Lighthouse 13 uses mobile as the default preset.
 - [Agent-ready web serving](agent-ready-web-serving.md) — production must run the web server; static SPA rewrites cannot provide real 404s or Accept-based Markdown.
+- [Client intake scope](client-intake-scope.md) — invite-only company onboarding in the existing portal; company information and service interests, not pricing plans.

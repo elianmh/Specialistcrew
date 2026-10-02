@@ -1,0 +1,170 @@
+import { Router, type Request, type Response, type NextFunction } from "express";
+import { getAuth, clerkClient } from "@clerk/express";
+import { randomUUID } from "node:crypto";
+import { and, desc, eq, sql } from "drizzle-orm";
+import { db, clientInvitationsTable, clientCompanyProfilesTable, contactsTable } from "@workspace/db";
+import {
+  CreateClientInvitationBody, CreateClientInvitationResponse, ListClientInvitationsResponse,
+  CheckClientInvitationBody, CheckClientInvitationResponse, CompleteClientOnboardingBody,
+  CompleteClientOnboardingResponse, GetClientCompanyProfileResponse, RevokeClientInvitationParams,
+} from "@workspace/api-zod";
+import { requireAuth, requirePermission } from "../middleware/auth";
+import { auditAdminAction } from "../middleware/adminAudit";
+import { createInvitationToken, hashInvitationToken, invitationStatus, OnboardingError } from "../lib/client-invitations";
+
+const router = Router();
+const attempts = new Map<string, { count: number; until: number }>();
+
+async function requireVerifiedIdentity(req: Request, res: Response, next: NextFunction): Promise<void> {
+  const auth = getAuth(req);
+  if (!auth.userId) { res.status(401).json({ error: "Crea tu cuenta o inicia sesión para continuar." }); return; }
+  const clerkUser = await clerkClient.users.getUser(auth.userId);
+  res.locals.verifiedEmails = clerkUser.emailAddresses
+    .filter(email => email.verification?.status === "verified")
+    .map(email => email.emailAddress.toLowerCase());
+  // requireAuth links legacy accounts by Clerk's first email. Verify that exact
+  // address before invoking it, not merely any other email on the account.
+  const linkingEmail = clerkUser.emailAddresses[0]?.emailAddress.toLowerCase();
+  if (!linkingEmail || !res.locals.verifiedEmails.includes(linkingEmail)) {
+    res.status(403).json({ error: "Verifica tu correo antes de continuar." }); return;
+  }
+  next();
+}
+
+router.use((_req, res, next) => {
+  res.setHeader("Cache-Control", "no-store");
+  next();
+});
+
+router.use("/invitations", requireVerifiedIdentity, requireAuth, requirePermission("clients"), auditAdminAction);
+
+router.post("/invitations", async (req, res): Promise<void> => {
+  const parsed = CreateClientInvitationBody.safeParse(req.body);
+  if (!parsed.success || !parsed.data.companyName.trim()) {
+    res.status(400).json({ error: "Introduce un correo válido y el nombre de la compañía." }); return;
+  }
+  const { token, tokenHash } = createInvitationToken();
+  const id = randomUUID();
+  const expiresAt = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000);
+  await db.insert(clientInvitationsTable).values({
+    id, email: parsed.data.email.trim().toLowerCase(),
+    companyName: parsed.data.companyName.trim(), tokenHash,
+    createdBy: req.authedUser!.id, expiresAt,
+  });
+  res.status(201).json(CreateClientInvitationResponse.parse({ id, token, expiresAt: expiresAt.toISOString() }));
+});
+
+router.get("/invitations", async (_req, res): Promise<void> => {
+  const rows = await db.select({
+    invitation: clientInvitationsTable, profile: clientCompanyProfilesTable,
+  }).from(clientInvitationsTable).leftJoin(
+    clientCompanyProfilesTable, eq(clientCompanyProfilesTable.invitationId, clientInvitationsTable.id),
+  ).orderBy(desc(clientInvitationsTable.createdAt));
+  res.json(ListClientInvitationsResponse.parse({
+    invitations: rows.map(({ invitation: i, profile }) => ({
+      id: i.id, email: i.email, companyName: i.companyName,
+      expiresAt: i.expiresAt.toISOString(), createdAt: i.createdAt.toISOString(),
+      status: invitationStatus(i),
+      ...(profile ? { profile: serializeProfile(profile) } : {}),
+    })),
+  }));
+});
+
+router.delete("/invitations/:id", async (req, res): Promise<void> => {
+  const parsed = RevokeClientInvitationParams.safeParse(req.params);
+  if (!parsed.success) { res.status(400).json({ error: "Invitación inválida." }); return; }
+  const [revoked] = await db.update(clientInvitationsTable).set({ revokedAt: new Date() })
+    .where(and(eq(clientInvitationsTable.id, parsed.data.id), sql`${clientInvitationsTable.acceptedAt} IS NULL`))
+    .returning({ id: clientInvitationsTable.id });
+  if (!revoked) { res.status(409).json({ error: "La invitación no existe o ya fue completada." }); return; }
+  res.sendStatus(204);
+});
+
+router.post("/check", async (req, res): Promise<void> => {
+  const now = Date.now();
+  if (attempts.size > 1000) for (const [key, value] of attempts) if (value.until <= now) attempts.delete(key);
+  const key = req.ip || "unknown";
+  const previous = attempts.get(key);
+  const attempt = previous && previous.until > now ? previous : { count: 0, until: now + 60000 };
+  attempts.set(key, attempt);
+  if (++attempt.count > 30) { res.status(429).json({ error: "Demasiados intentos. Inténtalo en un minuto." }); return; }
+  const parsed = CheckClientInvitationBody.safeParse(req.body);
+  if (!parsed.success) { res.status(400).json({ error: "Necesitas un enlace de invitación válido." }); return; }
+  const [invitation] = await db.select().from(clientInvitationsTable)
+    .where(eq(clientInvitationsTable.tokenHash, hashInvitationToken(parsed.data.token)));
+  if (!invitation || invitationStatus(invitation) !== "pending") {
+    res.status(410).json({ error: "Esta invitación no está disponible: pudo vencer, ser revocada o ya completarse. Solicita un nuevo enlace a Specialist Crew." }); return;
+  }
+  const [local, domain] = invitation.email.split("@");
+  res.json(CheckClientInvitationResponse.parse({
+    companyName: invitation.companyName, emailHint: `${local.slice(0, 1)}***@${domain}`,
+    expiresAt: invitation.expiresAt.toISOString(),
+  }));
+});
+
+// Check verified Clerk identity BEFORE JIT account linking in requireAuth.
+router.post("/complete", requireVerifiedIdentity, requireAuth, async (req, res): Promise<void> => {
+  const parsed = CompleteClientOnboardingBody.safeParse(req.body);
+  if (!parsed.success || !parsed.data.information.companyName.trim() || !parsed.data.information.contactName.trim()) {
+    res.status(400).json({ error: "Revisa los campos obligatorios y las opciones del formulario." }); return;
+  }
+  if (!req.authedUser!.active) { res.status(403).json({ error: "Tu cuenta está desactivada." }); return; }
+  try {
+    const profile = await db.transaction(async tx => {
+      const [invitation] = await tx.select().from(clientInvitationsTable)
+        .where(eq(clientInvitationsTable.tokenHash, hashInvitationToken(parsed.data.token))).for("update");
+      if (!invitation) throw new OnboardingError(410, "Invitación no disponible.");
+      if (invitation.email !== req.authedUser!.email.toLowerCase() || !res.locals.verifiedEmails.includes(invitation.email)) {
+        throw new OnboardingError(403, "Inicia sesión con el correo al que enviamos esta invitación.");
+      }
+      if (invitation.acceptedAt && invitation.acceptedBy === req.authedUser!.id) {
+        const [existing] = await tx.select().from(clientCompanyProfilesTable)
+          .where(eq(clientCompanyProfilesTable.userId, req.authedUser!.id));
+        if (existing) return existing;
+      }
+      if (invitationStatus(invitation) !== "pending") throw new OnboardingError(410, "La invitación venció, fue revocada o ya se utilizó.");
+      const [existing] = await tx.select().from(clientCompanyProfilesTable).where(eq(clientCompanyProfilesTable.userId, req.authedUser!.id));
+      if (existing) throw new OnboardingError(409, "Tu cuenta ya tiene una compañía registrada. Contacta a Specialist Crew para actualizarla.");
+      const information = { ...parsed.data.information, companyName: parsed.data.information.companyName.trim(), contactName: parsed.data.information.contactName.trim() };
+      const [saved] = await tx.insert(clientCompanyProfilesTable).values({
+        userId: req.authedUser!.id, invitationId: invitation.id,
+        companyName: information.companyName, information,
+      }).returning();
+      await tx.update(clientInvitationsTable).set({ acceptedAt: new Date(), acceptedBy: req.authedUser!.id })
+        .where(eq(clientInvitationsTable.id, invitation.id));
+      const [contact] = await tx.select().from(contactsTable)
+        .where(sql`lower(${contactsTable.email}) = ${invitation.email}`);
+      if (contact) {
+        await tx.update(contactsTable).set({
+          isClient: true, clientSince: contact.clientSince || new Date(), company: information.companyName, updatedAt: new Date(),
+        }).where(eq(contactsTable.id, contact.id));
+      } else {
+        await tx.insert(contactsTable).values({
+          id: randomUUID(), name: information.contactName, email: invitation.email, phone: information.phone,
+          company: information.companyName, source: "INVITATION", isClient: true, clientSince: new Date(),
+        });
+      }
+      return saved;
+    });
+    res.json(CompleteClientOnboardingResponse.parse(serializeProfile(profile)));
+  } catch (error) {
+    if (error instanceof OnboardingError) { res.status(error.status).json({ error: error.message }); return; }
+    req.log.error({ err: error }, "Client onboarding completion failed");
+    res.status(500).json({ error: "No pudimos guardar tu registro. Inténtalo de nuevo; tu invitación no se perderá." });
+  }
+});
+
+router.get("/profile", requireVerifiedIdentity, requireAuth, async (req, res): Promise<void> => {
+  if (!req.authedUser!.active) { res.status(403).json({ error: "Tu cuenta está desactivada." }); return; }
+  if (!res.locals.verifiedEmails.includes(req.authedUser!.email.toLowerCase())) {
+    res.status(403).json({ error: "Verifica el correo de esta cuenta para ver su información." }); return;
+  }
+  const [profile] = await db.select().from(clientCompanyProfilesTable).where(eq(clientCompanyProfilesTable.userId, req.authedUser!.id));
+  res.json(GetClientCompanyProfileResponse.parse({ profile: profile ? serializeProfile(profile) : null }));
+});
+
+function serializeProfile(profile: typeof clientCompanyProfilesTable.$inferSelect) {
+  return { userId: profile.userId, companyName: profile.companyName, information: profile.information, createdAt: profile.createdAt.toISOString() };
+}
+
+export default router;

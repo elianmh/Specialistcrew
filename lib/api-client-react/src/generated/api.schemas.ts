@@ -5,6 +5,182 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+export interface ClientInvitationInput {
+  /** @maxLength 254 */
+  email: string;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
+  companyName: string;
+}
+
+export interface ClientInvitationToken {
+  /**
+     * @minLength 64
+     * @maxLength 64
+     */
+  token: string;
+}
+
+export interface ClientInvitationCreated {
+  id: string;
+  token: string;
+  expiresAt: string;
+}
+
+export interface ClientInvitationPreview {
+  companyName: string;
+  emailHint: string;
+  expiresAt: string;
+}
+
+export type ClientCompanyInformationCurrentNetworksItem = typeof ClientCompanyInformationCurrentNetworksItem[keyof typeof ClientCompanyInformationCurrentNetworksItem];
+
+
+export const ClientCompanyInformationCurrentNetworksItem = {
+  facebook: 'facebook',
+  instagram: 'instagram',
+  tiktok: 'tiktok',
+  youtube: 'youtube',
+  linkedin: 'linkedin',
+  pinterest: 'pinterest',
+  x: 'x',
+  whatsapp: 'whatsapp',
+  other: 'other',
+} as const;
+
+export type ClientCompanyInformationTargetNetworksItem = typeof ClientCompanyInformationTargetNetworksItem[keyof typeof ClientCompanyInformationTargetNetworksItem];
+
+
+export const ClientCompanyInformationTargetNetworksItem = {
+  facebook: 'facebook',
+  instagram: 'instagram',
+  tiktok: 'tiktok',
+  youtube: 'youtube',
+  linkedin: 'linkedin',
+  pinterest: 'pinterest',
+  x: 'x',
+  whatsapp: 'whatsapp',
+  other: 'other',
+} as const;
+
+export type ClientCompanyInformationVideoProduction = typeof ClientCompanyInformationVideoProduction[keyof typeof ClientCompanyInformationVideoProduction];
+
+
+export const ClientCompanyInformationVideoProduction = {
+  client: 'client',
+  crew: 'crew',
+  both: 'both',
+  none: 'none',
+  undecided: 'undecided',
+} as const;
+
+export type ClientCompanyInformationAdvertisingPlatformsItem = typeof ClientCompanyInformationAdvertisingPlatformsItem[keyof typeof ClientCompanyInformationAdvertisingPlatformsItem];
+
+
+export const ClientCompanyInformationAdvertisingPlatformsItem = {
+  meta: 'meta',
+  google: 'google',
+  pinterest: 'pinterest',
+  tiktok: 'tiktok',
+  linkedin: 'linkedin',
+  other: 'other',
+} as const;
+
+export type ClientCompanyInformationServicesItem = typeof ClientCompanyInformationServicesItem[keyof typeof ClientCompanyInformationServicesItem];
+
+
+export const ClientCompanyInformationServicesItem = {
+  social_media: 'social_media',
+  video: 'video',
+  advertising: 'advertising',
+  website: 'website',
+  whatsapp_ai: 'whatsapp_ai',
+  email_automation: 'email_automation',
+  social_automation: 'social_automation',
+  blog: 'blog',
+  seo: 'seo',
+  crm: 'crm',
+  other: 'other',
+} as const;
+
+export interface ClientCompanyInformation {
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
+  companyName: string;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
+  contactName: string;
+  /** @maxLength 80 */
+  phone: string;
+  /** @maxLength 200 */
+  industry: string;
+  /** @maxLength 500 */
+  website: string;
+  /** @maxLength 4000 */
+  socialLinks: string;
+  /** @maxItems 10 */
+  currentNetworks: ClientCompanyInformationCurrentNetworksItem[];
+  /** @maxItems 10 */
+  targetNetworks: ClientCompanyInformationTargetNetworksItem[];
+  videoProduction: ClientCompanyInformationVideoProduction;
+  /** @maxItems 10 */
+  advertisingPlatforms: ClientCompanyInformationAdvertisingPlatformsItem[];
+  /** @maxItems 12 */
+  services: ClientCompanyInformationServicesItem[];
+  /** @maxLength 6000 */
+  goals: string;
+}
+
+export interface ClientOnboardingInput {
+  /**
+     * @minLength 64
+     * @maxLength 64
+     */
+  token: string;
+  information: ClientCompanyInformation;
+}
+
+export interface ClientCompanyProfile {
+  userId: string;
+  companyName: string;
+  information: ClientCompanyInformation;
+  createdAt: string;
+}
+
+export interface ClientCompanyProfileResponse {
+  profile: ClientCompanyProfile | null;
+}
+
+export type ClientInvitationSummaryStatus = typeof ClientInvitationSummaryStatus[keyof typeof ClientInvitationSummaryStatus];
+
+
+export const ClientInvitationSummaryStatus = {
+  pending: 'pending',
+  expired: 'expired',
+  revoked: 'revoked',
+  accepted: 'accepted',
+} as const;
+
+export interface ClientInvitationSummary {
+  id: string;
+  email: string;
+  companyName: string;
+  expiresAt: string;
+  createdAt: string;
+  status: ClientInvitationSummaryStatus;
+  profile?: ClientCompanyProfile;
+}
+
+export interface ClientInvitationList {
+  invitations: ClientInvitationSummary[];
+}
+
 export interface HealthStatus {
   status: string;
 }
