@@ -33,6 +33,8 @@ export default function AgentGuide() {
         </p>
         <ul className={`${styles.note} ${styles.noteLight}`} style={{ paddingLeft: 18, margin: "8px 0" }}>
           <li><code>GET/POST /api/mcp/client-forms</code> y <code>GET/PUT/DELETE /api/mcp/client-forms/:id</code> (DELETE archiva).</li>
+          <li><code>DELETE /api/mcp/client-forms/:id/permanent</code> elimina definitivamente la plantilla, sin borrar invitaciones ni respuestas existentes.</li>
+          <li>MCP: <code>list_client_forms</code>, <code>get_client_form</code>, <code>create_client_form</code>, <code>update_client_form</code>, <code>archive_client_form</code> y <code>delete_client_form</code>. Usa el ID devuelto por la lista; solicita confirmación antes de eliminar.</li>
           <li><code>POST /api/mcp/client-invitations</code> con <code>{"{email, companyName, formId?}"}</code> devuelve <code>{"{id, token, expiresAt, url}"}</code>.</li>
           <li>MCP remoto en <code>/api/mcp-remote</code>: list_client_forms, create_client_form, update_client_form, archive_client_form, create_client_invitation.</li>
         </ul>

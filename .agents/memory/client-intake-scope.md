@@ -13,7 +13,7 @@ Registration must require email or SMS verification; email verification is suffi
 
 **Why:** The user wants verification to reduce false registrations, without assuming that an SMS sender number is configured.
 
-**How to apply:** Keep verified ownership of the invited email mandatory. Do not describe email/SMS verification as proof of a real person's identity.
+**How to apply:** Keep verified ownership of the invited email mandatory. Do not describe email/SMS verification as proof of a real person's identity. Likewise, a link loading is not proof that its intended recipient read it; distinguish anonymous link access from progress by the verified invited account.
 
 “Planiola” means the company's information, not a pricing plan. It includes company name, website, current and desired social networks, whether the client films videos or Specialist Crew produces them, and advertising interests across Meta's ecosystem, Google, Pinterest and other platforms. Service interests include website creation, WhatsApp AI agents, automatic emails, automatic social posts and a blog.
 
@@ -25,7 +25,13 @@ Clients must be able to update their own company information from the existing p
 
 **Why:** The user explicitly requested both self-service updates and owner/agent-driven form personalization.
 
-**How to apply:** Distinguish the owner's private review link from the individual email-bound client invitation. Creating either form or invitation returns its link to the owner/agent and does not automatically email clients.
+**How to apply:** Distinguish the owner's private review link from the individual email-bound client invitation. Creating either form or invitation returns its link to the owner/agent and does not automatically email clients. Delivery tracking must therefore use an explicit sending confirmation, not infer sending from creating or copying a link; historical activity that was not recorded is unknown, not zero.
+
+Agent-created forms must remain visible and manageable in the admin panel; both the owner and the agent can edit and delete an existing reusable template.
+
+**Why:** The user explicitly requested shared management, not a separate collection of agent-only forms or archiving as the only removal option.
+
+**How to apply:** Use the same template records for both interfaces. Confirm permanent template deletion, while preserving the independent snapshots in existing invitations and received responses.
 
 Reusable template edits apply to future invitations; previously issued invitations and received profiles retain their own form definition.
 

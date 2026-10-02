@@ -22,8 +22,7 @@ import {
   UserCog,
 } from "lucide-react";
 import styles from "../styles/admin.module.css";
-import FormTemplateManager from "../components/onboarding/FormTemplateManager";
-import InvitationManager from "../components/onboarding/InvitationManager";
+import FormsAdminView from "../components/onboarding/FormsAdminView";
 
 /* ── Types ─────────────────────────────────────── */
 type Task = { id: string; title: string; completed: boolean };
@@ -2220,7 +2219,7 @@ function PortfolioView({ toast, onDirtyChange }: { toast: (m: string) => void; o
 }
 
 /* ── Clients View ───────────────────────────────── */
-function ClientsView({ toast }: { toast: (m: string) => void }) {
+function ClientsView({ toast, navigate }: { toast: (m: string) => void; navigate: (v: View) => void }) {
   const [users, setUsers] = useState<UserRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [expanded, setExpanded] = useState<string | null>(null);
@@ -2341,8 +2340,10 @@ function ClientsView({ toast }: { toast: (m: string) => void }) {
 
   return (
     <>
-      <FormTemplateManager />
-      <InvitationManager onProfilesChanged={fetchUsers} />
+      <div className={styles.statCard} style={{ marginBottom: 16, display: "flex", gap: 10, alignItems: "center", justifyContent: "space-between", flexWrap: "wrap" }}>
+        <span>Invitaciones, plantillas y seguimiento de formularios estan en su propia pestana.</span>
+        <button className={styles.btn} onClick={() => navigate("forms")} data-testid="link-clients-to-forms">Ir a Formularios</button>
+      </div>
       <div className={styles.statsGrid}>
         <div className={styles.statCard}>
           <div className={styles.statLabel}>Total Users</div>
@@ -4492,13 +4493,14 @@ function ContactsView({ toast, navigate }: {
 }
 
 /* ── Admin Dashboard (main) ─────────────────────── */
-type View = "analytics" | "leads" | "contacts" | "portfolio" | "clients" | "requests" | "invoices" | "faq" | "meta_ads" | "card" | "notifications" | "team";
+type View = "analytics" | "leads" | "contacts" | "portfolio" | "clients" | "forms" | "requests" | "invoices" | "faq" | "meta_ads" | "card" | "notifications" | "team";
 
 const NAV: { view: View; label: string; section: string }[] = [
   { view: "analytics", label: "Analytics",        section: "Dashboard" },
   { view: "leads",     label: "Leads CRM",        section: "CRM" },
   { view: "contacts",  label: "Contacts",         section: "CRM" },
   { view: "clients",   label: "Clients",          section: "CRM" },
+  { view: "forms",    label: "Formularios",      section: "CRM" },
   { view: "requests",  label: "Project Requests", section: "CRM" },
   { view: "faq",       label: "FAQ Questions",    section: "CRM" },
   { view: "invoices",  label: "Invoices",         section: "Billing" },
@@ -4513,6 +4515,7 @@ const NAV_ICONS = {
   leads: FolderKanban,
   contacts: Contact,
   clients: BriefcaseBusiness,
+  forms: FileText,
   requests: FileText,
   faq: CircleHelp,
   invoices: Receipt,
@@ -5205,6 +5208,7 @@ const TAB_TITLES: Record<View, string> = {
   leads:         "Leads CRM",
   contacts:      "Contacts",
   clients:       "Clients",
+  forms:         "Formularios",
   requests:      "Project Requests",
   faq:           "FAQ Questions",
   invoices:      "Invoices",
@@ -5215,13 +5219,14 @@ const TAB_TITLES: Record<View, string> = {
   team:          "Users & Activity",
 };
 
-const VALID_VIEWS: View[] = ["analytics", "leads", "contacts", "clients", "requests", "faq", "invoices", "portfolio", "meta_ads", "card", "notifications", "team"];
+const VALID_VIEWS: View[] = ["analytics", "leads", "contacts", "clients", "forms", "requests", "faq", "invoices", "portfolio", "meta_ads", "card", "notifications", "team"];
 
 const VIEW_TO_PERMISSION: Record<View, string> = {
   analytics: "analytics",
   leads: "leads",
   contacts: "contacts",
   clients: "clients",
+  forms: "clients",
   requests: "requests",
   invoices: "invoices",
   faq: "faq",
@@ -5823,7 +5828,8 @@ export default function AdminDashboard() {
           {view === "contacts"  && <ContactsView toast={showToast} navigate={navigate} />}
           {view === "portfolio" && <PortfolioView toast={showToast} onDirtyChange={d => { metaAdsDirtyRef.current = d; }} />}
           {view === "meta_ads"  && <MetaAdsView toast={showToast} onDirtyChange={d => { metaAdsDirtyRef.current = d; }} />}
-          {view === "clients"   && <ClientsView toast={showToast} />}
+          {view === "clients"   && <ClientsView toast={showToast} navigate={navigate} />}
+          {view === "forms" && isAllowed("forms") && <FormsAdminView />}
           {view === "requests"  && <RequestsView toast={showToast} />}
           {view === "invoices"  && <InvoicesView toast={showToast} />}
           {view === "faq"       && <FaqView toast={showToast} />}

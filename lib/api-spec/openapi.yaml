@@ -76,6 +76,19 @@ paths:
       responses:
         '204':
           description: Archived; existing invitations keep their snapshot
+  /client-onboarding/forms/{id}/permanent:
+    delete:
+      operationId: deleteClientForm
+      tags: [portal]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Template permanently deleted. Existing invitation and profile snapshots are preserved.
   /client-onboarding/invitations:
     get:
       operationId: listClientInvitations
@@ -116,6 +129,30 @@ paths:
       responses:
         '204':
           description: Invitation revoked.
+  /client-onboarding/invitations/{id}/sent:
+    post:
+      operationId: markClientInvitationSent
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Admin confirmed the invitation was sent externally.
+  /client-onboarding/start:
+    post:
+      operationId: startClientOnboarding
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClientInvitationToken'
+      responses:
+        '204':
+          description: Verified invited account opened the company form.
   /client-onboarding/check:
     post:
       operationId: checkClientInvitation
@@ -531,6 +568,23 @@ components:
         expiresAt:
           type: string
         createdAt:
+          type: string
+        formTitle:
+          type: string
+        sentAt:
+          type: string
+        firstOpenedAt:
+          type: string
+        lastOpenedAt:
+          type: string
+        openCount:
+          type: integer
+          minimum: 0
+        trackingEnabled:
+          type: boolean
+        startedAt:
+          type: string
+        acceptedAt:
           type: string
         status:
           type: string

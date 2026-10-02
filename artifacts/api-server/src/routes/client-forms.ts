@@ -1,6 +1,6 @@
 import { Router, type Request, type Response, type RequestHandler } from "express";
 import { OnboardingError } from "../lib/client-invitations";
-import { listClientForms, getClientForm, saveClientForm, archiveClientForm, formSiteOrigin } from "../lib/client-forms";
+import { listClientForms, getClientForm, saveClientForm, archiveClientForm, deleteClientForm, formSiteOrigin } from "../lib/client-forms";
 
 export function formHandler(action: (req: Request, res: Response) => Promise<void>): RequestHandler {
   return async (req, res) => {
@@ -26,5 +26,6 @@ export function createClientFormsRouter(external = false) {
     res.json(await saveClientForm(req.body, formSiteOrigin(req), external ? null : req.authedUser!.id, String(req.params.id)));
   }));
   router.delete("/:id", formHandler(async (req, res) => { await archiveClientForm(String(req.params.id)); res.sendStatus(204); }));
+  router.delete("/:id/permanent", formHandler(async (req, res) => { await deleteClientForm(String(req.params.id)); res.sendStatus(204); }));
   return router;
 }

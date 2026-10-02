@@ -16,7 +16,7 @@ import { eq, asc } from "drizzle-orm";
 import { randomUUID } from "crypto";
 import { z } from "zod";
 import { CreateClientFormBody } from "@workspace/api-zod";
-import { listClientForms, getClientForm, saveClientForm, archiveClientForm, issueClientInvitation, externalInvitationActor, formSiteOrigin } from "../lib/client-forms";
+import { listClientForms, getClientForm, saveClientForm, archiveClientForm, deleteClientForm, issueClientInvitation, externalInvitationActor, formSiteOrigin } from "../lib/client-forms";
 
 const router = Router();
 
@@ -247,6 +247,8 @@ function createMcpServer(siteOrigin: string) {
     ({ id, definition }) => formTool(() => saveClientForm(definition, siteOrigin, null, id)));
   server.tool("archive_client_form", "Archive a form; existing invitations and company profiles are preserved.", { id: z.string() },
     ({ id }) => formTool(async () => { await archiveClientForm(id); return { archived: true, id }; }));
+  server.tool("delete_client_form", "Permanently delete a reusable template by its exact id from list_client_forms. Confirm the owner's intention first. Existing invitation and submitted profile snapshots are preserved; they are NOT deleted.", { id: z.string() },
+    ({ id }) => formTool(async () => { await deleteClientForm(id); return { deleted: true, id }; }));
   server.tool("create_client_invitation", "Create an email-bound personalized registration invitation (14 days). Returns url: give this link to the owner to send to the client. Does NOT send email.", {
     email: z.string().email(), companyName: z.string().min(1).max(200), formId: z.string().optional(),
   }, input => formTool(async () => issueClientInvitation(input, await externalInvitationActor(), siteOrigin)));

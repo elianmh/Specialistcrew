@@ -1,4 +1,4 @@
-import { pgTable, text, timestamp, jsonb } from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, jsonb, integer, boolean } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { usersTable } from "./users";
 
@@ -23,6 +23,12 @@ export const clientInvitationsTable = pgTable("client_invitations", {
   acceptedBy: text("accepted_by").references(() => usersTable.id),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   formDefinition: jsonb("form_definition").$type<Record<string, unknown>>(),
+  sentAt: timestamp("sent_at", { withTimezone: true }),
+  firstOpenedAt: timestamp("first_opened_at", { withTimezone: true }),
+  lastOpenedAt: timestamp("last_opened_at", { withTimezone: true }),
+  openCount: integer("open_count").notNull().default(0),
+  startedAt: timestamp("started_at", { withTimezone: true }),
+  trackingEnabled: boolean("tracking_enabled").notNull().default(false),
 });
 
 export const clientCompanyProfilesTable = pgTable("client_company_profiles", {

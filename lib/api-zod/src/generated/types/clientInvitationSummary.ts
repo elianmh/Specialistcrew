@@ -14,6 +14,15 @@ export interface ClientInvitationSummary {
   companyName: string;
   expiresAt: string;
   createdAt: string;
+  formTitle?: string;
+  sentAt?: string;
+  firstOpenedAt?: string;
+  lastOpenedAt?: string;
+  /** @minimum 0 */
+  openCount?: number;
+  trackingEnabled?: boolean;
+  startedAt?: string;
+  acceptedAt?: string;
   status: ClientInvitationSummaryStatus;
   profile?: ClientCompanyProfile;
 }

@@ -308,6 +308,15 @@ export const ArchiveClientFormParams = zod.object({
 export const ArchiveClientFormResponse = zod.void()
 
 
+export const DeleteClientFormParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const DeleteClientFormResponse = zod.void()
+
+
+export const listClientInvitationsResponseInvitationsItemOpenCountMin = 0;
+
 export const listClientInvitationsResponseInvitationsItemProfileInformationCompanyNameMax = 200;
 
 export const listClientInvitationsResponseInvitationsItemProfileInformationContactNameMax = 200;
@@ -365,6 +374,14 @@ export const ListClientInvitationsResponse = zod.object({
   "companyName": zod.string(),
   "expiresAt": zod.string(),
   "createdAt": zod.string(),
+  "formTitle": zod.string().optional(),
+  "sentAt": zod.string().optional(),
+  "firstOpenedAt": zod.string().optional(),
+  "lastOpenedAt": zod.string().optional(),
+  "openCount": zod.number().min(listClientInvitationsResponseInvitationsItemOpenCountMin).optional(),
+  "trackingEnabled": zod.boolean().optional(),
+  "startedAt": zod.string().optional(),
+  "acceptedAt": zod.string().optional(),
   "status": zod.enum(['pending', 'expired', 'revoked', 'accepted']),
   "profile": zod.object({
   "userId": zod.string(),
@@ -434,6 +451,25 @@ export const RevokeClientInvitationParams = zod.object({
 })
 
 export const RevokeClientInvitationResponse = zod.void()
+
+
+export const MarkClientInvitationSentParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const MarkClientInvitationSentResponse = zod.void()
+
+
+export const startClientOnboardingBodyTokenMin = 64;
+export const startClientOnboardingBodyTokenMax = 64;
+
+
+
+export const StartClientOnboardingBody = zod.object({
+  "token": zod.string().min(startClientOnboardingBodyTokenMin).max(startClientOnboardingBodyTokenMax)
+})
+
+export const StartClientOnboardingResponse = zod.void()
 
 
 export const checkClientInvitationBodyTokenMin = 64;

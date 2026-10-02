@@ -401,6 +401,70 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       return useMutation(getArchiveClientFormMutationOptions(options));
     }
 
+export const getDeleteClientFormUrl = (id: string,) => {
+
+
+
+
+  return `/api/client-onboarding/forms/${id}/permanent`
+}
+
+export const deleteClientForm = async (id: string, options?: RequestInit): Promise<void> => {
+
+  return customFetch<void>(getDeleteClientFormUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+export const getDeleteClientFormMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteClientForm>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteClientForm>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['deleteClientForm'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteClientForm>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteClientForm(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteClientFormMutationResult = NonNullable<Awaited<ReturnType<typeof deleteClientForm>>>
+
+    export type DeleteClientFormMutationError = ErrorType<unknown>
+
+    export const useDeleteClientForm = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteClientForm>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteClientForm>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      return useMutation(getDeleteClientFormMutationOptions(options));
+    }
+
 export const getListClientInvitationsUrl = () => {
 
 
@@ -598,6 +662,134 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getRevokeClientInvitationMutationOptions(options));
+    }
+
+export const getMarkClientInvitationSentUrl = (id: string,) => {
+
+
+
+
+  return `/api/client-onboarding/invitations/${id}/sent`
+}
+
+export const markClientInvitationSent = async (id: string, options?: RequestInit): Promise<void> => {
+
+  return customFetch<void>(getMarkClientInvitationSentUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getMarkClientInvitationSentMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof markClientInvitationSent>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof markClientInvitationSent>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['markClientInvitationSent'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof markClientInvitationSent>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  markClientInvitationSent(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type MarkClientInvitationSentMutationResult = NonNullable<Awaited<ReturnType<typeof markClientInvitationSent>>>
+
+    export type MarkClientInvitationSentMutationError = ErrorType<unknown>
+
+    export const useMarkClientInvitationSent = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof markClientInvitationSent>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof markClientInvitationSent>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      return useMutation(getMarkClientInvitationSentMutationOptions(options));
+    }
+
+export const getStartClientOnboardingUrl = () => {
+
+
+
+
+  return `/api/client-onboarding/start`
+}
+
+export const startClientOnboarding = async (clientInvitationToken: ClientInvitationToken, options?: RequestInit): Promise<void> => {
+
+  return customFetch<void>(getStartClientOnboardingUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(clientInvitationToken)
+  }
+);}
+
+
+
+
+export const getStartClientOnboardingMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startClientOnboarding>>, TError,{data: BodyType<ClientInvitationToken>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof startClientOnboarding>>, TError,{data: BodyType<ClientInvitationToken>}, TContext> => {
+
+const mutationKey = ['startClientOnboarding'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof startClientOnboarding>>, {data: BodyType<ClientInvitationToken>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  startClientOnboarding(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type StartClientOnboardingMutationResult = NonNullable<Awaited<ReturnType<typeof startClientOnboarding>>>
+    export type StartClientOnboardingMutationBody = BodyType<ClientInvitationToken>
+    export type StartClientOnboardingMutationError = ErrorType<unknown>
+
+    export const useStartClientOnboarding = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startClientOnboarding>>, TError,{data: BodyType<ClientInvitationToken>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof startClientOnboarding>>,
+        TError,
+        {data: BodyType<ClientInvitationToken>},
+        TContext
+      > => {
+      return useMutation(getStartClientOnboardingMutationOptions(options));
     }
 
 export const getCheckClientInvitationUrl = () => {

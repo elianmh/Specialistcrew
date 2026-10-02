@@ -57,6 +57,13 @@ router.get("/invitations", async (_req, res): Promise<void> => {
       id: i.id, email: i.email, companyName: i.companyName,
       expiresAt: i.expiresAt.toISOString(), createdAt: i.createdAt.toISOString(),
       status: invitationStatus(i),
+      formTitle: typeof i.formDefinition?.title === "string" ? i.formDefinition.title : "Formulario estándar",
+      trackingEnabled: i.trackingEnabled, openCount: i.openCount,
+      ...(i.sentAt ? { sentAt: i.sentAt.toISOString() } : {}),
+      ...(i.firstOpenedAt ? { firstOpenedAt: i.firstOpenedAt.toISOString() } : {}),
+      ...(i.lastOpenedAt ? { lastOpenedAt: i.lastOpenedAt.toISOString() } : {}),
+      ...(i.startedAt ? { startedAt: i.startedAt.toISOString() } : {}),
+      ...(i.acceptedAt ? { acceptedAt: i.acceptedAt.toISOString() } : {}),
       ...(profile ? { profile: serializeProfile(profile) } : {}),
     })),
   }));
@@ -71,6 +78,20 @@ router.delete("/invitations/:id", async (req, res): Promise<void> => {
   if (!revoked) { res.status(409).json({ error: "La invitación no existe o ya fue completada." }); return; }
   res.sendStatus(204);
 });
+
+router.post("/invitations/:id/sent", formHandler(async (req, res) => {
+  const parsed = RevokeClientInvitationParams.safeParse(req.params);
+  if (!parsed.success) throw new OnboardingError(400, "Invitación inválida.");
+  const { id } = parsed.data;
+  await db.transaction(async tx => {
+    const [invitation] = await tx.select().from(clientInvitationsTable).where(eq(clientInvitationsTable.id, id)).for("update");
+    if (!invitation) throw new OnboardingError(404, "No encontramos esa invitación.");
+    if (invitation.sentAt) return;
+    if (invitationStatus(invitation) !== "pending") throw new OnboardingError(409, "Solo puedes confirmar el envío de una invitación vigente y pendiente.");
+    await tx.update(clientInvitationsTable).set({ sentAt: new Date() }).where(eq(clientInvitationsTable.id, id));
+  });
+  res.sendStatus(204);
+}));
 
 router.post("/check", async (req, res): Promise<void> => {
   const now = Date.now();
@@ -87,6 +108,20 @@ router.post("/check", async (req, res): Promise<void> => {
   if (!invitation || invitationStatus(invitation) !== "pending") {
     res.status(410).json({ error: "Esta invitación no está disponible: pudo vencer, ser revocada o ya completarse. Solicita un nuevo enlace a Specialist Crew." }); return;
   }
+  // A tracked opening means this valid link loaded, not a verified recipient.
+  // Increment atomically; do not retain IPs, browser fingerprints, or tokens.
+  const [opened] = await db.update(clientInvitationsTable).set({
+    firstOpenedAt: sql`coalesce(${clientInvitationsTable.firstOpenedAt}, now())`,
+    lastOpenedAt: sql`now()`,
+    openCount: sql`${clientInvitationsTable.openCount} + 1`,
+    trackingEnabled: true,
+  }).where(and(
+    eq(clientInvitationsTable.id, invitation.id),
+    sql`${clientInvitationsTable.acceptedAt} IS NULL`,
+    sql`${clientInvitationsTable.revokedAt} IS NULL`,
+    sql`${clientInvitationsTable.expiresAt} > now()`,
+  )).returning({ id: clientInvitationsTable.id });
+  if (!opened) { res.status(410).json({ error: "Esta invitación ya no está disponible." }); return; }
   const [local, domain] = invitation.email.split("@");
   res.json(CheckClientInvitationResponse.parse({
     companyName: invitation.companyName, emailHint: `${local.slice(0, 1)}***@${domain}`,
@@ -94,6 +129,27 @@ router.post("/check", async (req, res): Promise<void> => {
     ...(invitation.formDefinition ? { form: invitation.formDefinition } : {}),
   }));
 });
+
+router.post("/start", requireVerifiedIdentity, requireAuth, formHandler(async (req, res) => {
+  const parsed = CheckClientInvitationBody.safeParse(req.body);
+  if (!parsed.success) throw new OnboardingError(400, "Necesitas un enlace de invitación válido.");
+  const user = req.authedUser!;
+  if (!user.active) throw new OnboardingError(403, "Tu cuenta está desactivada.");
+  await db.transaction(async tx => {
+    const [invitation] = await tx.select().from(clientInvitationsTable)
+      .where(eq(clientInvitationsTable.tokenHash, hashInvitationToken(parsed.data.token))).for("update");
+    if (!invitation) throw new OnboardingError(410, "Invitación no disponible.");
+    if (invitation.email !== user.email.toLowerCase() || !res.locals.verifiedEmails.includes(invitation.email)) {
+      throw new OnboardingError(403, "Inicia sesión con el correo al que dirigimos esta invitación.");
+    }
+    if (invitation.acceptedAt && invitation.acceptedBy === user.id) return;
+    if (invitationStatus(invitation) !== "pending") throw new OnboardingError(410, "Esta invitación ya no está disponible.");
+    await tx.update(clientInvitationsTable).set({
+      startedAt: sql`coalesce(${clientInvitationsTable.startedAt}, now())`,
+    }).where(eq(clientInvitationsTable.id, invitation.id));
+  });
+  res.sendStatus(204);
+}));
 
 // Check verified Clerk identity BEFORE JIT account linking in requireAuth.
 router.post("/complete", requireVerifiedIdentity, requireAuth, async (req, res): Promise<void> => {
@@ -125,7 +181,10 @@ router.post("/complete", requireVerifiedIdentity, requireAuth, async (req, res):
         userId: req.authedUser!.id, invitationId: invitation.id,
         companyName: information.companyName, information, answers, formDefinition: invitation.formDefinition,
       }).returning();
-      await tx.update(clientInvitationsTable).set({ acceptedAt: new Date(), acceptedBy: req.authedUser!.id })
+      await tx.update(clientInvitationsTable).set({
+        acceptedAt: new Date(), acceptedBy: req.authedUser!.id,
+        startedAt: sql`coalesce(${clientInvitationsTable.startedAt}, now())`,
+      })
         .where(eq(clientInvitationsTable.id, invitation.id));
       const [contact] = await tx.select().from(contactsTable)
         .where(sql`lower(${contactsTable.email}) = ${invitation.email}`);

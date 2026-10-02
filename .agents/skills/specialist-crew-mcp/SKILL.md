@@ -27,9 +27,12 @@ The MCP server authenticates with `X-MCP-Api-Key`. It must be running locally an
 | `create_client_form` | Save `{definition}` and return the form ID plus `previewUrl` |
 | `update_client_form` | Save `{id, definition}` for future invitations |
 | `archive_client_form` | Archive without deleting submitted profiles or existing invitations |
+| `delete_client_form` | Permanently delete a reusable template by ID; preserve invitation/profile snapshots |
 | `create_client_invitation` | Supply `{email, companyName, formId?}`; returns an individual client `url` |
 
 **Owner review workflow:** create/customize the form first, return its `previewUrl` to the owner for review, then create the email-bound invitation when requested and return its `url` to the owner to send. Neither operation emails anyone automatically. Preview links require an administrator with Clients permission. Client links require the invited verified email, expire after 14 days, and cannot register another person.
+
+Admin and agent share the same saved templates, regardless of who created them. Use `list_client_forms` to find the exact ID, then `get_client_form` before editing the complete definition with `update_client_form`. Confirm the owner's intention before `delete_client_form({id})`: permanent template deletion cannot be undone, but existing invitations and received responses retain their independent snapshots. REST equivalents: `GET/POST /api/mcp/client-forms`, `GET/PUT /api/mcp/client-forms/:id`, `DELETE /api/mcp/client-forms/:id` to archive, and `DELETE /api/mcp/client-forms/:id/permanent` to permanently delete.
 
 Form definitions contain `title`, `description`, `submitLabel`, `coreFields` and `customFields`. Core fields are `{key,label,enabled,required}`; `companyName` and `contactName` must remain enabled and required. Other keys: `phone`, `industry`, `website`, `socialLinks`, `currentNetworks`, `targetNetworks`, `videoProduction`, `advertisingPlatforms`, `services`, `goals`.
 

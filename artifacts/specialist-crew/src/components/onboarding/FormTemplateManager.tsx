@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
-  useListClientForms, useCreateClientForm, useUpdateClientForm, useArchiveClientForm,
+  useListClientForms, useCreateClientForm, useUpdateClientForm, useArchiveClientForm, useDeleteClientForm,
   getListClientFormsQueryKey, getGetClientFormQueryKey, type ClientForm, type ClientFormDefinition,
 } from "@workspace/api-client-react";
 import { apiErrorMessage } from "../../lib/onboarding";
@@ -29,16 +29,18 @@ export function PreviewLinkPanel({ url, testid }: { url: string; testid: string 
 
 export default function FormTemplateManager() {
   const qc = useQueryClient();
-  const list = useListClientForms();
+  const list = useListClientForms({ query: { queryKey: getListClientFormsQueryKey(), refetchInterval: 30000, refetchOnWindowFocus: true } });
   const create = useCreateClientForm();
   const update = useUpdateClientForm();
   const archive = useArchiveClientForm();
+  const remove = useDeleteClientForm();
   const [editing, setEditing] = useState<string | "new" | null>(null);
   const [draft, setDraft] = useState<ClientFormDefinition>(() => normalizeDefinition(DEFAULT_DEFINITION));
   const [errs, setErrs] = useState<string[]>([]);
   const [apiErr, setApiErr] = useState("");
   const [showPrev, setShowPrev] = useState(false);
   const [saved, setSaved] = useState<{ id: string; url: string } | null>(null);
+  const [actionMessage, setActionMessage] = useState("");
 
   const forms = list.data?.forms ?? [];
   const cleaned = useMemo(() => cleanDefinition(draft), [draft]);
@@ -63,20 +65,38 @@ export default function FormTemplateManager() {
   };
   const doArchive = (f: ClientForm) => {
     if (!confirm("Archivar esta plantilla? No se borra: las invitaciones y perfiles existentes conservan su copia del formulario.")) return;
+    setActionMessage(""); setApiErr("");
     archive.mutate({ id: f.id }, { onSuccess: () => { refresh(f.id); if (editing === f.id) setEditing(null); }, onError: (err) => setApiErr(apiErrorMessage(err, "No se pudo archivar.")) });
   };
-  const busy = create.isPending || update.isPending;
+  const doDelete = (f: ClientForm) => {
+    if (!confirm(`¿Eliminar definitivamente la plantilla "${f.definition.title}"? No se puede recuperar. Las invitaciones enviadas y las respuestas de clientes conservarán su copia; no se borrarán.`)) return;
+    setApiErr(""); setActionMessage("");
+    remove.mutate({ id: f.id }, {
+      onSuccess: () => {
+        refresh(f.id);
+        if (editing === f.id) { setEditing(null); setSaved(null); }
+        setActionMessage("Plantilla eliminada. Las invitaciones y respuestas existentes se conservaron.");
+      },
+      onError: err => setApiErr(apiErrorMessage(err, "No se pudo eliminar la plantilla.")),
+    });
+  };
+  const busy = create.isPending || update.isPending || archive.isPending || remove.isPending;
 
   return (
     <section style={{ marginBottom: 20 }} data-testid="section-form-templates">
       <div className={`${styles.card} ${styles.light}`}>
         <div className={styles.invHead}>
           <h3 className={styles.cardTitle} style={{ margin: 0 }}>Plantillas de formulario ({forms.filter(f => !f.archived).length})</h3>
-          <button className={styles.btn} onClick={startNew} data-testid="button-new-template">Nueva plantilla</button>
+          <div className={b.row}>
+            <button className={styles.btnGhost} onClick={() => list.refetch()} data-testid="button-refresh-templates">Actualizar</button>
+            <button className={styles.btn} disabled={busy} onClick={startNew} data-testid="button-new-template">Nueva plantilla</button>
+          </div>
         </div>
         <p className={`${styles.note} ${styles.noteLight}`} style={{ marginTop: 8 }} data-testid="text-template-snapshot-note">
-          Cada invitacion guarda una copia fija del formulario. Editar o archivar una plantilla solo afecta a invitaciones futuras; las existentes y los perfiles ya enviados no cambian.
+          Aquí también aparecen los formularios creados por el agente. La lista se actualiza cada 30 segundos. Editar, archivar o eliminar una plantilla no cambia las invitaciones ya enviadas ni las respuestas recibidas.
         </p>
+        {actionMessage && <p role="status" className={`${styles.note} ${styles.noteLight}`} data-testid="text-template-action-success">{actionMessage}</p>}
+        {apiErr && !editing && <p role="alert" className={`${styles.err} ${styles.errLight}`} data-testid="text-template-action-error">{apiErr}</p>}
         {list.isLoading && <div className={styles.skel} style={{ background: "#eee" }} />}
         {list.isError && (
           <div role="alert" data-testid="error-templates">
@@ -92,8 +112,10 @@ export default function FormTemplateManager() {
               <div className={`${styles.note} ${styles.noteLight}`}>{f.definition.customFields.length} campos extra{f.archived ? " · Archivada" : ""}</div>
             </div>
             <div className={b.row}>
-              <button className={styles.btnGhost} onClick={() => startEdit(f)} data-testid={`button-edit-template-${f.id}`}>Editar</button>
-              {!f.archived && <button className={`${styles.btnGhost} ${styles.btnDanger}`} disabled={archive.isPending} onClick={() => doArchive(f)} data-testid={`button-archive-template-${f.id}`}>Archivar</button>}
+              <a className={styles.btnGhost} href={formPreviewUrl(f.id)} target="_blank" rel="noreferrer" data-testid={`button-preview-template-${f.id}`}>Ver</a>
+              <button className={styles.btnGhost} disabled={f.archived || busy} onClick={() => startEdit(f)} data-testid={`button-edit-template-${f.id}`}>Editar</button>
+              {!f.archived && <button className={`${styles.btnGhost} ${styles.btnDanger}`} disabled={busy} onClick={() => doArchive(f)} data-testid={`button-archive-template-${f.id}`}>Archivar</button>}
+              <button className={`${styles.btnGhost} ${styles.btnDanger}`} disabled={busy} onClick={() => doDelete(f)} data-testid={`button-delete-template-${f.id}`}>Eliminar</button>
             </div>
           </div>
         ))}
@@ -108,7 +130,7 @@ export default function FormTemplateManager() {
           <div className={b.row} style={{ marginTop: 12 }}>
             <button className={styles.btn} onClick={save} disabled={busy} data-testid="button-save-template">{busy ? "Guardando..." : "Guardar plantilla"}</button>
             <button className={styles.btnGhost} onClick={() => setShowPrev(v => !v)} data-testid="button-toggle-preview">{showPrev ? "Ocultar vista previa" : "Ver vista previa"}</button>
-            <button className={styles.btnGhost} onClick={() => setEditing(null)} data-testid="button-close-template">Cerrar</button>
+            <button className={styles.btnGhost} disabled={busy} onClick={() => setEditing(null)} data-testid="button-close-template">Cerrar</button>
           </div>
           {saved && <div style={{ marginTop: 12 }}><PreviewLinkPanel url={saved.url} testid="panel-preview-link" /></div>}
           {!saved && editing !== "new" && <div style={{ marginTop: 12 }}><PreviewLinkPanel url={formPreviewUrl(editing)} testid="panel-preview-link" /></div>}

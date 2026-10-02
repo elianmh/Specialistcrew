@@ -132,6 +132,13 @@ export async function archiveClientForm(id: string) {
   if (!row) throw new OnboardingError(404, "No encontramos ese formulario.");
 }
 
+export async function deleteClientForm(id: string) {
+  // Invitations/profiles contain independent snapshots, not a template FK.
+  // Delete only the reusable template; never cascade into client data.
+  const [row] = await db.delete(clientFormsTable).where(eq(clientFormsTable.id, id)).returning({ id: clientFormsTable.id });
+  if (!row) throw new OnboardingError(404, "No encontramos ese formulario.");
+}
+
 export async function externalInvitationActor() {
   const candidates = await db.select().from(usersTable).where(and(eq(usersTable.role, "ADMIN"), eq(usersTable.active, true)));
   const actor = candidates.find(u => {
@@ -154,7 +161,7 @@ export async function issueClientInvitation(input: unknown, actorId: string, ori
   const id = randomUUID(), expiresAt = new Date(Date.now() + 14 * 86400000);
   await db.insert(clientInvitationsTable).values({
     id, email: parsed.data.email.trim().toLowerCase(), companyName: parsed.data.companyName.trim(),
-    tokenHash, createdBy: actorId, expiresAt, formDefinition,
+    tokenHash, createdBy: actorId, expiresAt, formDefinition, trackingEnabled: true,
   });
   return { id, token, expiresAt: expiresAt.toISOString(), url: `${origin}/bienvenida#invite=${token}` };
 }

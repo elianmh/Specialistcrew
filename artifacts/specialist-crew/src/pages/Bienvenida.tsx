@@ -3,7 +3,7 @@ import { useLocation } from "wouter";
 import { SignIn, SignUp, useUser, useClerk } from "@clerk/react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
-  useCheckClientInvitation, useCompleteClientOnboarding, getGetClientCompanyProfileQueryKey,
+  useCheckClientInvitation, useCompleteClientOnboarding, useStartClientOnboarding, getGetClientCompanyProfileQueryKey,
   type ClientInvitationPreview, type ClientCustomAnswers,
 } from "@workspace/api-client-react";
 import Seo from "../components/Seo";
@@ -37,10 +37,17 @@ export default function Bienvenida() {
   const { signOut } = useClerk();
   const check = useCheckClientInvitation();
   const complete = useCompleteClientOnboarding();
+  const start = useStartClientOnboarding({ mutation: {
+    retry: (count, error) => {
+      const status = (error as { status?: number } | null)?.status;
+      return count < 2 && (status === undefined || status >= 500);
+    },
+  } });
   const [preview, setPreview] = useState<ClientInvitationPreview | null>(null);
   const [mode, setMode] = useState<"signup" | "signin">(() => new URLSearchParams(window.location.search).get("auth") === "signin" ? "signin" : "signup");
   const [submitErr, setSubmitErr] = useState<string | null>(null);
   const started = useRef(false);
+  const accountTracked = useRef<string | null>(null);
   const base = import.meta.env.BASE_URL;
   const returnUrl = `${base}bienvenida#invite=${token ?? ""}`;
 
@@ -55,6 +62,12 @@ export default function Bienvenida() {
     started.current = true;
     check.mutate({ data: { token } }, { onSuccess: setPreview });
   }, [token, check]);
+
+  useEffect(() => {
+    if (!token || !preview || !isSignedIn || !user || accountTracked.current === user.id) return;
+    accountTracked.current = user.id;
+    start.mutate({ data: { token } });
+  }, [token, preview, isSignedIn, user, start]);
 
   const submit = (information: Parameters<typeof complete.mutate>[0]["data"]["information"], answers: ClientCustomAnswers) => {
     if (!token) return;
@@ -85,6 +98,13 @@ export default function Bienvenida() {
         <p className={styles.lead}>
           Invitacion para {preview.emailHint}, vigente hasta {new Date(preview.expiresAt).toLocaleDateString()}. Cuentanos de tu negocio para que el Crew coordine marketing, web e IA contigo.
         </p>
+        {isSignedIn && start.isError && (
+          <div role="alert" data-testid="error-start-onboarding">
+            <p className={styles.err}>{apiErrorMessage(start.error, "No pudimos confirmar tu acceso a esta invitación.")}</p>
+            <button type="button" className={styles.btnGhost} style={{ color: "#f4f1ee" }}
+              onClick={() => start.mutate({ data: { token: token! } })} data-testid="button-retry-start">Reintentar verificación</button>
+          </div>
+        )}
         {!isLoaded ? <div className={styles.skel} /> : !isSignedIn ? (
           <div className={styles.card} data-testid="section-auth">
             <h2 className={styles.cardTitle}>Paso 1: tu cuenta</h2>
