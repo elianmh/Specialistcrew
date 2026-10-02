@@ -2,6 +2,15 @@ import { pgTable, text, timestamp, jsonb } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { usersTable } from "./users";
 
+export const clientFormsTable = pgTable("client_forms", {
+  id: text("id").primaryKey(),
+  definition: jsonb("definition").notNull().$type<Record<string, unknown>>(),
+  archivedAt: timestamp("archived_at", { withTimezone: true }),
+  createdBy: text("created_by").references(() => usersTable.id),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export const clientInvitationsTable = pgTable("client_invitations", {
   id: text("id").primaryKey(),
   email: text("email").notNull(),
@@ -13,6 +22,7 @@ export const clientInvitationsTable = pgTable("client_invitations", {
   acceptedAt: timestamp("accepted_at", { withTimezone: true }),
   acceptedBy: text("accepted_by").references(() => usersTable.id),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  formDefinition: jsonb("form_definition").$type<Record<string, unknown>>(),
 });
 
 export const clientCompanyProfilesTable = pgTable("client_company_profiles", {
@@ -21,9 +31,13 @@ export const clientCompanyProfilesTable = pgTable("client_company_profiles", {
   companyName: text("company_name").notNull(),
   information: jsonb("information").notNull().$type<Record<string, unknown>>(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  formDefinition: jsonb("form_definition").$type<Record<string, unknown>>(),
+  answers: jsonb("answers").notNull().default({}).$type<Record<string, unknown>>(),
 });
 
 export const insertClientInvitationSchema = createInsertSchema(clientInvitationsTable);
+export const insertClientFormSchema = createInsertSchema(clientFormsTable);
 export const insertClientCompanyProfileSchema = createInsertSchema(clientCompanyProfilesTable);
 export type ClientInvitation = typeof clientInvitationsTable.$inferSelect;
 export type ClientCompanyProfile = typeof clientCompanyProfilesTable.$inferSelect;

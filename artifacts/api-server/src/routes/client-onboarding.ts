@@ -7,10 +7,13 @@ import {
   CreateClientInvitationBody, CreateClientInvitationResponse, ListClientInvitationsResponse,
   CheckClientInvitationBody, CheckClientInvitationResponse, CompleteClientOnboardingBody,
   CompleteClientOnboardingResponse, GetClientCompanyProfileResponse, RevokeClientInvitationParams,
+  UpdateClientCompanyProfileBody, UpdateClientCompanyProfileResponse,
 } from "@workspace/api-zod";
 import { requireAuth, requirePermission } from "../middleware/auth";
 import { auditAdminAction } from "../middleware/adminAudit";
 import { createInvitationToken, hashInvitationToken, invitationStatus, OnboardingError } from "../lib/client-invitations";
+import { createClientFormsRouter, formHandler } from "./client-forms";
+import { issueClientInvitation, formSiteOrigin, validateFormAnswers } from "../lib/client-forms";
 
 const router = Router();
 const attempts = new Map<string, { count: number; until: number }>();
@@ -37,22 +40,11 @@ router.use((_req, res, next) => {
 });
 
 router.use("/invitations", requireVerifiedIdentity, requireAuth, requirePermission("clients"), auditAdminAction);
+router.use("/forms", requireVerifiedIdentity, requireAuth, requirePermission("clients"), auditAdminAction, createClientFormsRouter());
 
-router.post("/invitations", async (req, res): Promise<void> => {
-  const parsed = CreateClientInvitationBody.safeParse(req.body);
-  if (!parsed.success || !parsed.data.companyName.trim()) {
-    res.status(400).json({ error: "Introduce un correo válido y el nombre de la compañía." }); return;
-  }
-  const { token, tokenHash } = createInvitationToken();
-  const id = randomUUID();
-  const expiresAt = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000);
-  await db.insert(clientInvitationsTable).values({
-    id, email: parsed.data.email.trim().toLowerCase(),
-    companyName: parsed.data.companyName.trim(), tokenHash,
-    createdBy: req.authedUser!.id, expiresAt,
-  });
-  res.status(201).json(CreateClientInvitationResponse.parse({ id, token, expiresAt: expiresAt.toISOString() }));
-});
+router.post("/invitations", formHandler(async (req, res) => {
+  res.status(201).json(CreateClientInvitationResponse.parse(await issueClientInvitation(req.body, req.authedUser!.id, formSiteOrigin(req))));
+}));
 
 router.get("/invitations", async (_req, res): Promise<void> => {
   const rows = await db.select({
@@ -99,6 +91,7 @@ router.post("/check", async (req, res): Promise<void> => {
   res.json(CheckClientInvitationResponse.parse({
     companyName: invitation.companyName, emailHint: `${local.slice(0, 1)}***@${domain}`,
     expiresAt: invitation.expiresAt.toISOString(),
+    ...(invitation.formDefinition ? { form: invitation.formDefinition } : {}),
   }));
 });
 
@@ -126,9 +119,11 @@ router.post("/complete", requireVerifiedIdentity, requireAuth, async (req, res):
       const [existing] = await tx.select().from(clientCompanyProfilesTable).where(eq(clientCompanyProfilesTable.userId, req.authedUser!.id));
       if (existing) throw new OnboardingError(409, "Tu cuenta ya tiene una compañía registrada. Contacta a Specialist Crew para actualizarla.");
       const information = { ...parsed.data.information, companyName: parsed.data.information.companyName.trim(), contactName: parsed.data.information.contactName.trim() };
+      const answers = parsed.data.answers || {};
+      validateFormAnswers(invitation.formDefinition, { information, answers });
       const [saved] = await tx.insert(clientCompanyProfilesTable).values({
         userId: req.authedUser!.id, invitationId: invitation.id,
-        companyName: information.companyName, information,
+        companyName: information.companyName, information, answers, formDefinition: invitation.formDefinition,
       }).returning();
       await tx.update(clientInvitationsTable).set({ acceptedAt: new Date(), acceptedBy: req.authedUser!.id })
         .where(eq(clientInvitationsTable.id, invitation.id));
@@ -163,8 +158,33 @@ router.get("/profile", requireVerifiedIdentity, requireAuth, async (req, res): P
   res.json(GetClientCompanyProfileResponse.parse({ profile: profile ? serializeProfile(profile) : null }));
 });
 
+router.put("/profile", requireVerifiedIdentity, requireAuth, formHandler(async (req, res) => {
+  const user = req.authedUser!;
+  if (!user.active || !res.locals.verifiedEmails.includes(user.email.toLowerCase())) {
+    throw new OnboardingError(403, "No tienes acceso a esta ficha.");
+  }
+  const parsed = UpdateClientCompanyProfileBody.safeParse(req.body);
+  if (!parsed.success) throw new OnboardingError(400, "Revisa los datos y los campos obligatorios.");
+  const [profile] = await db.select().from(clientCompanyProfilesTable).where(eq(clientCompanyProfilesTable.userId, user.id));
+  if (!profile) throw new OnboardingError(404, "Completa tu registro por invitación antes de editar tu empresa.");
+  validateFormAnswers(profile.formDefinition, parsed.data);
+  const information = { ...parsed.data.information, companyName: parsed.data.information.companyName.trim(), contactName: parsed.data.information.contactName.trim() };
+  const updated = await db.transaction(async tx => {
+    const [saved] = await tx.update(clientCompanyProfilesTable).set({
+      information, companyName: information.companyName, answers: parsed.data.answers, updatedAt: new Date(),
+    }).where(eq(clientCompanyProfilesTable.userId, user.id)).returning();
+    await tx.update(contactsTable).set({
+      name: information.contactName, company: information.companyName, phone: information.phone, updatedAt: new Date(),
+    }).where(sql`lower(${contactsTable.email}) = ${user.email.toLowerCase()}`);
+    return saved;
+  });
+  res.json(UpdateClientCompanyProfileResponse.parse(serializeProfile(updated)));
+}));
+
 function serializeProfile(profile: typeof clientCompanyProfilesTable.$inferSelect) {
-  return { userId: profile.userId, companyName: profile.companyName, information: profile.information, createdAt: profile.createdAt.toISOString() };
+  return { userId: profile.userId, companyName: profile.companyName, information: profile.information, createdAt: profile.createdAt.toISOString(),
+    updatedAt: profile.updatedAt.toISOString(), answers: profile.answers,
+    ...(profile.formDefinition ? { form: profile.formDefinition } : {}) };
 }
 
 export default router;

@@ -7,6 +7,8 @@ import { Router, type RequestHandler } from "express";
 import { db, portfolioTable, metaAdsResultsTable } from "@workspace/db";
 import { eq, asc } from "drizzle-orm";
 import { randomUUID } from "crypto";
+import { createClientFormsRouter, formHandler } from "./client-forms";
+import { issueClientInvitation, externalInvitationActor, formSiteOrigin } from "../lib/client-forms";
 
 const router = Router();
 
@@ -26,6 +28,11 @@ const requireMcpKey: RequestHandler = (req, res, next) => {
 };
 
 router.use(requireMcpKey);
+router.use("/client-forms", createClientFormsRouter(true));
+router.post("/client-invitations", formHandler(async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  res.status(201).json(await issueClientInvitation(req.body, await externalInvitationActor(), formSiteOrigin(req)));
+}));
 
 /* ── Meta Ads Results ─────────────────────────────────────────────── */
 

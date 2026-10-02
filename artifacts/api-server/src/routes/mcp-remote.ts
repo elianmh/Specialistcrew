@@ -15,6 +15,8 @@ import { db, portfolioTable, metaAdsResultsTable } from "@workspace/db";
 import { eq, asc } from "drizzle-orm";
 import { randomUUID } from "crypto";
 import { z } from "zod";
+import { CreateClientFormBody } from "@workspace/api-zod";
+import { listClientForms, getClientForm, saveClientForm, archiveClientForm, issueClientInvitation, externalInvitationActor, formSiteOrigin } from "../lib/client-forms";
 
 const router = Router();
 
@@ -39,7 +41,7 @@ function sendUnauthorized(req: Request, res: Response) {
 
 /* ── MCP server factory ─────────────────────────────────────────────── */
 
-function createMcpServer() {
+function createMcpServer(siteOrigin: string) {
   const server = new McpServer({
     name: "specialist-crew",
     version: "1.0.0",
@@ -232,6 +234,22 @@ function createMcpServer() {
     }
   );
 
+  const formTool = async (action: () => Promise<unknown>) => {
+    try { return { content: [{ type: "text" as const, text: JSON.stringify(await action(), null, 2) }] }; }
+    catch (error) { return { isError: true, content: [{ type: "text" as const, text: error instanceof Error ? error.message : "No se pudo completar la acción." }] }; }
+  };
+  server.tool("list_client_forms", "List reusable client onboarding forms. Preview links are admin-only; client invitation links require an invited email.", {}, () => formTool(listClientForms));
+  server.tool("get_client_form", "Get a saved form and its admin-only previewUrl.", { id: z.string() },
+    ({ id }) => formTool(() => getClientForm(id, siteOrigin)));
+  server.tool("create_client_form", "Create a personalized form BEFORE sending invitations. Returns form id and admin-only previewUrl; give that link to the owner for review. Does not send email.", { definition: CreateClientFormBody },
+    ({ definition }) => formTool(() => saveClientForm(definition, siteOrigin, null)));
+  server.tool("update_client_form", "Edit a reusable form for FUTURE invitations. Existing invitation/profile snapshots remain unchanged.", { id: z.string(), definition: CreateClientFormBody },
+    ({ id, definition }) => formTool(() => saveClientForm(definition, siteOrigin, null, id)));
+  server.tool("archive_client_form", "Archive a form; existing invitations and company profiles are preserved.", { id: z.string() },
+    ({ id }) => formTool(async () => { await archiveClientForm(id); return { archived: true, id }; }));
+  server.tool("create_client_invitation", "Create an email-bound personalized registration invitation (14 days). Returns url: give this link to the owner to send to the client. Does NOT send email.", {
+    email: z.string().email(), companyName: z.string().min(1).max(200), formId: z.string().optional(),
+  }, input => formTool(async () => issueClientInvitation(input, await externalInvitationActor(), siteOrigin)));
   return server;
 }
 
@@ -251,7 +269,7 @@ router.all("/", async (req: Request, res: Response) => {
     return;
   }
 
-  const server = createMcpServer();
+  const server = createMcpServer(formSiteOrigin(req));
   const transport = new StreamableHTTPServerTransport({
     sessionIdGenerator: undefined, // stateless mode
   });

@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { ClientCompanyInformation } from './clientCompanyInformation';
+import type { ClientCustomAnswers } from './clientCustomAnswers';
 
 export interface ClientOnboardingInput {
   /**
@@ -14,4 +15,5 @@ export interface ClientOnboardingInput {
      */
   token: string;
   information: ClientCompanyInformation;
+  answers?: ClientCustomAnswers;
 }

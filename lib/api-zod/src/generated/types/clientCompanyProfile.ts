@@ -6,10 +6,15 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { ClientCompanyInformation } from './clientCompanyInformation';
+import type { ClientCustomAnswers } from './clientCustomAnswers';
+import type { ClientFormDefinition } from './clientFormDefinition';
 
 export interface ClientCompanyProfile {
   userId: string;
   companyName: string;
   information: ClientCompanyInformation;
   createdAt: string;
+  updatedAt?: string;
+  form?: ClientFormDefinition;
+  answers?: ClientCustomAnswers;
 }

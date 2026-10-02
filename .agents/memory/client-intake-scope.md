@@ -9,8 +9,26 @@ Client onboarding belongs inside the existing Specialist Crew website and portal
 
 **How to apply:** Preserve existing client accounts and portal workflows; invite new businesses individually and associate the received company information with the intended account.
 
+Registration must require email or SMS verification; email verification is sufficient for the requested onboarding.
+
+**Why:** The user wants verification to reduce false registrations, without assuming that an SMS sender number is configured.
+
+**How to apply:** Keep verified ownership of the invited email mandatory. Do not describe email/SMS verification as proof of a real person's identity.
+
 “Planiola” means the company's information, not a pricing plan. It includes company name, website, current and desired social networks, whether the client films videos or Specialist Crew produces them, and advertising interests across Meta's ecosystem, Google, Pinterest and other platforms. Service interests include website creation, WhatsApp AI agents, automatic emails, automatic social posts and a blog.
 
 **Why:** The user explicitly clarified these requirements after a pricing-plan interpretation.
 
 **How to apply:** Treat selected services as interests/requests awaiting scope confirmation, not purchases, contracted services, subscriptions or invented prices.
+
+Clients must be able to update their own company information from the existing portal. The owner wants to customize form fields in the admin panel or through an API key with Claude/another external AI agent, and receive the customized form's link before sending it.
+
+**Why:** The user explicitly requested both self-service updates and owner/agent-driven form personalization.
+
+**How to apply:** Distinguish the owner's private review link from the individual email-bound client invitation. Creating either form or invitation returns its link to the owner/agent and does not automatically email clients.
+
+Reusable template edits apply to future invitations; previously issued invitations and received profiles retain their own form definition.
+
+**Why:** Editing a template must not unexpectedly change an already-shared client's questions or invalidate their existing answers.
+
+**How to apply:** Preserve the original form for later client profile edits, even when its reusable template is updated or archived.

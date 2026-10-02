@@ -18,6 +18,32 @@ The MCP server authenticates with `X-MCP-Api-Key`. It must be running locally an
 
 ## Available Tools
 
+### Personalized Client Forms
+
+| Tool | Purpose |
+|---|---|
+| `list_client_forms` | List reusable form templates |
+| `get_client_form` | Get a definition and its admin-only `previewUrl` |
+| `create_client_form` | Save `{definition}` and return the form ID plus `previewUrl` |
+| `update_client_form` | Save `{id, definition}` for future invitations |
+| `archive_client_form` | Archive without deleting submitted profiles or existing invitations |
+| `create_client_invitation` | Supply `{email, companyName, formId?}`; returns an individual client `url` |
+
+**Owner review workflow:** create/customize the form first, return its `previewUrl` to the owner for review, then create the email-bound invitation when requested and return its `url` to the owner to send. Neither operation emails anyone automatically. Preview links require an administrator with Clients permission. Client links require the invited verified email, expire after 14 days, and cannot register another person.
+
+Form definitions contain `title`, `description`, `submitLabel`, `coreFields` and `customFields`. Core fields are `{key,label,enabled,required}`; `companyName` and `contactName` must remain enabled and required. Other keys: `phone`, `industry`, `website`, `socialLinks`, `currentNetworks`, `targetNetworks`, `videoProduction`, `advertisingPlatforms`, `services`, `goals`.
+
+Custom fields are `{id,label,type,required,options}`. IDs are unique lowercase snake-case strings (max 40 characters; reserved prototype names forbidden). Supported types: `text`, `textarea`, `email`, `url`, `tel`, `number`, `date`, `select`, `multiselect`, `checkbox`. `options` must be nonempty and unique for selection fields; use `[]` for other types. At most 30 custom questions.
+
+Existing invitations and company profiles retain a snapshot of their form. Template edits affect future invitations only. Clients may update their own profile and answers in the existing portal; service selections remain interests, not purchases.
+
+**REST alternative** using the existing `X-MCP-Api-Key` header:
+- `GET/POST /api/mcp/client-forms`
+- `GET/PUT/DELETE /api/mcp/client-forms/{id}` (DELETE archives)
+- `POST /api/mcp/client-invitations`
+
+REST form writes use the definition directly in the body (MCP tools wrap it as `definition`). Never put the API key into links, browser code, example responses or chat. Give access only to trusted agents: this is the same privileged key used by the other content tools.
+
 ### Meta Ads Results
 
 | Tool | Purpose |

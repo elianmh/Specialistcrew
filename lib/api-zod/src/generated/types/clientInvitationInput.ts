@@ -14,4 +14,5 @@ export interface ClientInvitationInput {
      * @maxLength 200
      */
   companyName: string;
+  formId?: string;
 }

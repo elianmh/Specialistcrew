@@ -8,6 +8,8 @@ import { createAppServer, isSpaRoute } from "./serve.mjs";
 test("recognizes only published SPA routes", () => {
   assert.equal(isSpaRoute("/contact"), true);
   assert.equal(isSpaRoute("/bienvenida"), true);
+  assert.equal(isSpaRoute("/formularios/12345678-1234-1234-1234-123456789abc"), true);
+  assert.equal(isSpaRoute("/formularios/no-existe"), false);
   assert.equal(isSpaRoute("/em/team-member"), true);
   assert.equal(isSpaRoute("/does-not-exist"), false);
 });

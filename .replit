@@ -30,3 +30,6 @@ SMTP_FROM = "Specialist Crew <main@myspecialistcrew.com>"
 SMTP_HOST = "smtp.hostinger.com"
 SMTP_PORT = "465"
 SMTP_USER = "main@myspecialistcrew.com"
+
+[userenv.production]
+PUBLIC_APP_URL = "https://myspecialistcrew.com"

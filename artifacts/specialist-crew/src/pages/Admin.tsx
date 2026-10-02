@@ -22,6 +22,7 @@ import {
   UserCog,
 } from "lucide-react";
 import styles from "../styles/admin.module.css";
+import FormTemplateManager from "../components/onboarding/FormTemplateManager";
 import InvitationManager from "../components/onboarding/InvitationManager";
 
 /* ── Types ─────────────────────────────────────── */
@@ -2340,6 +2341,7 @@ function ClientsView({ toast }: { toast: (m: string) => void }) {
 
   return (
     <>
+      <FormTemplateManager />
       <InvitationManager onProfilesChanged={fetchUsers} />
       <div className={styles.statsGrid}>
         <div className={styles.statCard}>

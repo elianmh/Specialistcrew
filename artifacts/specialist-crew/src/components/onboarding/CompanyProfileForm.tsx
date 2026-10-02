@@ -1,146 +1,254 @@
-import { useForm } from "react-hook-form";
+import { useMemo } from "react";
+import { useForm, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import type { ClientCompanyInformation } from "@workspace/api-client-react";
+import type { ClientCompanyInformation, ClientCustomAnswers, ClientCustomField, ClientFormDefinition, ClientCoreFieldKey } from "@workspace/api-client-react";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { NETWORKS, VIDEO_OPTIONS, AD_PLATFORMS, SERVICES } from "../../lib/onboarding";
+import { DEFAULT_DEFINITION, normalizeDefinition, LOCKED_KEYS } from "../../lib/clientForm";
 import styles from "../../styles/onboarding.module.css";
 
-const net = z.enum(["facebook", "instagram", "tiktok", "youtube", "linkedin", "pinterest", "x", "whatsapp", "other"]);
-export const schema = z.object({
-  companyName: z.string().trim().min(1, "Indica el nombre de la empresa").max(200),
-  contactName: z.string().trim().min(1, "Indica quien sera el contacto").max(200),
-  phone: z.string().max(80),
-  industry: z.string().max(200),
-  website: z.string().max(500),
-  socialLinks: z.string().max(4000),
-  goals: z.string().max(6000),
-  currentNetworks: z.array(net).max(10),
-  targetNetworks: z.array(net).max(10),
-  videoProduction: z.enum(["client", "crew", "both", "none", "undecided"]),
-  advertisingPlatforms: z.array(z.enum(["meta", "google", "pinterest", "tiktok", "linkedin", "other"])).max(10),
-  services: z.array(z.enum(["social_media", "video", "advertising", "website", "whatsapp_ai", "email_automation", "social_automation", "blog", "seo", "crm", "other"])).max(12),
-});
+type Values = { information: ClientCompanyInformation; answers: Record<string, unknown> };
+type Opts = readonly (readonly [string, string])[];
 
-function Chips({ form, name, options, testid }: { form: ReturnType<typeof useForm<ClientCompanyInformation>>; name: "currentNetworks" | "targetNetworks" | "advertisingPlatforms" | "services"; options: readonly (readonly [string, string])[]; testid: string }) {
-  return (
-    <FormField control={form.control} name={name} render={({ field }) => (
-      <FormItem>
-        <div className={styles.chips}>
-          {options.map(([v, l]) => {
-            const arr = field.value as string[];
-            const on = arr.includes(v);
-            return (
-              <label key={v} className={`${styles.chip} ${on ? styles.chipOn : ""}`}>
-                <input type="checkbox" checked={on} data-testid={`checkbox-${testid}-${v}`}
-                  onChange={() => field.onChange(on ? arr.filter(x => x !== v) : [...arr, v])} />
-                {l}
-              </label>
-            );
-          })}
-        </div>
-        <FormMessage />
-      </FormItem>
-    )} />
-  );
+export const BLANK_INFO: ClientCompanyInformation = {
+  companyName: "", contactName: "", phone: "", industry: "", website: "", socialLinks: "", goals: "",
+  currentNetworks: [], targetNetworks: [], videoProduction: "undecided", advertisingPlatforms: [], services: [],
+};
+const STR_MAX: Partial<Record<ClientCoreFieldKey, number>> = { companyName: 200, contactName: 200, phone: 80, industry: 200, website: 500, socialLinks: 4000, goals: 6000 };
+const ARR: Record<string, { opts: Opts; max: number; testid: string }> = {
+  currentNetworks: { opts: NETWORKS, max: 10, testid: "current-network" },
+  targetNetworks: { opts: NETWORKS, max: 10, testid: "target-network" },
+  advertisingPlatforms: { opts: AD_PLATFORMS, max: 10, testid: "ad-platform" },
+  services: { opts: SERVICES, max: 12, testid: "service" },
+};
+const isEmpty = (v: unknown) => v === undefined || v === null || (typeof v === "string" && !v.trim()) || (Array.isArray(v) && v.length === 0);
+
+function buildSchema(def: ClientFormDefinition) {
+  return z.object({ information: z.any(), answers: z.any() }).superRefine((v, ctx) => {
+    const bad = (path: (string | number)[], message: string) => ctx.addIssue({ code: "custom", message, path });
+    const info = (v.information ?? {}) as Record<string, unknown>;
+    const ans = (v.answers ?? {}) as Record<string, unknown>;
+    for (const c of def.coreFields) {
+      if (!c.enabled) continue;
+      const val = info[c.key];
+      const req = c.required || LOCKED_KEYS.includes(c.key);
+      const p = ["information", c.key];
+      if (c.key === "videoProduction") continue;
+      if (Array.isArray(val)) {
+        if (req && !val.length) bad(p, "Elige al menos una opcion");
+        if (val.length > ARR[c.key].max) bad(p, "Demasiadas opciones");
+      } else {
+        const s = typeof val === "string" ? val : "";
+        if (req && !s.trim()) bad(p, "Este campo es obligatorio");
+        if (s.length > (STR_MAX[c.key] ?? 500)) bad(p, "Texto demasiado largo");
+      }
+    }
+    for (const f of def.customFields) {
+      const val = ans[f.id];
+      const p = ["answers", f.id];
+      if (f.type === "checkbox") { if (f.required && val !== true) bad(p, "Debes marcar esta casilla"); continue; }
+      if (isEmpty(val)) { if (f.required) bad(p, "Este campo es obligatorio"); continue; }
+      const s = typeof val === "string" ? val.trim() : "";
+      if (f.type === "email" && !/^\S+@\S+\.\S+$/.test(s)) bad(p, "Escribe un email valido");
+      else if (f.type === "url") { try { const u = new URL(s); if (!/^https?:$/.test(u.protocol)) throw 0; } catch { bad(p, "Escribe un enlace valido (https://...)"); } }
+      else if (f.type === "number" && !Number.isFinite(Number(s))) bad(p, "Escribe un numero valido");
+      else if (f.type === "date" && (!/^\d{4}-\d{2}-\d{2}$/.test(s) || Number.isNaN(Date.parse(s)))) bad(p, "Elige una fecha valida");
+      else if (f.type === "select" && !f.options.includes(val as string)) bad(p, "Elige una de las opciones");
+      else if (f.type === "multiselect" && (!Array.isArray(val) || val.some(x => !f.options.includes(x as string)))) bad(p, "Elige opciones de la lista");
+      else if ((f.type === "text" || f.type === "tel") && s.length > 500) bad(p, "Texto demasiado largo");
+      else if (f.type === "textarea" && s.length > 4000) bad(p, "Texto demasiado largo");
+    }
+  });
 }
 
-export default function CompanyProfileForm({ defaultCompany, submitting, error, onSubmit }: {
-  defaultCompany: string; submitting: boolean; error: string | null; onSubmit: (v: ClientCompanyInformation) => void;
-}) {
-  const form = useForm<ClientCompanyInformation>({
-    resolver: zodResolver(schema),
+function initialAnswers(def: ClientFormDefinition, a?: ClientCustomAnswers): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const f of def.customFields) {
+    const v = a?.[f.id];
+    if (f.type === "checkbox") out[f.id] = v === true;
+    else if (f.type === "multiselect") out[f.id] = Array.isArray(v) ? v : [];
+    else out[f.id] = v === undefined || v === null ? "" : String(v);
+  }
+  return out;
+}
+
+export type CompanyProfileFormProps = {
+  definition?: ClientFormDefinition;
+  initialInformation?: ClientCompanyInformation;
+  initialAnswers?: ClientCustomAnswers;
+  defaultCompany?: string;
+  submitting?: boolean;
+  error?: string | null;
+  submitLabel?: string;
+  hideSubmit?: boolean;
+  /** Renders a disabled submit button: used by admin previews, never persists. */
+  preview?: boolean;
+  onCancel?: () => void;
+  onSubmit: (information: ClientCompanyInformation, answers: ClientCustomAnswers) => void;
+};
+
+export default function CompanyProfileForm(props: CompanyProfileFormProps) {
+  const { definition, initialInformation, initialAnswers: ia, defaultCompany = "", submitting = false, error = null, submitLabel, hideSubmit, preview, onCancel, onSubmit } = props;
+  const def = useMemo(() => normalizeDefinition(definition ?? DEFAULT_DEFINITION), [definition]);
+  const schema = useMemo(() => buildSchema(def), [def]);
+  const form = useForm<Values>({
+    resolver: zodResolver(schema) as unknown as Resolver<Values>,
     defaultValues: {
-      companyName: defaultCompany, contactName: "", phone: "", industry: "", website: "", socialLinks: "", goals: "",
-      currentNetworks: [], targetNetworks: [], videoProduction: "undecided", advertisingPlatforms: [], services: [],
+      information: { ...BLANK_INFO, ...initialInformation, companyName: initialInformation?.companyName || defaultCompany },
+      answers: initialAnswers(def, ia),
     },
   });
-  const text = (name: "companyName" | "contactName" | "phone" | "industry" | "website", lbl: string, ph = "", type = "text") => (
-    <FormField control={form.control} name={name} render={({ field }) => (
-      <FormItem>
-        <FormLabel>{lbl}</FormLabel>
-        <FormControl><Input {...field} type={type} placeholder={ph} data-testid={`input-${name}`} /></FormControl>
-        <FormMessage />
-      </FormItem>
-    )} />
-  );
-  return (
-    <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} data-testid="form-company-profile" noValidate>
-        <section className={styles.card}>
-          <h2 className={styles.cardTitle}>Tu empresa</h2>
-          <div className={`${styles.grid} ${styles.grid2}`}>
-            {text("companyName", "Nombre de la empresa *")}
-            {text("contactName", "Persona de contacto *")}
-            {text("phone", "Telefono", "+1 ...", "tel")}
-            {text("industry", "Industria o productos", "Ej. restaurante, ropa, servicios")}
-          </div>
-          <div className={styles.grid} style={{ marginTop: 12 }}>
-            {text("website", "Sitio web", "https://")}
-            <FormField control={form.control} name="goals" render={({ field }) => (
-              <FormItem>
-                <FormLabel>Que vendes y que quieres lograr</FormLabel>
-                <FormControl><Textarea {...field} rows={5} placeholder="Productos, clientes ideales, metas de los proximos meses" data-testid="input-goals" /></FormControl>
-                <FormMessage />
-              </FormItem>
-            )} />
-          </div>
-        </section>
+  const nm = (n: string) => n as never;
 
-        <section className={styles.card}>
-          <h2 className={styles.cardTitle}>Redes que ya tienes</h2>
-          <Chips form={form} name="currentNetworks" options={NETWORKS} testid="current-network" />
-          <FormField control={form.control} name="socialLinks" render={({ field }) => (
-            <FormItem style={{ marginTop: 12 }}>
-              <FormLabel>Enlaces a tus perfiles</FormLabel>
-              <FormControl><Textarea {...field} rows={3} placeholder="Un enlace por linea" data-testid="input-socialLinks" /></FormControl>
-              <FormMessage />
-            </FormItem>
-          )} />
-        </section>
+  const submit = form.handleSubmit(v => {
+    const info = { ...v.information } as Record<string, unknown>;
+    for (const k of Object.keys(STR_MAX)) if (typeof info[k] === "string") info[k] = (info[k] as string).trim();
+    const answers: ClientCustomAnswers = {};
+    for (const [k, val] of Object.entries(ia ?? {})) if (!def.customFields.some(f => f.id === k)) answers[k] = val;
+    for (const f of def.customFields) {
+      const val = v.answers[f.id];
+      if (f.type === "checkbox") answers[f.id] = val === true;
+      else if (f.type === "multiselect") { if (Array.isArray(val) && val.length) answers[f.id] = val as string[]; }
+      else if (!isEmpty(val)) answers[f.id] = f.type === "number" ? Number(val) : (val as string).trim();
+    }
+    onSubmit(info as unknown as ClientCompanyInformation, answers);
+  });
 
-        <section className={styles.card}>
-          <h2 className={styles.cardTitle}>Redes que quieres tener</h2>
-          <Chips form={form} name="targetNetworks" options={NETWORKS} testid="target-network" />
-        </section>
+  const lbl = (text: string, req: boolean) => text + (req ? " *" : "");
 
-        <section className={styles.card}>
-          <h2 className={styles.cardTitle}>Video</h2>
-          <FormField control={form.control} name="videoProduction" render={({ field }) => (
-            <FormItem>
-              <div className={styles.grid}>
-                {VIDEO_OPTIONS.map(([v, l]) => (
-                  <label key={v} className={styles.radio}>
-                    <input type="radio" name="videoProduction" value={v} checked={field.value === v}
-                      onChange={() => field.onChange(v)} data-testid={`radio-video-${v}`} />
+  const core = (key: ClientCoreFieldKey, label: string, required: boolean) => {
+    const name = `information.${key}`;
+    if (ARR[key]) {
+      const { opts, testid } = ARR[key];
+      return (
+        <FormField key={key} control={form.control} name={nm(name)} render={({ field }) => (
+          <FormItem data-testid={`field-core-${key}`}>
+            <FormLabel>{lbl(label, required)}</FormLabel>
+            <div className={styles.chips}>
+              {opts.map(([v, l]) => {
+                const arr = (field.value ?? []) as string[];
+                const on = arr.includes(v);
+                return (
+                  <label key={v} className={`${styles.chip} ${on ? styles.chipOn : ""}`}>
+                    <input type="checkbox" checked={on} data-testid={`checkbox-${testid}-${v}`}
+                      onChange={() => field.onChange(on ? arr.filter(x => x !== v) : [...arr, v])} />
                     {l}
                   </label>
-                ))}
-              </div>
-              <FormMessage />
-            </FormItem>
-          )} />
-        </section>
+                );
+              })}
+            </div>
+            <FormMessage />
+          </FormItem>
+        )} />
+      );
+    }
+    if (key === "videoProduction") {
+      return (
+        <FormField key={key} control={form.control} name={nm(name)} render={({ field }) => (
+          <FormItem data-testid={`field-core-${key}`}>
+            <FormLabel>{label}</FormLabel>
+            <div className={styles.grid}>
+              {VIDEO_OPTIONS.map(([v, l]) => (
+                <label key={v} className={styles.radio}>
+                  <input type="radio" name="videoProduction" value={v} checked={field.value === v}
+                    onChange={() => field.onChange(v)} data-testid={`radio-video-${v}`} />
+                  {l}
+                </label>
+              ))}
+            </div>
+            <FormMessage />
+          </FormItem>
+        )} />
+      );
+    }
+    const long = key === "goals" || key === "socialLinks";
+    return (
+      <FormField key={key} control={form.control} name={nm(name)} render={({ field }) => (
+        <FormItem data-testid={`field-core-${key}`}>
+          <FormLabel>{lbl(label, required)}</FormLabel>
+          <FormControl>
+            {long
+              ? <Textarea {...field} value={field.value ?? ""} rows={key === "goals" ? 5 : 3} data-testid={`input-${key}`} />
+              : <Input {...field} value={field.value ?? ""} type={key === "phone" ? "tel" : "text"} placeholder={key === "website" ? "https://" : ""} data-testid={`input-${key}`} />}
+          </FormControl>
+          <FormMessage />
+        </FormItem>
+      )} />
+    );
+  };
 
+  const extra = (f: ClientCustomField) => {
+    const name = `answers.${f.id}`;
+    return (
+      <FormField key={f.id} control={form.control} name={nm(name)} render={({ field }) => {
+        const tid = `extra-${f.id}`;
+        let control;
+        if (f.type === "textarea") control = <Textarea {...field} value={(field.value as string) ?? ""} rows={4} data-testid={`input-${tid}`} />;
+        else if (f.type === "select") control = (
+          <select className={styles.select} value={(field.value as string) ?? ""} onChange={e => field.onChange(e.target.value)} onBlur={field.onBlur} data-testid={`select-${tid}`}
+            style={{ width: "100%", minHeight: 44, padding: 10, borderRadius: 6, font: "inherit" }}>
+            <option value="">Elige una opcion</option>
+            {f.options.map(o => <option key={o} value={o}>{o}</option>)}
+          </select>
+        );
+        else if (f.type === "multiselect") control = (
+          <div className={styles.chips}>
+            {f.options.map((o, i) => {
+              const arr = (field.value ?? []) as string[];
+              const on = arr.includes(o);
+              return (
+                <label key={o} className={`${styles.chip} ${on ? styles.chipOn : ""}`}>
+                  <input type="checkbox" checked={on} data-testid={`checkbox-${tid}-${i}`} onChange={() => field.onChange(on ? arr.filter(x => x !== o) : [...arr, o])} />
+                  {o}
+                </label>
+              );
+            })}
+          </div>
+        );
+        else if (f.type === "checkbox") control = (
+          <label className={styles.radio}>
+            <input type="checkbox" checked={field.value === true} onChange={e => field.onChange(e.target.checked)} data-testid={`checkbox-${tid}`} />
+            {f.label}{f.required ? " *" : ""}
+          </label>
+        );
+        else control = <Input {...field} value={(field.value as string) ?? ""} type={{ text: "text", email: "email", url: "url", tel: "tel", number: "number", date: "date" }[f.type as string] ?? "text"} step={f.type === "number" ? "any" : undefined} data-testid={`input-${tid}`} />;
+        return (
+          <FormItem data-testid={`field-${tid}`}>
+            {f.type !== "checkbox" && <FormLabel>{lbl(f.label, f.required)}</FormLabel>}
+            <FormControl>{control}</FormControl>
+            <FormMessage />
+          </FormItem>
+        );
+      }} />
+    );
+  };
+
+  const fields = def.coreFields.filter(c => c.enabled);
+  const sectioned = !definition;
+  return (
+    <Form {...form}>
+      <form onSubmit={submit} data-testid="form-company-profile" noValidate>
+        {(definition?.description ?? "").trim() && <p className={styles.note} style={{ marginBottom: 12 }} data-testid="text-form-description">{definition!.description}</p>}
         <section className={styles.card}>
-          <h2 className={styles.cardTitle}>Plataformas de publicidad de interes</h2>
-          <Chips form={form} name="advertisingPlatforms" options={AD_PLATFORMS} testid="ad-platform" />
+          <h2 className={styles.cardTitle}>{def.title}</h2>
+          <div className={styles.grid} style={{ gap: 16 }}>
+            {fields.map(c => core(c.key, c.label, c.required))}
+            {def.customFields.map(extra)}
+          </div>
+          {sectioned && <p className={styles.note} style={{ marginTop: 10 }}>Los servicios son una lista de intereses. No contratan nada: el Crew confirmara contigo el alcance.</p>}
         </section>
-
-        <section className={styles.card}>
-          <h2 className={styles.cardTitle}>Servicios que te interesan</h2>
-          <Chips form={form} name="services" options={SERVICES} testid="service" />
-          <p className={styles.note} style={{ marginTop: 10 }}>
-            Es una lista de intereses. No contrata ningun servicio: el Crew confirmara contigo el alcance.
-          </p>
-        </section>
-
         {error && <p className={styles.err} role="alert" data-testid="text-submit-error">{error}</p>}
-        <button type="submit" className={styles.btn} disabled={submitting} data-testid="button-submit-profile" style={{ width: "100%" }}>
-          {submitting ? "Guardando..." : "Enviar perfil y entrar al portal"}
-        </button>
+        {!hideSubmit && (
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <button type={preview ? "button" : "submit"} className={styles.btn} disabled={submitting || preview} data-testid="button-submit-profile" style={{ flex: 1, minWidth: 160 }}>
+              {submitting ? "Guardando..." : (submitLabel ?? def.submitLabel)}
+            </button>
+            {onCancel && <button type="button" className={styles.btnGhost} style={{ color: "#f4f1ee" }} onClick={onCancel} disabled={submitting} data-testid="button-cancel-profile">Cancelar</button>}
+          </div>
+        )}
       </form>
     </Form>
   );

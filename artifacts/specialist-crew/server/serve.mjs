@@ -16,7 +16,7 @@ const EXACT_ROUTES = new Set(["/", "/about", "/contact", "/privacy", "/faq", "/t
 const PREFIX_ROUTES = ["/sign-in", "/sign-up", "/em/"];
 
 export function isSpaRoute(pathname) {
-  return EXACT_ROUTES.has(pathname) || PREFIX_ROUTES.some(prefix => pathname === prefix || pathname.startsWith(`${prefix}/`) || (prefix.endsWith("/") && pathname.startsWith(prefix)));
+  return /^\/formularios\/[a-f0-9-]{36}$/.test(pathname) || EXACT_ROUTES.has(pathname) || PREFIX_ROUTES.some(prefix => pathname === prefix || pathname.startsWith(`${prefix}/`) || (prefix.endsWith("/") && pathname.startsWith(prefix)));
 }
 
 function acceptsMarkdown(header = "") {
@@ -60,7 +60,7 @@ export function createAppServer(distDir) {
     }
     if (isSpaRoute(pathname) && existsSync(indexPath)) {
       let html = page ? injectStaticContent(readFileSync(indexPath, "utf8"), page) : readFileSync(indexPath, "utf8");
-      if (pathname === "/bienvenida") {
+      if (pathname === "/bienvenida" || pathname.startsWith("/formularios/")) {
         res.setHeader("X-Robots-Tag", "noindex, nofollow");
         res.setHeader("Referrer-Policy", "no-referrer");
         html = html.replace('<meta name="robots" content="index, follow" />', '<meta name="robots" content="noindex, nofollow" /><meta name="referrer" content="no-referrer" />');

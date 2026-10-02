@@ -8,6 +8,306 @@
 import * as zod from 'zod';
 
 
+export const listClientFormsResponseFormsItemDefinitionTitleMax = 200;
+
+export const listClientFormsResponseFormsItemDefinitionDescriptionMax = 2000;
+
+export const listClientFormsResponseFormsItemDefinitionSubmitLabelMax = 100;
+
+export const listClientFormsResponseFormsItemDefinitionCoreFieldsItemLabelMax = 150;
+
+export const listClientFormsResponseFormsItemDefinitionCoreFieldsMin = 2;
+export const listClientFormsResponseFormsItemDefinitionCoreFieldsMax = 12;
+
+export const listClientFormsResponseFormsItemDefinitionCustomFieldsItemIdRegExp = new RegExp('^[a-z][a-z0-9_]{0,39}$');
+export const listClientFormsResponseFormsItemDefinitionCustomFieldsItemLabelMax = 150;
+
+export const listClientFormsResponseFormsItemDefinitionCustomFieldsItemOptionsItemMax = 150;
+
+export const listClientFormsResponseFormsItemDefinitionCustomFieldsItemOptionsMax = 50;
+
+export const listClientFormsResponseFormsItemDefinitionCustomFieldsMax = 30;
+
+
+
+export const ListClientFormsResponse = zod.object({
+  "forms": zod.array(zod.object({
+  "id": zod.string(),
+  "definition": zod.object({
+  "title": zod.string().min(1).max(listClientFormsResponseFormsItemDefinitionTitleMax),
+  "description": zod.string().max(listClientFormsResponseFormsItemDefinitionDescriptionMax),
+  "submitLabel": zod.string().min(1).max(listClientFormsResponseFormsItemDefinitionSubmitLabelMax),
+  "coreFields": zod.array(zod.object({
+  "key": zod.enum(['companyName', 'contactName', 'phone', 'industry', 'website', 'socialLinks', 'currentNetworks', 'targetNetworks', 'videoProduction', 'advertisingPlatforms', 'services', 'goals']),
+  "label": zod.string().min(1).max(listClientFormsResponseFormsItemDefinitionCoreFieldsItemLabelMax),
+  "enabled": zod.boolean(),
+  "required": zod.boolean()
+})).min(listClientFormsResponseFormsItemDefinitionCoreFieldsMin).max(listClientFormsResponseFormsItemDefinitionCoreFieldsMax),
+  "customFields": zod.array(zod.object({
+  "id": zod.string().regex(listClientFormsResponseFormsItemDefinitionCustomFieldsItemIdRegExp),
+  "label": zod.string().min(1).max(listClientFormsResponseFormsItemDefinitionCustomFieldsItemLabelMax),
+  "type": zod.enum(['text', 'textarea', 'email', 'url', 'tel', 'number', 'date', 'select', 'multiselect', 'checkbox']),
+  "required": zod.boolean(),
+  "options": zod.array(zod.string().min(1).max(listClientFormsResponseFormsItemDefinitionCustomFieldsItemOptionsItemMax)).max(listClientFormsResponseFormsItemDefinitionCustomFieldsItemOptionsMax)
+})).max(listClientFormsResponseFormsItemDefinitionCustomFieldsMax)
+}),
+  "archived": zod.boolean(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+}))
+})
+
+
+export const createClientFormBodyTitleMax = 200;
+
+export const createClientFormBodyDescriptionMax = 2000;
+
+export const createClientFormBodySubmitLabelMax = 100;
+
+export const createClientFormBodyCoreFieldsItemLabelMax = 150;
+
+export const createClientFormBodyCoreFieldsMin = 2;
+export const createClientFormBodyCoreFieldsMax = 12;
+
+export const createClientFormBodyCustomFieldsItemIdRegExp = new RegExp('^[a-z][a-z0-9_]{0,39}$');
+export const createClientFormBodyCustomFieldsItemLabelMax = 150;
+
+export const createClientFormBodyCustomFieldsItemOptionsItemMax = 150;
+
+export const createClientFormBodyCustomFieldsItemOptionsMax = 50;
+
+export const createClientFormBodyCustomFieldsMax = 30;
+
+
+
+export const CreateClientFormBody = zod.object({
+  "title": zod.string().min(1).max(createClientFormBodyTitleMax),
+  "description": zod.string().max(createClientFormBodyDescriptionMax),
+  "submitLabel": zod.string().min(1).max(createClientFormBodySubmitLabelMax),
+  "coreFields": zod.array(zod.object({
+  "key": zod.enum(['companyName', 'contactName', 'phone', 'industry', 'website', 'socialLinks', 'currentNetworks', 'targetNetworks', 'videoProduction', 'advertisingPlatforms', 'services', 'goals']),
+  "label": zod.string().min(1).max(createClientFormBodyCoreFieldsItemLabelMax),
+  "enabled": zod.boolean(),
+  "required": zod.boolean()
+})).min(createClientFormBodyCoreFieldsMin).max(createClientFormBodyCoreFieldsMax),
+  "customFields": zod.array(zod.object({
+  "id": zod.string().regex(createClientFormBodyCustomFieldsItemIdRegExp),
+  "label": zod.string().min(1).max(createClientFormBodyCustomFieldsItemLabelMax),
+  "type": zod.enum(['text', 'textarea', 'email', 'url', 'tel', 'number', 'date', 'select', 'multiselect', 'checkbox']),
+  "required": zod.boolean(),
+  "options": zod.array(zod.string().min(1).max(createClientFormBodyCustomFieldsItemOptionsItemMax)).max(createClientFormBodyCustomFieldsItemOptionsMax)
+})).max(createClientFormBodyCustomFieldsMax)
+})
+
+export const createClientFormResponseFormDefinitionTitleMax = 200;
+
+export const createClientFormResponseFormDefinitionDescriptionMax = 2000;
+
+export const createClientFormResponseFormDefinitionSubmitLabelMax = 100;
+
+export const createClientFormResponseFormDefinitionCoreFieldsItemLabelMax = 150;
+
+export const createClientFormResponseFormDefinitionCoreFieldsMin = 2;
+export const createClientFormResponseFormDefinitionCoreFieldsMax = 12;
+
+export const createClientFormResponseFormDefinitionCustomFieldsItemIdRegExp = new RegExp('^[a-z][a-z0-9_]{0,39}$');
+export const createClientFormResponseFormDefinitionCustomFieldsItemLabelMax = 150;
+
+export const createClientFormResponseFormDefinitionCustomFieldsItemOptionsItemMax = 150;
+
+export const createClientFormResponseFormDefinitionCustomFieldsItemOptionsMax = 50;
+
+export const createClientFormResponseFormDefinitionCustomFieldsMax = 30;
+
+
+
+export const CreateClientFormResponse = zod.object({
+  "form": zod.object({
+  "id": zod.string(),
+  "definition": zod.object({
+  "title": zod.string().min(1).max(createClientFormResponseFormDefinitionTitleMax),
+  "description": zod.string().max(createClientFormResponseFormDefinitionDescriptionMax),
+  "submitLabel": zod.string().min(1).max(createClientFormResponseFormDefinitionSubmitLabelMax),
+  "coreFields": zod.array(zod.object({
+  "key": zod.enum(['companyName', 'contactName', 'phone', 'industry', 'website', 'socialLinks', 'currentNetworks', 'targetNetworks', 'videoProduction', 'advertisingPlatforms', 'services', 'goals']),
+  "label": zod.string().min(1).max(createClientFormResponseFormDefinitionCoreFieldsItemLabelMax),
+  "enabled": zod.boolean(),
+  "required": zod.boolean()
+})).min(createClientFormResponseFormDefinitionCoreFieldsMin).max(createClientFormResponseFormDefinitionCoreFieldsMax),
+  "customFields": zod.array(zod.object({
+  "id": zod.string().regex(createClientFormResponseFormDefinitionCustomFieldsItemIdRegExp),
+  "label": zod.string().min(1).max(createClientFormResponseFormDefinitionCustomFieldsItemLabelMax),
+  "type": zod.enum(['text', 'textarea', 'email', 'url', 'tel', 'number', 'date', 'select', 'multiselect', 'checkbox']),
+  "required": zod.boolean(),
+  "options": zod.array(zod.string().min(1).max(createClientFormResponseFormDefinitionCustomFieldsItemOptionsItemMax)).max(createClientFormResponseFormDefinitionCustomFieldsItemOptionsMax)
+})).max(createClientFormResponseFormDefinitionCustomFieldsMax)
+}),
+  "archived": zod.boolean(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+}),
+  "previewUrl": zod.string()
+})
+
+
+export const GetClientFormParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const getClientFormResponseFormDefinitionTitleMax = 200;
+
+export const getClientFormResponseFormDefinitionDescriptionMax = 2000;
+
+export const getClientFormResponseFormDefinitionSubmitLabelMax = 100;
+
+export const getClientFormResponseFormDefinitionCoreFieldsItemLabelMax = 150;
+
+export const getClientFormResponseFormDefinitionCoreFieldsMin = 2;
+export const getClientFormResponseFormDefinitionCoreFieldsMax = 12;
+
+export const getClientFormResponseFormDefinitionCustomFieldsItemIdRegExp = new RegExp('^[a-z][a-z0-9_]{0,39}$');
+export const getClientFormResponseFormDefinitionCustomFieldsItemLabelMax = 150;
+
+export const getClientFormResponseFormDefinitionCustomFieldsItemOptionsItemMax = 150;
+
+export const getClientFormResponseFormDefinitionCustomFieldsItemOptionsMax = 50;
+
+export const getClientFormResponseFormDefinitionCustomFieldsMax = 30;
+
+
+
+export const GetClientFormResponse = zod.object({
+  "form": zod.object({
+  "id": zod.string(),
+  "definition": zod.object({
+  "title": zod.string().min(1).max(getClientFormResponseFormDefinitionTitleMax),
+  "description": zod.string().max(getClientFormResponseFormDefinitionDescriptionMax),
+  "submitLabel": zod.string().min(1).max(getClientFormResponseFormDefinitionSubmitLabelMax),
+  "coreFields": zod.array(zod.object({
+  "key": zod.enum(['companyName', 'contactName', 'phone', 'industry', 'website', 'socialLinks', 'currentNetworks', 'targetNetworks', 'videoProduction', 'advertisingPlatforms', 'services', 'goals']),
+  "label": zod.string().min(1).max(getClientFormResponseFormDefinitionCoreFieldsItemLabelMax),
+  "enabled": zod.boolean(),
+  "required": zod.boolean()
+})).min(getClientFormResponseFormDefinitionCoreFieldsMin).max(getClientFormResponseFormDefinitionCoreFieldsMax),
+  "customFields": zod.array(zod.object({
+  "id": zod.string().regex(getClientFormResponseFormDefinitionCustomFieldsItemIdRegExp),
+  "label": zod.string().min(1).max(getClientFormResponseFormDefinitionCustomFieldsItemLabelMax),
+  "type": zod.enum(['text', 'textarea', 'email', 'url', 'tel', 'number', 'date', 'select', 'multiselect', 'checkbox']),
+  "required": zod.boolean(),
+  "options": zod.array(zod.string().min(1).max(getClientFormResponseFormDefinitionCustomFieldsItemOptionsItemMax)).max(getClientFormResponseFormDefinitionCustomFieldsItemOptionsMax)
+})).max(getClientFormResponseFormDefinitionCustomFieldsMax)
+}),
+  "archived": zod.boolean(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+}),
+  "previewUrl": zod.string()
+})
+
+
+export const UpdateClientFormParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const updateClientFormBodyTitleMax = 200;
+
+export const updateClientFormBodyDescriptionMax = 2000;
+
+export const updateClientFormBodySubmitLabelMax = 100;
+
+export const updateClientFormBodyCoreFieldsItemLabelMax = 150;
+
+export const updateClientFormBodyCoreFieldsMin = 2;
+export const updateClientFormBodyCoreFieldsMax = 12;
+
+export const updateClientFormBodyCustomFieldsItemIdRegExp = new RegExp('^[a-z][a-z0-9_]{0,39}$');
+export const updateClientFormBodyCustomFieldsItemLabelMax = 150;
+
+export const updateClientFormBodyCustomFieldsItemOptionsItemMax = 150;
+
+export const updateClientFormBodyCustomFieldsItemOptionsMax = 50;
+
+export const updateClientFormBodyCustomFieldsMax = 30;
+
+
+
+export const UpdateClientFormBody = zod.object({
+  "title": zod.string().min(1).max(updateClientFormBodyTitleMax),
+  "description": zod.string().max(updateClientFormBodyDescriptionMax),
+  "submitLabel": zod.string().min(1).max(updateClientFormBodySubmitLabelMax),
+  "coreFields": zod.array(zod.object({
+  "key": zod.enum(['companyName', 'contactName', 'phone', 'industry', 'website', 'socialLinks', 'currentNetworks', 'targetNetworks', 'videoProduction', 'advertisingPlatforms', 'services', 'goals']),
+  "label": zod.string().min(1).max(updateClientFormBodyCoreFieldsItemLabelMax),
+  "enabled": zod.boolean(),
+  "required": zod.boolean()
+})).min(updateClientFormBodyCoreFieldsMin).max(updateClientFormBodyCoreFieldsMax),
+  "customFields": zod.array(zod.object({
+  "id": zod.string().regex(updateClientFormBodyCustomFieldsItemIdRegExp),
+  "label": zod.string().min(1).max(updateClientFormBodyCustomFieldsItemLabelMax),
+  "type": zod.enum(['text', 'textarea', 'email', 'url', 'tel', 'number', 'date', 'select', 'multiselect', 'checkbox']),
+  "required": zod.boolean(),
+  "options": zod.array(zod.string().min(1).max(updateClientFormBodyCustomFieldsItemOptionsItemMax)).max(updateClientFormBodyCustomFieldsItemOptionsMax)
+})).max(updateClientFormBodyCustomFieldsMax)
+})
+
+export const updateClientFormResponseFormDefinitionTitleMax = 200;
+
+export const updateClientFormResponseFormDefinitionDescriptionMax = 2000;
+
+export const updateClientFormResponseFormDefinitionSubmitLabelMax = 100;
+
+export const updateClientFormResponseFormDefinitionCoreFieldsItemLabelMax = 150;
+
+export const updateClientFormResponseFormDefinitionCoreFieldsMin = 2;
+export const updateClientFormResponseFormDefinitionCoreFieldsMax = 12;
+
+export const updateClientFormResponseFormDefinitionCustomFieldsItemIdRegExp = new RegExp('^[a-z][a-z0-9_]{0,39}$');
+export const updateClientFormResponseFormDefinitionCustomFieldsItemLabelMax = 150;
+
+export const updateClientFormResponseFormDefinitionCustomFieldsItemOptionsItemMax = 150;
+
+export const updateClientFormResponseFormDefinitionCustomFieldsItemOptionsMax = 50;
+
+export const updateClientFormResponseFormDefinitionCustomFieldsMax = 30;
+
+
+
+export const UpdateClientFormResponse = zod.object({
+  "form": zod.object({
+  "id": zod.string(),
+  "definition": zod.object({
+  "title": zod.string().min(1).max(updateClientFormResponseFormDefinitionTitleMax),
+  "description": zod.string().max(updateClientFormResponseFormDefinitionDescriptionMax),
+  "submitLabel": zod.string().min(1).max(updateClientFormResponseFormDefinitionSubmitLabelMax),
+  "coreFields": zod.array(zod.object({
+  "key": zod.enum(['companyName', 'contactName', 'phone', 'industry', 'website', 'socialLinks', 'currentNetworks', 'targetNetworks', 'videoProduction', 'advertisingPlatforms', 'services', 'goals']),
+  "label": zod.string().min(1).max(updateClientFormResponseFormDefinitionCoreFieldsItemLabelMax),
+  "enabled": zod.boolean(),
+  "required": zod.boolean()
+})).min(updateClientFormResponseFormDefinitionCoreFieldsMin).max(updateClientFormResponseFormDefinitionCoreFieldsMax),
+  "customFields": zod.array(zod.object({
+  "id": zod.string().regex(updateClientFormResponseFormDefinitionCustomFieldsItemIdRegExp),
+  "label": zod.string().min(1).max(updateClientFormResponseFormDefinitionCustomFieldsItemLabelMax),
+  "type": zod.enum(['text', 'textarea', 'email', 'url', 'tel', 'number', 'date', 'select', 'multiselect', 'checkbox']),
+  "required": zod.boolean(),
+  "options": zod.array(zod.string().min(1).max(updateClientFormResponseFormDefinitionCustomFieldsItemOptionsItemMax)).max(updateClientFormResponseFormDefinitionCustomFieldsItemOptionsMax)
+})).max(updateClientFormResponseFormDefinitionCustomFieldsMax)
+}),
+  "archived": zod.boolean(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+}),
+  "previewUrl": zod.string()
+})
+
+
+export const ArchiveClientFormParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const ArchiveClientFormResponse = zod.void()
+
+
 export const listClientInvitationsResponseInvitationsItemProfileInformationCompanyNameMax = 200;
 
 export const listClientInvitationsResponseInvitationsItemProfileInformationContactNameMax = 200;
@@ -29,6 +329,32 @@ export const listClientInvitationsResponseInvitationsItemProfileInformationAdver
 export const listClientInvitationsResponseInvitationsItemProfileInformationServicesMax = 12;
 
 export const listClientInvitationsResponseInvitationsItemProfileInformationGoalsMax = 6000;
+
+export const listClientInvitationsResponseInvitationsItemProfileFormTitleMax = 200;
+
+export const listClientInvitationsResponseInvitationsItemProfileFormDescriptionMax = 2000;
+
+export const listClientInvitationsResponseInvitationsItemProfileFormSubmitLabelMax = 100;
+
+export const listClientInvitationsResponseInvitationsItemProfileFormCoreFieldsItemLabelMax = 150;
+
+export const listClientInvitationsResponseInvitationsItemProfileFormCoreFieldsMin = 2;
+export const listClientInvitationsResponseInvitationsItemProfileFormCoreFieldsMax = 12;
+
+export const listClientInvitationsResponseInvitationsItemProfileFormCustomFieldsItemIdRegExp = new RegExp('^[a-z][a-z0-9_]{0,39}$');
+export const listClientInvitationsResponseInvitationsItemProfileFormCustomFieldsItemLabelMax = 150;
+
+export const listClientInvitationsResponseInvitationsItemProfileFormCustomFieldsItemOptionsItemMax = 150;
+
+export const listClientInvitationsResponseInvitationsItemProfileFormCustomFieldsItemOptionsMax = 50;
+
+export const listClientInvitationsResponseInvitationsItemProfileFormCustomFieldsMax = 30;
+
+export const listClientInvitationsResponseInvitationsItemProfileAnswersOneMax = 6000;
+
+export const listClientInvitationsResponseInvitationsItemProfileAnswersFourItemMax = 150;
+
+export const listClientInvitationsResponseInvitationsItemProfileAnswersFourMax = 50;
 
 
 
@@ -57,7 +383,27 @@ export const ListClientInvitationsResponse = zod.object({
   "services": zod.array(zod.enum(['social_media', 'video', 'advertising', 'website', 'whatsapp_ai', 'email_automation', 'social_automation', 'blog', 'seo', 'crm', 'other'])).max(listClientInvitationsResponseInvitationsItemProfileInformationServicesMax),
   "goals": zod.string().max(listClientInvitationsResponseInvitationsItemProfileInformationGoalsMax)
 }),
-  "createdAt": zod.string()
+  "createdAt": zod.string(),
+  "updatedAt": zod.string().optional(),
+  "form": zod.object({
+  "title": zod.string().min(1).max(listClientInvitationsResponseInvitationsItemProfileFormTitleMax),
+  "description": zod.string().max(listClientInvitationsResponseInvitationsItemProfileFormDescriptionMax),
+  "submitLabel": zod.string().min(1).max(listClientInvitationsResponseInvitationsItemProfileFormSubmitLabelMax),
+  "coreFields": zod.array(zod.object({
+  "key": zod.enum(['companyName', 'contactName', 'phone', 'industry', 'website', 'socialLinks', 'currentNetworks', 'targetNetworks', 'videoProduction', 'advertisingPlatforms', 'services', 'goals']),
+  "label": zod.string().min(1).max(listClientInvitationsResponseInvitationsItemProfileFormCoreFieldsItemLabelMax),
+  "enabled": zod.boolean(),
+  "required": zod.boolean()
+})).min(listClientInvitationsResponseInvitationsItemProfileFormCoreFieldsMin).max(listClientInvitationsResponseInvitationsItemProfileFormCoreFieldsMax),
+  "customFields": zod.array(zod.object({
+  "id": zod.string().regex(listClientInvitationsResponseInvitationsItemProfileFormCustomFieldsItemIdRegExp),
+  "label": zod.string().min(1).max(listClientInvitationsResponseInvitationsItemProfileFormCustomFieldsItemLabelMax),
+  "type": zod.enum(['text', 'textarea', 'email', 'url', 'tel', 'number', 'date', 'select', 'multiselect', 'checkbox']),
+  "required": zod.boolean(),
+  "options": zod.array(zod.string().min(1).max(listClientInvitationsResponseInvitationsItemProfileFormCustomFieldsItemOptionsItemMax)).max(listClientInvitationsResponseInvitationsItemProfileFormCustomFieldsItemOptionsMax)
+})).max(listClientInvitationsResponseInvitationsItemProfileFormCustomFieldsMax)
+}).optional(),
+  "answers": zod.record(zod.string(), zod.union([zod.string().max(listClientInvitationsResponseInvitationsItemProfileAnswersOneMax),zod.number(),zod.boolean(),zod.array(zod.string().max(listClientInvitationsResponseInvitationsItemProfileAnswersFourItemMax)).max(listClientInvitationsResponseInvitationsItemProfileAnswersFourMax)])).optional()
 }).optional()
 }))
 })
@@ -71,13 +417,15 @@ export const createClientInvitationBodyCompanyNameMax = 200;
 
 export const CreateClientInvitationBody = zod.object({
   "email": zod.string().email().max(createClientInvitationBodyEmailMax),
-  "companyName": zod.string().min(1).max(createClientInvitationBodyCompanyNameMax)
+  "companyName": zod.string().min(1).max(createClientInvitationBodyCompanyNameMax),
+  "formId": zod.string().optional()
 })
 
 export const CreateClientInvitationResponse = zod.object({
   "id": zod.string(),
   "token": zod.string(),
-  "expiresAt": zod.string()
+  "expiresAt": zod.string(),
+  "url": zod.string().optional()
 })
 
 
@@ -97,10 +445,50 @@ export const CheckClientInvitationBody = zod.object({
   "token": zod.string().min(checkClientInvitationBodyTokenMin).max(checkClientInvitationBodyTokenMax)
 })
 
+export const checkClientInvitationResponseFormTitleMax = 200;
+
+export const checkClientInvitationResponseFormDescriptionMax = 2000;
+
+export const checkClientInvitationResponseFormSubmitLabelMax = 100;
+
+export const checkClientInvitationResponseFormCoreFieldsItemLabelMax = 150;
+
+export const checkClientInvitationResponseFormCoreFieldsMin = 2;
+export const checkClientInvitationResponseFormCoreFieldsMax = 12;
+
+export const checkClientInvitationResponseFormCustomFieldsItemIdRegExp = new RegExp('^[a-z][a-z0-9_]{0,39}$');
+export const checkClientInvitationResponseFormCustomFieldsItemLabelMax = 150;
+
+export const checkClientInvitationResponseFormCustomFieldsItemOptionsItemMax = 150;
+
+export const checkClientInvitationResponseFormCustomFieldsItemOptionsMax = 50;
+
+export const checkClientInvitationResponseFormCustomFieldsMax = 30;
+
+
+
 export const CheckClientInvitationResponse = zod.object({
   "companyName": zod.string(),
   "emailHint": zod.string(),
-  "expiresAt": zod.string()
+  "expiresAt": zod.string(),
+  "form": zod.object({
+  "title": zod.string().min(1).max(checkClientInvitationResponseFormTitleMax),
+  "description": zod.string().max(checkClientInvitationResponseFormDescriptionMax),
+  "submitLabel": zod.string().min(1).max(checkClientInvitationResponseFormSubmitLabelMax),
+  "coreFields": zod.array(zod.object({
+  "key": zod.enum(['companyName', 'contactName', 'phone', 'industry', 'website', 'socialLinks', 'currentNetworks', 'targetNetworks', 'videoProduction', 'advertisingPlatforms', 'services', 'goals']),
+  "label": zod.string().min(1).max(checkClientInvitationResponseFormCoreFieldsItemLabelMax),
+  "enabled": zod.boolean(),
+  "required": zod.boolean()
+})).min(checkClientInvitationResponseFormCoreFieldsMin).max(checkClientInvitationResponseFormCoreFieldsMax),
+  "customFields": zod.array(zod.object({
+  "id": zod.string().regex(checkClientInvitationResponseFormCustomFieldsItemIdRegExp),
+  "label": zod.string().min(1).max(checkClientInvitationResponseFormCustomFieldsItemLabelMax),
+  "type": zod.enum(['text', 'textarea', 'email', 'url', 'tel', 'number', 'date', 'select', 'multiselect', 'checkbox']),
+  "required": zod.boolean(),
+  "options": zod.array(zod.string().min(1).max(checkClientInvitationResponseFormCustomFieldsItemOptionsItemMax)).max(checkClientInvitationResponseFormCustomFieldsItemOptionsMax)
+})).max(checkClientInvitationResponseFormCustomFieldsMax)
+}).optional()
 })
 
 
@@ -129,6 +517,12 @@ export const completeClientOnboardingBodyInformationServicesMax = 12;
 
 export const completeClientOnboardingBodyInformationGoalsMax = 6000;
 
+export const completeClientOnboardingBodyAnswersOneMax = 6000;
+
+export const completeClientOnboardingBodyAnswersFourItemMax = 150;
+
+export const completeClientOnboardingBodyAnswersFourMax = 50;
+
 
 
 export const CompleteClientOnboardingBody = zod.object({
@@ -146,7 +540,8 @@ export const CompleteClientOnboardingBody = zod.object({
   "advertisingPlatforms": zod.array(zod.enum(['meta', 'google', 'pinterest', 'tiktok', 'linkedin', 'other'])).max(completeClientOnboardingBodyInformationAdvertisingPlatformsMax),
   "services": zod.array(zod.enum(['social_media', 'video', 'advertising', 'website', 'whatsapp_ai', 'email_automation', 'social_automation', 'blog', 'seo', 'crm', 'other'])).max(completeClientOnboardingBodyInformationServicesMax),
   "goals": zod.string().max(completeClientOnboardingBodyInformationGoalsMax)
-})
+}),
+  "answers": zod.record(zod.string(), zod.union([zod.string().max(completeClientOnboardingBodyAnswersOneMax),zod.number(),zod.boolean(),zod.array(zod.string().max(completeClientOnboardingBodyAnswersFourItemMax)).max(completeClientOnboardingBodyAnswersFourMax)])).optional()
 })
 
 export const completeClientOnboardingResponseInformationCompanyNameMax = 200;
@@ -171,6 +566,32 @@ export const completeClientOnboardingResponseInformationServicesMax = 12;
 
 export const completeClientOnboardingResponseInformationGoalsMax = 6000;
 
+export const completeClientOnboardingResponseFormTitleMax = 200;
+
+export const completeClientOnboardingResponseFormDescriptionMax = 2000;
+
+export const completeClientOnboardingResponseFormSubmitLabelMax = 100;
+
+export const completeClientOnboardingResponseFormCoreFieldsItemLabelMax = 150;
+
+export const completeClientOnboardingResponseFormCoreFieldsMin = 2;
+export const completeClientOnboardingResponseFormCoreFieldsMax = 12;
+
+export const completeClientOnboardingResponseFormCustomFieldsItemIdRegExp = new RegExp('^[a-z][a-z0-9_]{0,39}$');
+export const completeClientOnboardingResponseFormCustomFieldsItemLabelMax = 150;
+
+export const completeClientOnboardingResponseFormCustomFieldsItemOptionsItemMax = 150;
+
+export const completeClientOnboardingResponseFormCustomFieldsItemOptionsMax = 50;
+
+export const completeClientOnboardingResponseFormCustomFieldsMax = 30;
+
+export const completeClientOnboardingResponseAnswersOneMax = 6000;
+
+export const completeClientOnboardingResponseAnswersFourItemMax = 150;
+
+export const completeClientOnboardingResponseAnswersFourMax = 50;
+
 
 
 export const CompleteClientOnboardingResponse = zod.object({
@@ -190,7 +611,166 @@ export const CompleteClientOnboardingResponse = zod.object({
   "services": zod.array(zod.enum(['social_media', 'video', 'advertising', 'website', 'whatsapp_ai', 'email_automation', 'social_automation', 'blog', 'seo', 'crm', 'other'])).max(completeClientOnboardingResponseInformationServicesMax),
   "goals": zod.string().max(completeClientOnboardingResponseInformationGoalsMax)
 }),
-  "createdAt": zod.string()
+  "createdAt": zod.string(),
+  "updatedAt": zod.string().optional(),
+  "form": zod.object({
+  "title": zod.string().min(1).max(completeClientOnboardingResponseFormTitleMax),
+  "description": zod.string().max(completeClientOnboardingResponseFormDescriptionMax),
+  "submitLabel": zod.string().min(1).max(completeClientOnboardingResponseFormSubmitLabelMax),
+  "coreFields": zod.array(zod.object({
+  "key": zod.enum(['companyName', 'contactName', 'phone', 'industry', 'website', 'socialLinks', 'currentNetworks', 'targetNetworks', 'videoProduction', 'advertisingPlatforms', 'services', 'goals']),
+  "label": zod.string().min(1).max(completeClientOnboardingResponseFormCoreFieldsItemLabelMax),
+  "enabled": zod.boolean(),
+  "required": zod.boolean()
+})).min(completeClientOnboardingResponseFormCoreFieldsMin).max(completeClientOnboardingResponseFormCoreFieldsMax),
+  "customFields": zod.array(zod.object({
+  "id": zod.string().regex(completeClientOnboardingResponseFormCustomFieldsItemIdRegExp),
+  "label": zod.string().min(1).max(completeClientOnboardingResponseFormCustomFieldsItemLabelMax),
+  "type": zod.enum(['text', 'textarea', 'email', 'url', 'tel', 'number', 'date', 'select', 'multiselect', 'checkbox']),
+  "required": zod.boolean(),
+  "options": zod.array(zod.string().min(1).max(completeClientOnboardingResponseFormCustomFieldsItemOptionsItemMax)).max(completeClientOnboardingResponseFormCustomFieldsItemOptionsMax)
+})).max(completeClientOnboardingResponseFormCustomFieldsMax)
+}).optional(),
+  "answers": zod.record(zod.string(), zod.union([zod.string().max(completeClientOnboardingResponseAnswersOneMax),zod.number(),zod.boolean(),zod.array(zod.string().max(completeClientOnboardingResponseAnswersFourItemMax)).max(completeClientOnboardingResponseAnswersFourMax)])).optional()
+})
+
+
+export const updateClientCompanyProfileBodyInformationCompanyNameMax = 200;
+
+export const updateClientCompanyProfileBodyInformationContactNameMax = 200;
+
+export const updateClientCompanyProfileBodyInformationPhoneMax = 80;
+
+export const updateClientCompanyProfileBodyInformationIndustryMax = 200;
+
+export const updateClientCompanyProfileBodyInformationWebsiteMax = 500;
+
+export const updateClientCompanyProfileBodyInformationSocialLinksMax = 4000;
+
+export const updateClientCompanyProfileBodyInformationCurrentNetworksMax = 10;
+
+export const updateClientCompanyProfileBodyInformationTargetNetworksMax = 10;
+
+export const updateClientCompanyProfileBodyInformationAdvertisingPlatformsMax = 10;
+
+export const updateClientCompanyProfileBodyInformationServicesMax = 12;
+
+export const updateClientCompanyProfileBodyInformationGoalsMax = 6000;
+
+export const updateClientCompanyProfileBodyAnswersOneMax = 6000;
+
+export const updateClientCompanyProfileBodyAnswersFourItemMax = 150;
+
+export const updateClientCompanyProfileBodyAnswersFourMax = 50;
+
+
+
+export const UpdateClientCompanyProfileBody = zod.object({
+  "information": zod.object({
+  "companyName": zod.string().min(1).max(updateClientCompanyProfileBodyInformationCompanyNameMax),
+  "contactName": zod.string().min(1).max(updateClientCompanyProfileBodyInformationContactNameMax),
+  "phone": zod.string().max(updateClientCompanyProfileBodyInformationPhoneMax),
+  "industry": zod.string().max(updateClientCompanyProfileBodyInformationIndustryMax),
+  "website": zod.string().max(updateClientCompanyProfileBodyInformationWebsiteMax),
+  "socialLinks": zod.string().max(updateClientCompanyProfileBodyInformationSocialLinksMax),
+  "currentNetworks": zod.array(zod.enum(['facebook', 'instagram', 'tiktok', 'youtube', 'linkedin', 'pinterest', 'x', 'whatsapp', 'other'])).max(updateClientCompanyProfileBodyInformationCurrentNetworksMax),
+  "targetNetworks": zod.array(zod.enum(['facebook', 'instagram', 'tiktok', 'youtube', 'linkedin', 'pinterest', 'x', 'whatsapp', 'other'])).max(updateClientCompanyProfileBodyInformationTargetNetworksMax),
+  "videoProduction": zod.enum(['client', 'crew', 'both', 'none', 'undecided']),
+  "advertisingPlatforms": zod.array(zod.enum(['meta', 'google', 'pinterest', 'tiktok', 'linkedin', 'other'])).max(updateClientCompanyProfileBodyInformationAdvertisingPlatformsMax),
+  "services": zod.array(zod.enum(['social_media', 'video', 'advertising', 'website', 'whatsapp_ai', 'email_automation', 'social_automation', 'blog', 'seo', 'crm', 'other'])).max(updateClientCompanyProfileBodyInformationServicesMax),
+  "goals": zod.string().max(updateClientCompanyProfileBodyInformationGoalsMax)
+}),
+  "answers": zod.record(zod.string(), zod.union([zod.string().max(updateClientCompanyProfileBodyAnswersOneMax),zod.number(),zod.boolean(),zod.array(zod.string().max(updateClientCompanyProfileBodyAnswersFourItemMax)).max(updateClientCompanyProfileBodyAnswersFourMax)]))
+})
+
+export const updateClientCompanyProfileResponseInformationCompanyNameMax = 200;
+
+export const updateClientCompanyProfileResponseInformationContactNameMax = 200;
+
+export const updateClientCompanyProfileResponseInformationPhoneMax = 80;
+
+export const updateClientCompanyProfileResponseInformationIndustryMax = 200;
+
+export const updateClientCompanyProfileResponseInformationWebsiteMax = 500;
+
+export const updateClientCompanyProfileResponseInformationSocialLinksMax = 4000;
+
+export const updateClientCompanyProfileResponseInformationCurrentNetworksMax = 10;
+
+export const updateClientCompanyProfileResponseInformationTargetNetworksMax = 10;
+
+export const updateClientCompanyProfileResponseInformationAdvertisingPlatformsMax = 10;
+
+export const updateClientCompanyProfileResponseInformationServicesMax = 12;
+
+export const updateClientCompanyProfileResponseInformationGoalsMax = 6000;
+
+export const updateClientCompanyProfileResponseFormTitleMax = 200;
+
+export const updateClientCompanyProfileResponseFormDescriptionMax = 2000;
+
+export const updateClientCompanyProfileResponseFormSubmitLabelMax = 100;
+
+export const updateClientCompanyProfileResponseFormCoreFieldsItemLabelMax = 150;
+
+export const updateClientCompanyProfileResponseFormCoreFieldsMin = 2;
+export const updateClientCompanyProfileResponseFormCoreFieldsMax = 12;
+
+export const updateClientCompanyProfileResponseFormCustomFieldsItemIdRegExp = new RegExp('^[a-z][a-z0-9_]{0,39}$');
+export const updateClientCompanyProfileResponseFormCustomFieldsItemLabelMax = 150;
+
+export const updateClientCompanyProfileResponseFormCustomFieldsItemOptionsItemMax = 150;
+
+export const updateClientCompanyProfileResponseFormCustomFieldsItemOptionsMax = 50;
+
+export const updateClientCompanyProfileResponseFormCustomFieldsMax = 30;
+
+export const updateClientCompanyProfileResponseAnswersOneMax = 6000;
+
+export const updateClientCompanyProfileResponseAnswersFourItemMax = 150;
+
+export const updateClientCompanyProfileResponseAnswersFourMax = 50;
+
+
+
+export const UpdateClientCompanyProfileResponse = zod.object({
+  "userId": zod.string(),
+  "companyName": zod.string(),
+  "information": zod.object({
+  "companyName": zod.string().min(1).max(updateClientCompanyProfileResponseInformationCompanyNameMax),
+  "contactName": zod.string().min(1).max(updateClientCompanyProfileResponseInformationContactNameMax),
+  "phone": zod.string().max(updateClientCompanyProfileResponseInformationPhoneMax),
+  "industry": zod.string().max(updateClientCompanyProfileResponseInformationIndustryMax),
+  "website": zod.string().max(updateClientCompanyProfileResponseInformationWebsiteMax),
+  "socialLinks": zod.string().max(updateClientCompanyProfileResponseInformationSocialLinksMax),
+  "currentNetworks": zod.array(zod.enum(['facebook', 'instagram', 'tiktok', 'youtube', 'linkedin', 'pinterest', 'x', 'whatsapp', 'other'])).max(updateClientCompanyProfileResponseInformationCurrentNetworksMax),
+  "targetNetworks": zod.array(zod.enum(['facebook', 'instagram', 'tiktok', 'youtube', 'linkedin', 'pinterest', 'x', 'whatsapp', 'other'])).max(updateClientCompanyProfileResponseInformationTargetNetworksMax),
+  "videoProduction": zod.enum(['client', 'crew', 'both', 'none', 'undecided']),
+  "advertisingPlatforms": zod.array(zod.enum(['meta', 'google', 'pinterest', 'tiktok', 'linkedin', 'other'])).max(updateClientCompanyProfileResponseInformationAdvertisingPlatformsMax),
+  "services": zod.array(zod.enum(['social_media', 'video', 'advertising', 'website', 'whatsapp_ai', 'email_automation', 'social_automation', 'blog', 'seo', 'crm', 'other'])).max(updateClientCompanyProfileResponseInformationServicesMax),
+  "goals": zod.string().max(updateClientCompanyProfileResponseInformationGoalsMax)
+}),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string().optional(),
+  "form": zod.object({
+  "title": zod.string().min(1).max(updateClientCompanyProfileResponseFormTitleMax),
+  "description": zod.string().max(updateClientCompanyProfileResponseFormDescriptionMax),
+  "submitLabel": zod.string().min(1).max(updateClientCompanyProfileResponseFormSubmitLabelMax),
+  "coreFields": zod.array(zod.object({
+  "key": zod.enum(['companyName', 'contactName', 'phone', 'industry', 'website', 'socialLinks', 'currentNetworks', 'targetNetworks', 'videoProduction', 'advertisingPlatforms', 'services', 'goals']),
+  "label": zod.string().min(1).max(updateClientCompanyProfileResponseFormCoreFieldsItemLabelMax),
+  "enabled": zod.boolean(),
+  "required": zod.boolean()
+})).min(updateClientCompanyProfileResponseFormCoreFieldsMin).max(updateClientCompanyProfileResponseFormCoreFieldsMax),
+  "customFields": zod.array(zod.object({
+  "id": zod.string().regex(updateClientCompanyProfileResponseFormCustomFieldsItemIdRegExp),
+  "label": zod.string().min(1).max(updateClientCompanyProfileResponseFormCustomFieldsItemLabelMax),
+  "type": zod.enum(['text', 'textarea', 'email', 'url', 'tel', 'number', 'date', 'select', 'multiselect', 'checkbox']),
+  "required": zod.boolean(),
+  "options": zod.array(zod.string().min(1).max(updateClientCompanyProfileResponseFormCustomFieldsItemOptionsItemMax)).max(updateClientCompanyProfileResponseFormCustomFieldsItemOptionsMax)
+})).max(updateClientCompanyProfileResponseFormCustomFieldsMax)
+}).optional(),
+  "answers": zod.record(zod.string(), zod.union([zod.string().max(updateClientCompanyProfileResponseAnswersOneMax),zod.number(),zod.boolean(),zod.array(zod.string().max(updateClientCompanyProfileResponseAnswersFourItemMax)).max(updateClientCompanyProfileResponseAnswersFourMax)])).optional()
 })
 
 
@@ -216,6 +796,32 @@ export const getClientCompanyProfileResponseProfileOneInformationServicesMax = 1
 
 export const getClientCompanyProfileResponseProfileOneInformationGoalsMax = 6000;
 
+export const getClientCompanyProfileResponseProfileOneFormTitleMax = 200;
+
+export const getClientCompanyProfileResponseProfileOneFormDescriptionMax = 2000;
+
+export const getClientCompanyProfileResponseProfileOneFormSubmitLabelMax = 100;
+
+export const getClientCompanyProfileResponseProfileOneFormCoreFieldsItemLabelMax = 150;
+
+export const getClientCompanyProfileResponseProfileOneFormCoreFieldsMin = 2;
+export const getClientCompanyProfileResponseProfileOneFormCoreFieldsMax = 12;
+
+export const getClientCompanyProfileResponseProfileOneFormCustomFieldsItemIdRegExp = new RegExp('^[a-z][a-z0-9_]{0,39}$');
+export const getClientCompanyProfileResponseProfileOneFormCustomFieldsItemLabelMax = 150;
+
+export const getClientCompanyProfileResponseProfileOneFormCustomFieldsItemOptionsItemMax = 150;
+
+export const getClientCompanyProfileResponseProfileOneFormCustomFieldsItemOptionsMax = 50;
+
+export const getClientCompanyProfileResponseProfileOneFormCustomFieldsMax = 30;
+
+export const getClientCompanyProfileResponseProfileOneAnswersOneMax = 6000;
+
+export const getClientCompanyProfileResponseProfileOneAnswersFourItemMax = 150;
+
+export const getClientCompanyProfileResponseProfileOneAnswersFourMax = 50;
+
 
 
 export const GetClientCompanyProfileResponse = zod.object({
@@ -236,7 +842,27 @@ export const GetClientCompanyProfileResponse = zod.object({
   "services": zod.array(zod.enum(['social_media', 'video', 'advertising', 'website', 'whatsapp_ai', 'email_automation', 'social_automation', 'blog', 'seo', 'crm', 'other'])).max(getClientCompanyProfileResponseProfileOneInformationServicesMax),
   "goals": zod.string().max(getClientCompanyProfileResponseProfileOneInformationGoalsMax)
 }),
-  "createdAt": zod.string()
+  "createdAt": zod.string(),
+  "updatedAt": zod.string().optional(),
+  "form": zod.object({
+  "title": zod.string().min(1).max(getClientCompanyProfileResponseProfileOneFormTitleMax),
+  "description": zod.string().max(getClientCompanyProfileResponseProfileOneFormDescriptionMax),
+  "submitLabel": zod.string().min(1).max(getClientCompanyProfileResponseProfileOneFormSubmitLabelMax),
+  "coreFields": zod.array(zod.object({
+  "key": zod.enum(['companyName', 'contactName', 'phone', 'industry', 'website', 'socialLinks', 'currentNetworks', 'targetNetworks', 'videoProduction', 'advertisingPlatforms', 'services', 'goals']),
+  "label": zod.string().min(1).max(getClientCompanyProfileResponseProfileOneFormCoreFieldsItemLabelMax),
+  "enabled": zod.boolean(),
+  "required": zod.boolean()
+})).min(getClientCompanyProfileResponseProfileOneFormCoreFieldsMin).max(getClientCompanyProfileResponseProfileOneFormCoreFieldsMax),
+  "customFields": zod.array(zod.object({
+  "id": zod.string().regex(getClientCompanyProfileResponseProfileOneFormCustomFieldsItemIdRegExp),
+  "label": zod.string().min(1).max(getClientCompanyProfileResponseProfileOneFormCustomFieldsItemLabelMax),
+  "type": zod.enum(['text', 'textarea', 'email', 'url', 'tel', 'number', 'date', 'select', 'multiselect', 'checkbox']),
+  "required": zod.boolean(),
+  "options": zod.array(zod.string().min(1).max(getClientCompanyProfileResponseProfileOneFormCustomFieldsItemOptionsItemMax)).max(getClientCompanyProfileResponseProfileOneFormCustomFieldsItemOptionsMax)
+})).max(getClientCompanyProfileResponseProfileOneFormCustomFieldsMax)
+}).optional(),
+  "answers": zod.record(zod.string(), zod.union([zod.string().max(getClientCompanyProfileResponseProfileOneAnswersOneMax),zod.number(),zod.boolean(),zod.array(zod.string().max(getClientCompanyProfileResponseProfileOneAnswersFourItemMax)).max(getClientCompanyProfileResponseProfileOneAnswersFourMax)])).optional()
 }),zod.null()])
 })
 

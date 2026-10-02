@@ -4,7 +4,7 @@ import { SignIn, SignUp, useUser, useClerk } from "@clerk/react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   useCheckClientInvitation, useCompleteClientOnboarding, getGetClientCompanyProfileQueryKey,
-  type ClientInvitationPreview,
+  type ClientInvitationPreview, type ClientCustomAnswers,
 } from "@workspace/api-client-react";
 import Seo from "../components/Seo";
 import CompanyProfileForm from "../components/onboarding/CompanyProfileForm";
@@ -56,10 +56,10 @@ export default function Bienvenida() {
     check.mutate({ data: { token } }, { onSuccess: setPreview });
   }, [token, check]);
 
-  const submit = (information: Parameters<typeof complete.mutate>[0]["data"]["information"]) => {
+  const submit = (information: Parameters<typeof complete.mutate>[0]["data"]["information"], answers: ClientCustomAnswers) => {
     if (!token) return;
     setSubmitErr(null);
-    complete.mutate({ data: { token, information } }, {
+    complete.mutate({ data: { token, information, answers } }, {
       onSuccess: async () => {
         try { sessionStorage.removeItem("sc_client_invitation"); } catch {}
         await qc.invalidateQueries({ queryKey: getGetClientCompanyProfileQueryKey() });
@@ -110,7 +110,7 @@ export default function Bienvenida() {
                 data-testid="button-change-account" onClick={() => signOut({ redirectUrl: returnUrl })}>Cambiar de cuenta</button>
             </div>
             <p className={styles.note} style={{ marginBottom: 12 }} data-testid="text-step-profile">Paso 2: perfil de tu empresa. Se guarda al enviar todo el formulario.</p>
-            <CompanyProfileForm defaultCompany={preview.companyName} submitting={complete.isPending} error={submitErr} onSubmit={submit} />
+            <CompanyProfileForm definition={preview.form} defaultCompany={preview.companyName} submitting={complete.isPending} error={submitErr} onSubmit={submit} />
           </>
         )}
       </>

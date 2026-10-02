@@ -13,6 +13,7 @@ const Portal = lazy(() => import("./pages/Portal"));
 const Admin = lazy(() => import("./pages/Admin"));
 const AuthCallback = lazy(() => import("./pages/AuthCallback"));
 const Bienvenida = lazy(() => import("./pages/Bienvenida"));
+const FormPreview = lazy(() => import("./pages/FormPreview"));
 const Contact = lazy(() => import("./pages/Contact"));
 const About = lazy(() => import("./pages/About"));
 const Privacy = lazy(() => import("./pages/Privacy"));
@@ -127,6 +128,7 @@ function Router() {
             <Route path="/login">{() => { window.location.replace(`${basePath}/sign-in`); return null; }}</Route>
             <Route path="/signup">{() => { window.location.replace(`${basePath}/sign-up`); return null; }}</Route>
             <Route path="/bienvenida" component={Bienvenida} />
+            <Route path="/formularios/:id" component={FormPreview} />
             <Route path="/portal" component={Portal} />
             <Route path="/admin" component={Admin} />
             <Route path="/contact" component={Contact} />

@@ -22,12 +22,16 @@ import type {
 import type {
   ClientCompanyProfile,
   ClientCompanyProfileResponse,
+  ClientFormDefinition,
+  ClientFormList,
+  ClientFormResult,
   ClientInvitationCreated,
   ClientInvitationInput,
   ClientInvitationList,
   ClientInvitationPreview,
   ClientInvitationToken,
   ClientOnboardingInput,
+  ClientProfileUpdate,
   ErrorResponse,
   HealthStatus,
   PortalData,
@@ -61,6 +65,341 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getListClientFormsUrl = () => {
+
+
+
+
+  return `/api/client-onboarding/forms`
+}
+
+export const listClientForms = async ( options?: RequestInit): Promise<ClientFormList> => {
+
+  return customFetch<ClientFormList>(getListClientFormsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListClientFormsQueryKey = () => {
+    return [
+    `/api/client-onboarding/forms`
+    ] as const;
+    }
+
+
+export const getListClientFormsQueryOptions = <TData = Awaited<ReturnType<typeof listClientForms>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listClientForms>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListClientFormsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listClientForms>>> = ({ signal }) => listClientForms({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listClientForms>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListClientFormsQueryResult = NonNullable<Awaited<ReturnType<typeof listClientForms>>>
+export type ListClientFormsQueryError = ErrorType<unknown>
+
+
+
+export function useListClientForms<TData = Awaited<ReturnType<typeof listClientForms>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listClientForms>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListClientFormsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateClientFormUrl = () => {
+
+
+
+
+  return `/api/client-onboarding/forms`
+}
+
+export const createClientForm = async (clientFormDefinition: ClientFormDefinition, options?: RequestInit): Promise<ClientFormResult> => {
+
+  return customFetch<ClientFormResult>(getCreateClientFormUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(clientFormDefinition)
+  }
+);}
+
+
+
+
+export const getCreateClientFormMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createClientForm>>, TError,{data: BodyType<ClientFormDefinition>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createClientForm>>, TError,{data: BodyType<ClientFormDefinition>}, TContext> => {
+
+const mutationKey = ['createClientForm'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createClientForm>>, {data: BodyType<ClientFormDefinition>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createClientForm(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateClientFormMutationResult = NonNullable<Awaited<ReturnType<typeof createClientForm>>>
+    export type CreateClientFormMutationBody = BodyType<ClientFormDefinition>
+    export type CreateClientFormMutationError = ErrorType<unknown>
+
+    export const useCreateClientForm = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createClientForm>>, TError,{data: BodyType<ClientFormDefinition>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createClientForm>>,
+        TError,
+        {data: BodyType<ClientFormDefinition>},
+        TContext
+      > => {
+      return useMutation(getCreateClientFormMutationOptions(options));
+    }
+
+export const getGetClientFormUrl = (id: string,) => {
+
+
+
+
+  return `/api/client-onboarding/forms/${id}`
+}
+
+export const getClientForm = async (id: string, options?: RequestInit): Promise<ClientFormResult> => {
+
+  return customFetch<ClientFormResult>(getGetClientFormUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetClientFormQueryKey = (id: string,) => {
+    return [
+    `/api/client-onboarding/forms/${id}`
+    ] as const;
+    }
+
+
+export const getGetClientFormQueryOptions = <TData = Awaited<ReturnType<typeof getClientForm>>, TError = ErrorType<unknown>>(id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getClientForm>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetClientFormQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getClientForm>>> = ({ signal }) => getClientForm(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getClientForm>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetClientFormQueryResult = NonNullable<Awaited<ReturnType<typeof getClientForm>>>
+export type GetClientFormQueryError = ErrorType<unknown>
+
+
+
+export function useGetClientForm<TData = Awaited<ReturnType<typeof getClientForm>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getClientForm>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetClientFormQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateClientFormUrl = (id: string,) => {
+
+
+
+
+  return `/api/client-onboarding/forms/${id}`
+}
+
+export const updateClientForm = async (id: string,
+    clientFormDefinition: ClientFormDefinition, options?: RequestInit): Promise<ClientFormResult> => {
+
+  return customFetch<ClientFormResult>(getUpdateClientFormUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(clientFormDefinition)
+  }
+);}
+
+
+
+
+export const getUpdateClientFormMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateClientForm>>, TError,{id: string;data: BodyType<ClientFormDefinition>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateClientForm>>, TError,{id: string;data: BodyType<ClientFormDefinition>}, TContext> => {
+
+const mutationKey = ['updateClientForm'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateClientForm>>, {id: string;data: BodyType<ClientFormDefinition>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateClientForm(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateClientFormMutationResult = NonNullable<Awaited<ReturnType<typeof updateClientForm>>>
+    export type UpdateClientFormMutationBody = BodyType<ClientFormDefinition>
+    export type UpdateClientFormMutationError = ErrorType<unknown>
+
+    export const useUpdateClientForm = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateClientForm>>, TError,{id: string;data: BodyType<ClientFormDefinition>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateClientForm>>,
+        TError,
+        {id: string;data: BodyType<ClientFormDefinition>},
+        TContext
+      > => {
+      return useMutation(getUpdateClientFormMutationOptions(options));
+    }
+
+export const getArchiveClientFormUrl = (id: string,) => {
+
+
+
+
+  return `/api/client-onboarding/forms/${id}`
+}
+
+export const archiveClientForm = async (id: string, options?: RequestInit): Promise<void> => {
+
+  return customFetch<void>(getArchiveClientFormUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+export const getArchiveClientFormMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof archiveClientForm>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof archiveClientForm>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['archiveClientForm'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof archiveClientForm>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  archiveClientForm(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ArchiveClientFormMutationResult = NonNullable<Awaited<ReturnType<typeof archiveClientForm>>>
+
+    export type ArchiveClientFormMutationError = ErrorType<unknown>
+
+    export const useArchiveClientForm = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof archiveClientForm>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof archiveClientForm>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      return useMutation(getArchiveClientFormMutationOptions(options));
+    }
 
 export const getListClientInvitationsUrl = () => {
 
@@ -387,6 +726,70 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getCompleteClientOnboardingMutationOptions(options));
+    }
+
+export const getUpdateClientCompanyProfileUrl = () => {
+
+
+
+
+  return `/api/client-onboarding/profile`
+}
+
+export const updateClientCompanyProfile = async (clientProfileUpdate: ClientProfileUpdate, options?: RequestInit): Promise<ClientCompanyProfile> => {
+
+  return customFetch<ClientCompanyProfile>(getUpdateClientCompanyProfileUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(clientProfileUpdate)
+  }
+);}
+
+
+
+
+export const getUpdateClientCompanyProfileMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateClientCompanyProfile>>, TError,{data: BodyType<ClientProfileUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateClientCompanyProfile>>, TError,{data: BodyType<ClientProfileUpdate>}, TContext> => {
+
+const mutationKey = ['updateClientCompanyProfile'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateClientCompanyProfile>>, {data: BodyType<ClientProfileUpdate>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  updateClientCompanyProfile(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateClientCompanyProfileMutationResult = NonNullable<Awaited<ReturnType<typeof updateClientCompanyProfile>>>
+    export type UpdateClientCompanyProfileMutationBody = BodyType<ClientProfileUpdate>
+    export type UpdateClientCompanyProfileMutationError = ErrorType<unknown>
+
+    export const useUpdateClientCompanyProfile = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateClientCompanyProfile>>, TError,{data: BodyType<ClientProfileUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateClientCompanyProfile>>,
+        TError,
+        {data: BodyType<ClientProfileUpdate>},
+        TContext
+      > => {
+      return useMutation(getUpdateClientCompanyProfileMutationOptions(options));
     }
 
 export const getGetClientCompanyProfileUrl = () => {

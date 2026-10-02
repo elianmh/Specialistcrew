@@ -5,9 +5,11 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { ClientFormDefinition } from './clientFormDefinition';
 
 export interface ClientInvitationPreview {
   companyName: string;
   emailHint: string;
   expiresAt: string;
+  form?: ClientFormDefinition;
 }

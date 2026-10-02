@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
-  useListClientInvitations, useCreateClientInvitation, useRevokeClientInvitation,
+  useListClientInvitations, useListClientForms, useCreateClientInvitation, useRevokeClientInvitation,
   getListClientInvitationsQueryKey,
 } from "@workspace/api-client-react";
 import { apiErrorMessage, invitationUrl } from "../../lib/onboarding";
+import { formPreviewUrl } from "../../lib/clientForm";
+import { PreviewLinkPanel } from "./FormTemplateManager";
 import ProfileDetails from "./ProfileDetails";
 import styles from "../../styles/onboarding.module.css";
 
@@ -12,7 +14,10 @@ const STATUS: Record<string, string> = { pending: "Pendiente", accepted: "Comple
 
 export default function InvitationManager({ onProfilesChanged }: { onProfilesChanged: () => void }) {
   const qc = useQueryClient();
-  const list = useListClientInvitations();
+  const list = useListClientInvitations({ query: { queryKey: getListClientInvitationsQueryKey(), refetchInterval: 30000, refetchOnWindowFocus: true } });
+  const forms = useListClientForms();
+  const [formId, setFormId] = useState("");
+  const templates = (forms.data?.forms ?? []).filter(f => !f.archived);
   const create = useCreateClientInvitation();
   const revoke = useRevokeClientInvitation();
   const [email, setEmail] = useState("");
@@ -39,8 +44,8 @@ export default function InvitationManager({ onProfilesChanged }: { onProfilesCha
     e.preventDefault();
     setFormErr("");
     if (!/^\S+@\S+\.\S+$/.test(email.trim()) || !company.trim()) { setFormErr("Escribe un email valido y el nombre de la empresa."); return; }
-    create.mutate({ data: { email: email.trim(), companyName: company.trim() } }, {
-      onSuccess: (r) => { setLink(invitationUrl(r.token)); setCopied(false); setEmail(""); setCompany(""); refresh(); },
+    create.mutate({ data: { email: email.trim(), companyName: company.trim(), ...(formId ? { formId } : {}) } }, {
+      onSuccess: (r) => { setLink(r.url ?? invitationUrl(r.token)); setCopied(false); setEmail(""); setCompany(""); refresh(); },
       onError: (err) => setFormErr(apiErrorMessage(err, "No se pudo crear la invitacion.")),
     });
   };
@@ -64,8 +69,13 @@ export default function InvitationManager({ onProfilesChanged }: { onProfilesCha
         <form onSubmit={submit} className={`${styles.grid} ${styles.grid2}`} data-testid="form-invite">
           <input className="" style={{ padding: 10, border: "1px solid #ddd", borderRadius: 6, minHeight: 44 }} type="email" placeholder="Email del cliente" value={email} onChange={e => setEmail(e.target.value)} data-testid="input-invite-email" />
           <input style={{ padding: 10, border: "1px solid #ddd", borderRadius: 6, minHeight: 44 }} placeholder="Nombre de la empresa" value={company} maxLength={200} onChange={e => setCompany(e.target.value)} data-testid="input-invite-company" />
+          <select style={{ padding: 10, border: "1px solid #ddd", borderRadius: 6, minHeight: 44 }} value={formId} onChange={e => setFormId(e.target.value)} aria-label="Plantilla de formulario" data-testid="select-invite-template">
+            <option value="">Onboarding estandar</option>
+            {templates.map(f => <option key={f.id} value={f.id}>{f.definition.title}</option>)}
+          </select>
           <button className={styles.btn} type="submit" disabled={create.isPending} data-testid="button-create-invite">{create.isPending ? "Creando..." : "Crear invitacion"}</button>
         </form>
+        {formId && <div style={{ marginTop: 10 }}><PreviewLinkPanel url={formPreviewUrl(formId)} testid="panel-invite-template-preview" /></div>}
         {formErr && <p className={`${styles.err} ${styles.errLight}`} role="alert" data-testid="text-invite-error">{formErr}</p>}
         {link && (
           <div style={{ marginTop: 12 }} data-testid="panel-invite-link">

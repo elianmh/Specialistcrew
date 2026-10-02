@@ -5,35 +5,109 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
-export interface ClientInvitationInput {
-  /** @maxLength 254 */
-  email: string;
+export type ClientCoreFieldKey = typeof ClientCoreFieldKey[keyof typeof ClientCoreFieldKey];
+
+
+export const ClientCoreFieldKey = {
+  companyName: 'companyName',
+  contactName: 'contactName',
+  phone: 'phone',
+  industry: 'industry',
+  website: 'website',
+  socialLinks: 'socialLinks',
+  currentNetworks: 'currentNetworks',
+  targetNetworks: 'targetNetworks',
+  videoProduction: 'videoProduction',
+  advertisingPlatforms: 'advertisingPlatforms',
+  services: 'services',
+  goals: 'goals',
+} as const;
+
+export interface ClientCoreField {
+  key: ClientCoreFieldKey;
+  /**
+     * @minLength 1
+     * @maxLength 150
+     */
+  label: string;
+  enabled: boolean;
+  required: boolean;
+}
+
+export type ClientCustomFieldType = typeof ClientCustomFieldType[keyof typeof ClientCustomFieldType];
+
+
+export const ClientCustomFieldType = {
+  text: 'text',
+  textarea: 'textarea',
+  email: 'email',
+  url: 'url',
+  tel: 'tel',
+  number: 'number',
+  date: 'date',
+  select: 'select',
+  multiselect: 'multiselect',
+  checkbox: 'checkbox',
+} as const;
+
+export interface ClientCustomField {
+  /** @pattern ^[a-z][a-z0-9_]{0,39}$ */
+  id: string;
+  /**
+     * @minLength 1
+     * @maxLength 150
+     */
+  label: string;
+  type: ClientCustomFieldType;
+  required: boolean;
+  /**
+     * @maxItems 50
+     * @items.minLength 1
+     * @items.maxLength 150
+     */
+  options: string[];
+}
+
+export interface ClientFormDefinition {
   /**
      * @minLength 1
      * @maxLength 200
      */
-  companyName: string;
-}
-
-export interface ClientInvitationToken {
+  title: string;
+  /** @maxLength 2000 */
+  description: string;
   /**
-     * @minLength 64
-     * @maxLength 64
+     * @minLength 1
+     * @maxLength 100
      */
-  token: string;
+  submitLabel: string;
+  /**
+     * @minItems 2
+     * @maxItems 12
+     */
+  coreFields: ClientCoreField[];
+  /** @maxItems 30 */
+  customFields: ClientCustomField[];
 }
 
-export interface ClientInvitationCreated {
+export interface ClientForm {
   id: string;
-  token: string;
-  expiresAt: string;
+  definition: ClientFormDefinition;
+  archived: boolean;
+  createdAt: string;
+  updatedAt: string;
 }
 
-export interface ClientInvitationPreview {
-  companyName: string;
-  emailHint: string;
-  expiresAt: string;
+export interface ClientFormResult {
+  form: ClientForm;
+  previewUrl: string;
 }
+
+export interface ClientFormList {
+  forms: ClientForm[];
+}
+
+export interface ClientCustomAnswers {[key: string]: string | number | boolean | string[]}
 
 export type ClientCompanyInformationCurrentNetworksItem = typeof ClientCompanyInformationCurrentNetworksItem[keyof typeof ClientCompanyInformationCurrentNetworksItem];
 
@@ -137,6 +211,44 @@ export interface ClientCompanyInformation {
   goals: string;
 }
 
+export interface ClientProfileUpdate {
+  information: ClientCompanyInformation;
+  answers: ClientCustomAnswers;
+}
+
+export interface ClientInvitationInput {
+  /** @maxLength 254 */
+  email: string;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
+  companyName: string;
+  formId?: string;
+}
+
+export interface ClientInvitationToken {
+  /**
+     * @minLength 64
+     * @maxLength 64
+     */
+  token: string;
+}
+
+export interface ClientInvitationCreated {
+  id: string;
+  token: string;
+  expiresAt: string;
+  url?: string;
+}
+
+export interface ClientInvitationPreview {
+  companyName: string;
+  emailHint: string;
+  expiresAt: string;
+  form?: ClientFormDefinition;
+}
+
 export interface ClientOnboardingInput {
   /**
      * @minLength 64
@@ -144,6 +256,7 @@ export interface ClientOnboardingInput {
      */
   token: string;
   information: ClientCompanyInformation;
+  answers?: ClientCustomAnswers;
 }
 
 export interface ClientCompanyProfile {
@@ -151,6 +264,9 @@ export interface ClientCompanyProfile {
   companyName: string;
   information: ClientCompanyInformation;
   createdAt: string;
+  updatedAt?: string;
+  form?: ClientFormDefinition;
+  answers?: ClientCustomAnswers;
 }
 
 export interface ClientCompanyProfileResponse {

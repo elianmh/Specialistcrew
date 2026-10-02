@@ -1,4 +1,4 @@
-""#!/usr/bin/env node
+#!/usr/bin/env node
 /**
  * Specialist Crew MCP Server
  *
@@ -27,6 +27,19 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
+
+const clientFormDefinition = z.object({
+  title: z.string().min(1).max(200), description: z.string().max(2000), submitLabel: z.string().min(1).max(100),
+  coreFields: z.array(z.object({
+    key: z.enum(["companyName", "contactName", "phone", "industry", "website", "socialLinks", "currentNetworks", "targetNetworks", "videoProduction", "advertisingPlatforms", "services", "goals"]),
+    label: z.string().min(1).max(150), enabled: z.boolean(), required: z.boolean(),
+  })).min(2).max(12),
+  customFields: z.array(z.object({
+    id: z.string().regex(/^[a-z][a-z0-9_]{0,39}$/), label: z.string().min(1).max(150),
+    type: z.enum(["text", "textarea", "email", "url", "tel", "number", "date", "select", "multiselect", "checkbox"]),
+    required: z.boolean(), options: z.array(z.string().min(1).max(150)).max(50),
+  })).max(30),
+});
 
 const API_URL = (process.env["API_URL"] ?? "").replace(/\/$/, "");
 const API_KEY  = process.env["MCP_API_KEY"] ?? "";
@@ -65,6 +78,19 @@ const server = new McpServer({
   name:    "specialist-crew",
   version: "1.0.0",
 });
+
+server.tool("list_client_forms", "List personalized onboarding form templates.", {}, async () => json(await apiFetch("/client-forms")));
+server.tool("get_client_form", "Get a form and its admin-only previewUrl.", { id: z.string() },
+  async ({ id }) => json(await apiFetch(`/client-forms/${encodeURIComponent(id)}`)));
+server.tool("create_client_form", "Create a personalized form before inviting a client. Returns form id and admin-only previewUrl; return this link to the owner. Does not send email.", { definition: clientFormDefinition },
+  async ({ definition }) => json(await apiFetch("/client-forms", { method: "POST", body: JSON.stringify(definition) })));
+server.tool("update_client_form", "Edit a form for future invitations; previously issued links retain their snapshot.", { id: z.string(), definition: clientFormDefinition },
+  async ({ id, definition }) => json(await apiFetch(`/client-forms/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(definition) })));
+server.tool("archive_client_form", "Archive a template without deleting submitted company data.", { id: z.string() },
+  async ({ id }) => json(await apiFetch(`/client-forms/${encodeURIComponent(id)}`, { method: "DELETE" })));
+server.tool("create_client_invitation", "Create an email-bound personalized client invitation. Return the url to the owner to send; does not send email.", {
+  email: z.string().email(), companyName: z.string().min(1).max(200), formId: z.string().optional(),
+}, async input => json(await apiFetch("/client-invitations", { method: "POST", body: JSON.stringify(input) })));
 
 /* ════════════════════════════════════════════════════════════════════
    META ADS RESULTS

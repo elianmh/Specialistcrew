@@ -10,4 +10,5 @@ export interface ClientInvitationCreated {
   id: string;
   token: string;
   expiresAt: string;
+  url?: string;
 }

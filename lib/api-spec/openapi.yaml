@@ -15,6 +15,67 @@ tags:
   - name: Storage
     description: Object storage upload and serving endpoints.
 paths:
+  /client-onboarding/forms:
+    get:
+      operationId: listClientForms
+      responses:
+        '200':
+          description: Admin form templates
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientFormList'
+    post:
+      operationId: createClientForm
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClientFormDefinition'
+      responses:
+        '201':
+          description: Saved form and admin-only preview link
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientFormResult'
+  /client-onboarding/forms/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      operationId: getClientForm
+      responses:
+        '200':
+          description: Admin form preview
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientFormResult'
+    put:
+      operationId: updateClientForm
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClientFormDefinition'
+      responses:
+        '200':
+          description: Saved form
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientFormResult'
+    delete:
+      operationId: archiveClientForm
+      responses:
+        '204':
+          description: Archived; existing invitations keep their snapshot
   /client-onboarding/invitations:
     get:
       operationId: listClientInvitations
@@ -90,6 +151,21 @@ paths:
               schema:
                 $ref: '#/components/schemas/ClientCompanyProfile'
   /client-onboarding/profile:
+    put:
+      operationId: updateClientCompanyProfile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClientProfileUpdate'
+      responses:
+        '200':
+          description: Updated own company information
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientCompanyProfile'
     get:
       operationId: getClientCompanyProfile
       tags: [portal]
@@ -189,6 +265,121 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
 components:
   schemas:
+    ClientCoreField:
+      type: object
+      required: [key, label, enabled, required]
+      properties:
+        key:
+          type: string
+          enum: [companyName, contactName, phone, industry, website, socialLinks, currentNetworks, targetNetworks, videoProduction, advertisingPlatforms, services, goals]
+        label:
+          type: string
+          minLength: 1
+          maxLength: 150
+        enabled:
+          type: boolean
+        required:
+          type: boolean
+    ClientCustomField:
+      type: object
+      required: [id, label, type, required, options]
+      properties:
+        id:
+          type: string
+          pattern: '^[a-z][a-z0-9_]{0,39}$'
+        label:
+          type: string
+          minLength: 1
+          maxLength: 150
+        type:
+          type: string
+          enum: [text, textarea, email, url, tel, number, date, select, multiselect, checkbox]
+        required:
+          type: boolean
+        options:
+          type: array
+          maxItems: 50
+          items:
+            type: string
+            minLength: 1
+            maxLength: 150
+    ClientFormDefinition:
+      type: object
+      required: [title, description, submitLabel, coreFields, customFields]
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+          maxLength: 2000
+        submitLabel:
+          type: string
+          minLength: 1
+          maxLength: 100
+        coreFields:
+          type: array
+          minItems: 2
+          maxItems: 12
+          items:
+            $ref: '#/components/schemas/ClientCoreField'
+        customFields:
+          type: array
+          maxItems: 30
+          items:
+            $ref: '#/components/schemas/ClientCustomField'
+    ClientForm:
+      type: object
+      required: [id, definition, archived, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+        definition:
+          $ref: '#/components/schemas/ClientFormDefinition'
+        archived:
+          type: boolean
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+    ClientFormResult:
+      type: object
+      required: [form, previewUrl]
+      properties:
+        form:
+          $ref: '#/components/schemas/ClientForm'
+        previewUrl:
+          type: string
+    ClientFormList:
+      type: object
+      required: [forms]
+      properties:
+        forms:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClientForm'
+    ClientCustomAnswers:
+      type: object
+      additionalProperties:
+        anyOf:
+          - type: string
+            maxLength: 6000
+          - type: number
+          - type: boolean
+          - type: array
+            maxItems: 50
+            items:
+              type: string
+              maxLength: 150
+    ClientProfileUpdate:
+      type: object
+      required: [information, answers]
+      properties:
+        information:
+          $ref: '#/components/schemas/ClientCompanyInformation'
+        answers:
+          $ref: '#/components/schemas/ClientCustomAnswers'
     ClientInvitationInput:
       type: object
       required: [email, companyName]
@@ -201,6 +392,8 @@ components:
           type: string
           minLength: 1
           maxLength: 200
+        formId:
+          type: string
     ClientInvitationToken:
       type: object
       required: [token]
@@ -219,6 +412,8 @@ components:
           type: string
         expiresAt:
           type: string
+        url:
+          type: string
     ClientInvitationPreview:
       type: object
       required: [companyName, emailHint, expiresAt]
@@ -229,6 +424,8 @@ components:
           type: string
         expiresAt:
           type: string
+        form:
+          $ref: '#/components/schemas/ClientFormDefinition'
     ClientCompanyInformation:
       type: object
       required: [companyName, contactName, phone, industry, website, socialLinks, currentNetworks, targetNetworks, videoProduction, advertisingPlatforms, services, goals]
@@ -293,6 +490,8 @@ components:
           maxLength: 64
         information:
           $ref: '#/components/schemas/ClientCompanyInformation'
+        answers:
+          $ref: '#/components/schemas/ClientCustomAnswers'
     ClientCompanyProfile:
       type: object
       required: [userId, companyName, information, createdAt]
@@ -305,6 +504,12 @@ components:
           $ref: '#/components/schemas/ClientCompanyInformation'
         createdAt:
           type: string
+        updatedAt:
+          type: string
+        form:
+          $ref: '#/components/schemas/ClientFormDefinition'
+        answers:
+          $ref: '#/components/schemas/ClientCustomAnswers'
     ClientCompanyProfileResponse:
       type: object
       required: [profile]
