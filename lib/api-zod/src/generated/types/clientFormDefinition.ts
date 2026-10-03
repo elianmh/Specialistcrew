@@ -5,10 +5,15 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { ClientContentSection } from './clientContentSection';
 import type { ClientCoreField } from './clientCoreField';
 import type { ClientCustomField } from './clientCustomField';
+import type { ClientFormDefinitionKind } from './clientFormDefinitionKind';
 
 export interface ClientFormDefinition {
+  kind?: ClientFormDefinitionKind;
+  /** @maxItems 30 */
+  contentSections?: ClientContentSection[];
   /**
      * @minLength 1
      * @maxLength 200
@@ -22,7 +27,7 @@ export interface ClientFormDefinition {
      */
   submitLabel: string;
   /**
-     * @minItems 2
+     * @minItems 0
      * @maxItems 12
      */
   coreFields: ClientCoreField[];

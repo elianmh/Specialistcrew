@@ -22,6 +22,9 @@ import type {
 import type {
   ClientCompanyProfile,
   ClientCompanyProfileResponse,
+  ClientEstimateAccess,
+  ClientEstimateRegistration,
+  ClientEstimateSubmission,
   ClientFormDefinition,
   ClientFormList,
   ClientFormResult,
@@ -35,6 +38,7 @@ import type {
   ErrorResponse,
   HealthStatus,
   PortalData,
+  StartClientOnboarding200,
   UploadUrlRequest,
   UploadUrlResponse
 } from './api.schemas';
@@ -736,9 +740,9 @@ export const getStartClientOnboardingUrl = () => {
   return `/api/client-onboarding/start`
 }
 
-export const startClientOnboarding = async (clientInvitationToken: ClientInvitationToken, options?: RequestInit): Promise<void> => {
+export const startClientOnboarding = async (clientInvitationToken: ClientInvitationToken, options?: RequestInit): Promise<StartClientOnboarding200> => {
 
-  return customFetch<void>(getStartClientOnboardingUrl(),
+  return customFetch<StartClientOnboarding200>(getStartClientOnboardingUrl(),
   {
     ...options,
     method: 'POST',
@@ -790,6 +794,134 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getStartClientOnboardingMutationOptions(options));
+    }
+
+export const getAccessClientEstimateUrl = () => {
+
+
+
+
+  return `/api/client-onboarding/estimate/access`
+}
+
+export const accessClientEstimate = async (clientEstimateRegistration: ClientEstimateRegistration, options?: RequestInit): Promise<ClientEstimateAccess> => {
+
+  return customFetch<ClientEstimateAccess>(getAccessClientEstimateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(clientEstimateRegistration)
+  }
+);}
+
+
+
+
+export const getAccessClientEstimateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof accessClientEstimate>>, TError,{data: BodyType<ClientEstimateRegistration>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof accessClientEstimate>>, TError,{data: BodyType<ClientEstimateRegistration>}, TContext> => {
+
+const mutationKey = ['accessClientEstimate'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof accessClientEstimate>>, {data: BodyType<ClientEstimateRegistration>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  accessClientEstimate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AccessClientEstimateMutationResult = NonNullable<Awaited<ReturnType<typeof accessClientEstimate>>>
+    export type AccessClientEstimateMutationBody = BodyType<ClientEstimateRegistration>
+    export type AccessClientEstimateMutationError = ErrorType<unknown>
+
+    export const useAccessClientEstimate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof accessClientEstimate>>, TError,{data: BodyType<ClientEstimateRegistration>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof accessClientEstimate>>,
+        TError,
+        {data: BodyType<ClientEstimateRegistration>},
+        TContext
+      > => {
+      return useMutation(getAccessClientEstimateMutationOptions(options));
+    }
+
+export const getSubmitClientEstimateUrl = () => {
+
+
+
+
+  return `/api/client-onboarding/estimate/submit`
+}
+
+export const submitClientEstimate = async (clientEstimateSubmission: ClientEstimateSubmission, options?: RequestInit): Promise<ClientEstimateAccess> => {
+
+  return customFetch<ClientEstimateAccess>(getSubmitClientEstimateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(clientEstimateSubmission)
+  }
+);}
+
+
+
+
+export const getSubmitClientEstimateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitClientEstimate>>, TError,{data: BodyType<ClientEstimateSubmission>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof submitClientEstimate>>, TError,{data: BodyType<ClientEstimateSubmission>}, TContext> => {
+
+const mutationKey = ['submitClientEstimate'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof submitClientEstimate>>, {data: BodyType<ClientEstimateSubmission>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  submitClientEstimate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SubmitClientEstimateMutationResult = NonNullable<Awaited<ReturnType<typeof submitClientEstimate>>>
+    export type SubmitClientEstimateMutationBody = BodyType<ClientEstimateSubmission>
+    export type SubmitClientEstimateMutationError = ErrorType<unknown>
+
+    export const useSubmitClientEstimate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitClientEstimate>>, TError,{data: BodyType<ClientEstimateSubmission>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof submitClientEstimate>>,
+        TError,
+        {data: BodyType<ClientEstimateSubmission>},
+        TContext
+      > => {
+      return useMutation(getSubmitClientEstimateMutationOptions(options));
     }
 
 export const getCheckClientInvitationUrl = () => {

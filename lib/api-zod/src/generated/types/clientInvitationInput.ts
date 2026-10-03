@@ -8,7 +8,7 @@
 
 export interface ClientInvitationInput {
   /** @maxLength 254 */
-  email: string;
+  email?: string;
   /**
      * @minLength 1
      * @maxLength 200

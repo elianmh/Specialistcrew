@@ -238,7 +238,7 @@ function createMcpServer(siteOrigin: string) {
     try { return { content: [{ type: "text" as const, text: JSON.stringify(await action(), null, 2) }] }; }
     catch (error) { return { isError: true, content: [{ type: "text" as const, text: error instanceof Error ? error.message : "No se pudo completar la acción." }] }; }
   };
-  server.tool("list_client_forms", "List reusable client onboarding forms. Preview links are admin-only; client invitation links require an invited email.", {}, () => formTool(listClientForms));
+  server.tool("list_client_forms", "List reusable templates: intake, questionnaire, or estimate with optional questions. Preview links are admin-only; client links bind to their first verified account.", {}, () => formTool(listClientForms));
   server.tool("get_client_form", "Get a saved form and its admin-only previewUrl.", { id: z.string() },
     ({ id }) => formTool(() => getClientForm(id, siteOrigin)));
   server.tool("create_client_form", "Create a personalized form BEFORE sending invitations. Returns form id and admin-only previewUrl; give that link to the owner for review. Does not send email.", { definition: CreateClientFormBody },
@@ -249,8 +249,8 @@ function createMcpServer(siteOrigin: string) {
     ({ id }) => formTool(async () => { await archiveClientForm(id); return { archived: true, id }; }));
   server.tool("delete_client_form", "Permanently delete a reusable template by its exact id from list_client_forms. Confirm the owner's intention first. Existing invitation and submitted profile snapshots are preserved; they are NOT deleted.", { id: z.string() },
     ({ id }) => formTool(async () => { await deleteClientForm(id); return { deleted: true, id }; }));
-  server.tool("create_client_invitation", "Create an email-bound personalized registration invitation (14 days). Returns url: give this link to the owner to send to the client. Does NOT send email.", {
-    email: z.string().email(), companyName: z.string().min(1).max(200), formId: z.string().optional(),
+  server.tool("create_client_invitation", "Create a client link (14 days) for an estimate, questionnaire, or intake template. Omit email to bind to the FIRST verified account that opens it; other accounts are denied. Returns url for the owner to share. Does NOT email the invitation. Submission later emails owner and prospect.", {
+    email: z.string().email().optional(), companyName: z.string().min(1).max(200), formId: z.string().optional(),
   }, input => formTool(async () => issueClientInvitation(input, await externalInvitationActor(), siteOrigin)));
   return server;
 }

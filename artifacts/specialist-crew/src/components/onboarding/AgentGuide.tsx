@@ -15,10 +15,37 @@ const FORM_JSON = `{
     { "id": "horario", "label": "Horario de atencion", "type": "text", "required": false, "options": [] }
   ]
 }`;
+const ESTIMATE_JSON = `{
+  "kind": "estimate",
+  "title": "Estimado para tu proyecto",
+  "description": "Revisa el detalle y responde unas preguntas.",
+  "submitLabel": "Enviar formulario",
+  "coreFields": [],
+  "contentSections": [
+    { "title": "Alcance", "body": "Descripcion en texto plano.\\nSegunda linea." },
+    { "title": "Detalle", "body": "", "columns": ["Concepto", "Detalle"], "rows": [["Ejemplo A", "Texto de muestra"], ["Ejemplo B", "Texto de muestra"]] }
+  ],
+  "customFields": [
+    { "id": "fecha_inicio", "label": "Fecha ideal de inicio", "type": "date", "required": false, "options": [] },
+    { "id": "comentarios", "label": "Comentarios", "type": "textarea", "required": false, "options": [] }
+  ]
+}`;
+const QUESTIONNAIRE_JSON = `{
+  "kind": "questionnaire",
+  "title": "Preguntas para ti",
+  "description": "",
+  "submitLabel": "Enviar respuestas",
+  "coreFields": [],
+  "customFields": [
+    { "id": "objetivo", "label": "Objetivo principal", "type": "textarea", "required": true, "options": [] }
+  ]
+}`;
 const SNIPPETS: [string, string, string][] = [
   ["rest", "REST: crear plantilla", `curl -X POST "$SITE/api/mcp/client-forms" \\\n  -H "X-MCP-Api-Key: YOUR_API_KEY" \\\n  -H "Content-Type: application/json" \\\n  -d '${FORM_JSON.replace(/\n\s*/g, " ")}'\n# -> { "form": {...}, "previewUrl": "https://.../formularios/FORM_ID" }`],
   ["inv", "REST: crear invitacion", `curl -X POST "$SITE/api/mcp/client-invitations" \\\n  -H "X-MCP-Api-Key: YOUR_API_KEY" \\\n  -H "Content-Type: application/json" \\\n  -d '{"email":"dueno@negocio.com","companyName":"Casa Marisol","formId":"FORM_ID"}'\n# -> { "id": "...", "token": "...", "expiresAt": "...", "url": "https://.../bienvenida#invite=..." }`],
   ["json", "JSON de plantilla", FORM_JSON],
+  ["estimate", "JSON de plantilla de estimado (contenido + preguntas opcionales)", ESTIMATE_JSON],
+  ["questionnaire", "JSON de plantilla de solo preguntas (minimo 1 pregunta)", QUESTIONNAIRE_JSON],
 ];
 
 export default function AgentGuide() {
@@ -40,6 +67,9 @@ export default function AgentGuide() {
         </ul>
         <p className={`${styles.note} ${styles.noteLight}`} data-testid="text-agent-flow">
           Flujo: el agente guarda la plantilla y recibe <strong>previewUrl</strong> (solo admin, requiere sesion). Luego crea la invitacion atada al email y entrega la <strong>url</strong> al dueno. No se envian emails automaticamente.
+        </p>
+        <p className={`${styles.note} ${styles.noteLight}`} data-testid="text-agent-estimate-note">
+          Hay tres tipos: <code>intake</code> (perfil de empresa, por defecto), <code>estimate</code> (<code>contentSections</code> en texto plano y tablas, sin HTML, con preguntas opcionales en <code>customFields</code>) y <code>questionnaire</code> (solo preguntas, minimo una, sin contentSections). Estimado y preguntas no piden datos de empresa ni crean perfil. En cualquier tipo, <code>email</code> es opcional al crear la invitacion: sin email, el enlace queda atado para siempre a la primera cuenta verificada que lo abra (hasta que se revoque o venza a los 14 dias); con email, solo esa cuenta verificada puede abrirlo.
         </p>
         {SNIPPETS.map(([id, title, code]) => (
           <div key={id}>

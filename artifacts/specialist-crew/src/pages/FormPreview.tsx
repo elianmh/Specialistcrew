@@ -3,7 +3,7 @@ import { useParams } from "wouter";
 import { useUser } from "@clerk/react";
 import { useGetClientForm, getGetClientFormQueryKey } from "@workspace/api-client-react";
 import Seo from "../components/Seo";
-import CompanyProfileForm from "../components/onboarding/CompanyProfileForm";
+import { DefinitionPreview } from "../components/onboarding/EstimateEntry";
 import { apiErrorMessage } from "../lib/onboarding";
 import styles from "../styles/onboarding.module.css";
 import b from "../styles/formBuilder.module.css";
@@ -21,7 +21,7 @@ export default function FormPreview() {
   }, [isLoaded, isSignedIn]);
 
   return (
-    <div className={styles.page}>
+    <div className={`${styles.page} ${styles.corporatePage}`}>
       <Seo title="Vista previa de formulario | Specialist Crew" description="Vista previa privada para administradores." path={`/formularios/${id}`} noIndex />
       <div className={styles.wrap}>
         <div className={styles.brand}>Specialist Crew</div>
@@ -30,14 +30,14 @@ export default function FormPreview() {
         {q.isError && (
           <div className={styles.card} role="alert" data-testid="error-form-preview">
             <p className={styles.err}>{apiErrorMessage(q.error, "No pudimos cargar la plantilla. Necesitas permiso de administrador de clientes.")}</p>
-            <button className={styles.btnGhost} style={{ color: "#f4f1ee" }} onClick={() => q.refetch()} data-testid="button-retry-preview">Reintentar</button>
+            <button className={styles.btnGhost} onClick={() => q.refetch()} data-testid="button-retry-preview">Reintentar</button>
           </div>
         )}
         {q.data && (
           <div data-testid="section-form-preview">
             <h1 className={styles.h1} data-testid="text-preview-title">{q.data.form.definition.title}</h1>
             {q.data.form.archived && <p className={styles.note} data-testid="text-preview-archived">Plantilla archivada: no aparece al crear invitaciones nuevas.</p>}
-            <CompanyProfileForm key={q.data.form.updatedAt} definition={q.data.form.definition} defaultCompany="Empresa de ejemplo" preview onSubmit={() => undefined} />
+            <DefinitionPreview key={q.data.form.updatedAt} definition={q.data.form.definition} hideHeading />
           </div>
         )}
       </div>

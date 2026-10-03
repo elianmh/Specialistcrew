@@ -1,4 +1,4 @@
-import { pgTable, text, timestamp, jsonb, integer, boolean } from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, jsonb, integer, boolean, primaryKey } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { usersTable } from "./users";
 
@@ -29,6 +29,8 @@ export const clientInvitationsTable = pgTable("client_invitations", {
   openCount: integer("open_count").notNull().default(0),
   startedAt: timestamp("started_at", { withTimezone: true }),
   trackingEnabled: boolean("tracking_enabled").notNull().default(false),
+  claimedBy: text("claimed_by").references(() => usersTable.id),
+  claimedAt: timestamp("claimed_at", { withTimezone: true }),
 });
 
 export const clientCompanyProfilesTable = pgTable("client_company_profiles", {
@@ -43,6 +45,31 @@ export const clientCompanyProfilesTable = pgTable("client_company_profiles", {
 });
 
 export const insertClientInvitationSchema = createInsertSchema(clientInvitationsTable);
+export const clientEstimateResponsesTable = pgTable("client_estimate_responses", {
+  invitationId: text("invitation_id").notNull().references(() => clientInvitationsTable.id),
+  userId: text("user_id").notNull().references(() => usersTable.id),
+  name: text("name").notNull(),
+  email: text("email").notNull(),
+  answers: jsonb("answers").notNull().default({}).$type<Record<string, unknown>>(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  submittedAt: timestamp("submitted_at", { withTimezone: true }),
+}, table => [primaryKey({ columns: [table.invitationId, table.userId] })]);
+
+export const clientFormEmailJobsTable = pgTable("client_form_email_jobs", {
+  id: text("id").primaryKey(),
+  invitationId: text("invitation_id").notNull().references(() => clientInvitationsTable.id),
+  recipientKind: text("recipient_kind").notNull().$type<"owner" | "prospect">(),
+  recipient: text("recipient").notNull(),
+  subject: text("subject").notNull(),
+  body: text("body").notNull(),
+  reviewUrl: text("review_url"),
+  attempts: integer("attempts").notNull().default(0),
+  nextAttemptAt: timestamp("next_attempt_at", { withTimezone: true }).notNull().defaultNow(),
+  sentAt: timestamp("sent_at", { withTimezone: true }),
+  failedAt: timestamp("failed_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export const insertClientFormSchema = createInsertSchema(clientFormsTable);
 export const insertClientCompanyProfileSchema = createInsertSchema(clientCompanyProfilesTable);
 export type ClientInvitation = typeof clientInvitationsTable.$inferSelect;

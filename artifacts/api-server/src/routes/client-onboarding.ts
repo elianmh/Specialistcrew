@@ -2,18 +2,20 @@ import { Router, type Request, type Response, type NextFunction } from "express"
 import { getAuth, clerkClient } from "@clerk/express";
 import { randomUUID } from "node:crypto";
 import { and, desc, eq, sql } from "drizzle-orm";
-import { db, clientInvitationsTable, clientCompanyProfilesTable, contactsTable } from "@workspace/db";
+import { db, clientInvitationsTable, clientCompanyProfilesTable, contactsTable, clientEstimateResponsesTable, clientFormEmailJobsTable } from "@workspace/db";
 import {
   CreateClientInvitationBody, CreateClientInvitationResponse, ListClientInvitationsResponse,
   CheckClientInvitationBody, CheckClientInvitationResponse, CompleteClientOnboardingBody,
   CompleteClientOnboardingResponse, GetClientCompanyProfileResponse, RevokeClientInvitationParams,
   UpdateClientCompanyProfileBody, UpdateClientCompanyProfileResponse,
+  AccessClientEstimateBody, AccessClientEstimateResponse, SubmitClientEstimateBody,
 } from "@workspace/api-zod";
 import { requireAuth, requirePermission } from "../middleware/auth";
 import { auditAdminAction } from "../middleware/adminAudit";
 import { createInvitationToken, hashInvitationToken, invitationStatus, OnboardingError } from "../lib/client-invitations";
 import { createClientFormsRouter, formHandler } from "./client-forms";
-import { issueClientInvitation, formSiteOrigin, validateFormAnswers } from "../lib/client-forms";
+import { issueClientInvitation, formSiteOrigin, validateFormAnswers, parseFormDefinition, validateCustomAnswers, defaultClientForm } from "../lib/client-forms";
+import { queueClientFormEmails } from "../lib/client-form-emails";
 
 const router = Router();
 const attempts = new Map<string, { count: number; until: number }>();
@@ -47,6 +49,11 @@ router.post("/invitations", formHandler(async (req, res) => {
 }));
 
 router.get("/invitations", async (_req, res): Promise<void> => {
+  const responses = await db.select().from(clientEstimateResponsesTable);
+  const emails = await db.select({
+    invitationId: clientFormEmailJobsTable.invitationId, recipientKind: clientFormEmailJobsTable.recipientKind,
+    sentAt: clientFormEmailJobsTable.sentAt, failedAt: clientFormEmailJobsTable.failedAt,
+  }).from(clientFormEmailJobsTable);
   const rows = await db.select({
     invitation: clientInvitationsTable, profile: clientCompanyProfilesTable,
   }).from(clientInvitationsTable).leftJoin(
@@ -58,6 +65,15 @@ router.get("/invitations", async (_req, res): Promise<void> => {
       expiresAt: i.expiresAt.toISOString(), createdAt: i.createdAt.toISOString(),
       status: invitationStatus(i),
       formTitle: typeof i.formDefinition?.title === "string" ? i.formDefinition.title : "Formulario estándar",
+      kind: i.formDefinition?.kind || "intake",
+      ...(i.formDefinition?.kind === "estimate" || i.formDefinition?.kind === "questionnaire" ? {
+        estimateResponses: responses.filter(r => r.invitationId === i.id).map(r => serializeEstimateResponse(r, i)),
+        estimateResponse: responses.find(r => r.invitationId === i.id) ? serializeEstimateResponse(responses.find(r => r.invitationId === i.id)!, i) : undefined,
+      } : {}),
+      emailStatus: Object.fromEntries((["owner", "prospect"] as const).flatMap(kind => {
+        const jobs = emails.filter(job => job.invitationId === i.id && job.recipientKind === kind);
+        return jobs.length ? [[kind, jobs.some(job => job.failedAt) ? "failed" : jobs.every(job => job.sentAt) ? "sent" : "pending"]] : [];
+      })),
       trackingEnabled: i.trackingEnabled, openCount: i.openCount,
       ...(i.sentAt ? { sentAt: i.sentAt.toISOString() } : {}),
       ...(i.firstOpenedAt ? { firstOpenedAt: i.firstOpenedAt.toISOString() } : {}),
@@ -105,7 +121,9 @@ router.post("/check", async (req, res): Promise<void> => {
   if (!parsed.success) { res.status(400).json({ error: "Necesitas un enlace de invitación válido." }); return; }
   const [invitation] = await db.select().from(clientInvitationsTable)
     .where(eq(clientInvitationsTable.tokenHash, hashInvitationToken(parsed.data.token)));
-  if (!invitation || invitationStatus(invitation) !== "pending") {
+  const estimate = invitation?.formDefinition?.kind === "estimate" || invitation?.formDefinition?.kind === "questionnaire";
+  if (!invitation || (!estimate && invitationStatus(invitation) !== "pending") ||
+      (estimate && (invitation.revokedAt || invitation.expiresAt <= new Date()))) {
     res.status(410).json({ error: "Esta invitación no está disponible: pudo vencer, ser revocada o ya completarse. Solicita un nuevo enlace a Specialist Crew." }); return;
   }
   // A tracked opening means this valid link loaded, not a verified recipient.
@@ -117,16 +135,16 @@ router.post("/check", async (req, res): Promise<void> => {
     trackingEnabled: true,
   }).where(and(
     eq(clientInvitationsTable.id, invitation.id),
-    sql`${clientInvitationsTable.acceptedAt} IS NULL`,
+    ...(estimate ? [] : [sql`${clientInvitationsTable.acceptedAt} IS NULL`]),
     sql`${clientInvitationsTable.revokedAt} IS NULL`,
     sql`${clientInvitationsTable.expiresAt} > now()`,
   )).returning({ id: clientInvitationsTable.id });
   if (!opened) { res.status(410).json({ error: "Esta invitación ya no está disponible." }); return; }
   const [local, domain] = invitation.email.split("@");
   res.json(CheckClientInvitationResponse.parse({
-    companyName: invitation.companyName, emailHint: `${local.slice(0, 1)}***@${domain}`,
+    companyName: invitation.companyName, emailHint: invitation.email ? `${local.slice(0, 1)}***@${domain}` : "tu correo verificado",
+    kind: invitation.formDefinition?.kind || "intake", shared: !invitation.email,
     expiresAt: invitation.expiresAt.toISOString(),
-    ...(invitation.formDefinition ? { form: invitation.formDefinition } : {}),
   }));
 });
 
@@ -135,20 +153,117 @@ router.post("/start", requireVerifiedIdentity, requireAuth, formHandler(async (r
   if (!parsed.success) throw new OnboardingError(400, "Necesitas un enlace de invitación válido.");
   const user = req.authedUser!;
   if (!user.active) throw new OnboardingError(403, "Tu cuenta está desactivada.");
-  await db.transaction(async tx => {
+  const result = await db.transaction(async tx => {
     const [invitation] = await tx.select().from(clientInvitationsTable)
       .where(eq(clientInvitationsTable.tokenHash, hashInvitationToken(parsed.data.token))).for("update");
     if (!invitation) throw new OnboardingError(410, "Invitación no disponible.");
-    if (invitation.email !== user.email.toLowerCase() || !res.locals.verifiedEmails.includes(invitation.email)) {
+    if (invitation.formDefinition?.kind === "estimate" || invitation.formDefinition?.kind === "questionnaire") throw new OnboardingError(400, "Registra tu nombre para acceder al formulario.");
+    await claimInvitation(tx, invitation, req, res);
+    if (invitation.email && (invitation.email !== user.email.toLowerCase() || !res.locals.verifiedEmails.includes(invitation.email))) {
       throw new OnboardingError(403, "Inicia sesión con el correo al que dirigimos esta invitación.");
     }
-    if (invitation.acceptedAt && invitation.acceptedBy === user.id) return;
+    if (invitation.acceptedAt && invitation.acceptedBy === user.id) return { form: parseFormDefinition(invitation.formDefinition || defaultClientForm) };
     if (invitationStatus(invitation) !== "pending") throw new OnboardingError(410, "Esta invitación ya no está disponible.");
     await tx.update(clientInvitationsTable).set({
       startedAt: sql`coalesce(${clientInvitationsTable.startedAt}, now())`,
     }).where(eq(clientInvitationsTable.id, invitation.id));
+    return { form: parseFormDefinition(invitation.formDefinition || defaultClientForm) };
   });
-  res.sendStatus(204);
+  res.json(result);
+}));
+
+type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+async function claimInvitation(tx: Transaction, invitation: typeof clientInvitationsTable.$inferSelect, req: Request, res: Response) {
+  const user = req.authedUser!;
+  if (!user.active || !res.locals.verifiedEmails.includes(user.email.toLowerCase())) throw new OnboardingError(403, "Usa una cuenta activa con el correo verificado.");
+  if ((invitation.claimedBy && invitation.claimedBy !== user.id) ||
+      (invitation.email && invitation.email !== user.email.toLowerCase())) {
+    throw new OnboardingError(403, "Este enlace ya está asociado a otra cuenta. Inicia sesión con la cuenta que lo registró.");
+  }
+  const [claimed] = await tx.update(clientInvitationsTable).set({
+    email: user.email.toLowerCase(), claimedBy: user.id,
+    claimedAt: sql`coalesce(${clientInvitationsTable.claimedAt}, now())`,
+  }).where(eq(clientInvitationsTable.id, invitation.id)).returning();
+  return claimed;
+}
+
+function assertEstimateAccess(invitation: typeof clientInvitationsTable.$inferSelect | undefined, req: Request, res: Response) {
+  if (!invitation || !["estimate", "questionnaire"].includes(String(invitation.formDefinition?.kind)) ||
+      invitation.revokedAt || invitation.expiresAt <= new Date()) {
+    throw new OnboardingError(410, "Este enlace de estimado no está disponible.");
+  }
+  const user = req.authedUser!;
+  if (!user.active || !res.locals.verifiedEmails.includes(user.email.toLowerCase())) {
+    throw new OnboardingError(403, "Usa una cuenta activa con el correo verificado.");
+  }
+  if (invitation.email && invitation.email !== user.email.toLowerCase()) {
+    throw new OnboardingError(403, invitation.claimedBy
+      ? "Este enlace ya está asociado a otra cuenta. Inicia sesión con la cuenta que lo registró."
+      : "Inicia sesión con el correo invitado para acceder a este formulario.");
+  }
+  return invitation;
+}
+
+function serializeEstimateResponse(response: typeof clientEstimateResponsesTable.$inferSelect, invitation: typeof clientInvitationsTable.$inferSelect) {
+  return {
+    name: response.name, email: response.email, answers: response.answers,
+    registeredAt: response.createdAt.toISOString(),
+    ...(response.submittedAt ? { submittedAt: response.submittedAt.toISOString() } : {}),
+    form: parseFormDefinition(invitation.formDefinition),
+  };
+}
+
+router.post("/estimate/access", requireVerifiedIdentity, requireAuth, formHandler(async (req, res) => {
+  const parsed = AccessClientEstimateBody.safeParse(req.body);
+  if (!parsed.success || !parsed.data.name.trim()) throw new OnboardingError(400, "Escribe tu nombre y usa un enlace válido.");
+  const result = await db.transaction(async tx => {
+    const [row] = await tx.select().from(clientInvitationsTable)
+      .where(eq(clientInvitationsTable.tokenHash, hashInvitationToken(parsed.data.token))).for("update");
+    const invitation = await claimInvitation(tx, assertEstimateAccess(row, req, res), req, res);
+    await tx.insert(clientEstimateResponsesTable).values({
+      invitationId: invitation.id, userId: req.authedUser!.id,
+      name: parsed.data.name.trim(), email: req.authedUser!.email.toLowerCase(),
+    }).onConflictDoNothing();
+    const [response] = await tx.select().from(clientEstimateResponsesTable).where(and(
+      eq(clientEstimateResponsesTable.invitationId, invitation.id), eq(clientEstimateResponsesTable.userId, req.authedUser!.id),
+    ));
+    await tx.update(clientInvitationsTable).set({
+      startedAt: sql`coalesce(${clientInvitationsTable.startedAt}, now())`,
+    }).where(eq(clientInvitationsTable.id, invitation.id));
+    return { form: parseFormDefinition(invitation.formDefinition), response: serializeEstimateResponse(response, invitation) };
+  });
+  res.json(AccessClientEstimateResponse.parse(result));
+}));
+
+router.post("/estimate/submit", requireVerifiedIdentity, requireAuth, formHandler(async (req, res) => {
+  const parsed = SubmitClientEstimateBody.safeParse(req.body);
+  if (!parsed.success) throw new OnboardingError(400, "Revisa las respuestas y usa un enlace válido.");
+  const origin = formSiteOrigin(req);
+  const result = await db.transaction(async tx => {
+    const [row] = await tx.select().from(clientInvitationsTable)
+      .where(eq(clientInvitationsTable.tokenHash, hashInvitationToken(parsed.data.token))).for("update");
+    const invitation = await claimInvitation(tx, assertEstimateAccess(row, req, res), req, res);
+    const [existing] = await tx.select().from(clientEstimateResponsesTable).where(and(
+      eq(clientEstimateResponsesTable.invitationId, invitation.id), eq(clientEstimateResponsesTable.userId, req.authedUser!.id),
+    ));
+    if (!existing) throw new OnboardingError(409, "Registra tu nombre antes de enviar el formulario.");
+    const form = parseFormDefinition(invitation.formDefinition);
+    if (existing.submittedAt) return { form, response: serializeEstimateResponse(existing, invitation) };
+    validateCustomAnswers(form, parsed.data.answers);
+    const [saved] = await tx.update(clientEstimateResponsesTable).set({
+      answers: parsed.data.answers, submittedAt: new Date(),
+    }).where(and(eq(clientEstimateResponsesTable.invitationId, invitation.id), eq(clientEstimateResponsesTable.userId, req.authedUser!.id))).returning();
+    await tx.update(clientInvitationsTable).set({
+      acceptedAt: sql`coalesce(${clientInvitationsTable.acceptedAt}, now())`,
+      acceptedBy: sql`coalesce(${clientInvitationsTable.acceptedBy}, ${req.authedUser!.id})`,
+    }).where(eq(clientInvitationsTable.id, invitation.id));
+    await queueClientFormEmails(tx, {
+      invitationId: invitation.id, submissionId: `${invitation.id}:${req.authedUser!.id}`, form,
+      name: saved.name, email: saved.email, answers: parsed.data.answers, origin,
+    });
+    return { form, response: serializeEstimateResponse(saved, invitation) };
+  });
+  res.json(AccessClientEstimateResponse.parse(result));
 }));
 
 // Check verified Clerk identity BEFORE JIT account linking in requireAuth.
@@ -160,9 +275,11 @@ router.post("/complete", requireVerifiedIdentity, requireAuth, async (req, res):
   if (!req.authedUser!.active) { res.status(403).json({ error: "Tu cuenta está desactivada." }); return; }
   try {
     const profile = await db.transaction(async tx => {
-      const [invitation] = await tx.select().from(clientInvitationsTable)
+      const [row] = await tx.select().from(clientInvitationsTable)
         .where(eq(clientInvitationsTable.tokenHash, hashInvitationToken(parsed.data.token))).for("update");
-      if (!invitation) throw new OnboardingError(410, "Invitación no disponible.");
+      if (!row) throw new OnboardingError(410, "Invitación no disponible.");
+      if (row.formDefinition?.kind === "estimate" || row.formDefinition?.kind === "questionnaire") throw new OnboardingError(400, "Este enlace es para un formulario privado, no para registrar una empresa.");
+      const invitation = await claimInvitation(tx, row, req, res);
       if (invitation.email !== req.authedUser!.email.toLowerCase() || !res.locals.verifiedEmails.includes(invitation.email)) {
         throw new OnboardingError(403, "Inicia sesión con el correo al que enviamos esta invitación.");
       }
@@ -198,6 +315,11 @@ router.post("/complete", requireVerifiedIdentity, requireAuth, async (req, res):
           company: information.companyName, source: "INVITATION", isClient: true, clientSince: new Date(),
         });
       }
+      await queueClientFormEmails(tx, {
+        invitationId: invitation.id, form: parseFormDefinition(invitation.formDefinition || defaultClientForm),
+        name: information.contactName, email: invitation.email, answers,
+        information, origin: formSiteOrigin(req),
+      });
       return saved;
     });
     res.json(CompleteClientOnboardingResponse.parse(serializeProfile(profile)));

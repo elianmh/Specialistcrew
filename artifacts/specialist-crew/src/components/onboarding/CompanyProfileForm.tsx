@@ -86,12 +86,13 @@ export type CompanyProfileFormProps = {
   hideSubmit?: boolean;
   /** Renders a disabled submit button: used by admin previews, never persists. */
   preview?: boolean;
+  hideTitle?: boolean;
   onCancel?: () => void;
   onSubmit: (information: ClientCompanyInformation, answers: ClientCustomAnswers) => void;
 };
 
 export default function CompanyProfileForm(props: CompanyProfileFormProps) {
-  const { definition, initialInformation, initialAnswers: ia, defaultCompany = "", submitting = false, error = null, submitLabel, hideSubmit, preview, onCancel, onSubmit } = props;
+  const { definition, initialInformation, initialAnswers: ia, defaultCompany = "", submitting = false, error = null, submitLabel, hideSubmit, preview, hideTitle, onCancel, onSubmit } = props;
   const def = useMemo(() => normalizeDefinition(definition ?? DEFAULT_DEFINITION), [definition]);
   const schema = useMemo(() => buildSchema(def), [def]);
   const form = useForm<Values>({
@@ -231,22 +232,22 @@ export default function CompanyProfileForm(props: CompanyProfileFormProps) {
   return (
     <Form {...form}>
       <form onSubmit={submit} data-testid="form-company-profile" noValidate>
-        {(definition?.description ?? "").trim() && <p className={styles.note} style={{ marginBottom: 12 }} data-testid="text-form-description">{definition!.description}</p>}
-        <section className={styles.card}>
-          <h2 className={styles.cardTitle}>{def.title}</h2>
+        {!hideTitle && (definition?.description ?? "").trim() && <p className={styles.note} style={{ marginBottom: 12 }} data-testid="text-form-description">{definition!.description}</p>}
+        {(fields.length > 0 || def.customFields.length > 0) && <section className={styles.card}>
+          {!hideTitle && <h2 className={styles.cardTitle}>{def.title}</h2>}
           <div className={styles.grid} style={{ gap: 16 }}>
             {fields.map(c => core(c.key, c.label, c.required))}
             {def.customFields.map(extra)}
           </div>
           {sectioned && <p className={styles.note} style={{ marginTop: 10 }}>Los servicios son una lista de intereses. No contratan nada: el Crew confirmara contigo el alcance.</p>}
-        </section>
+        </section>}
         {error && <p className={styles.err} role="alert" data-testid="text-submit-error">{error}</p>}
         {!hideSubmit && (
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             <button type={preview ? "button" : "submit"} className={styles.btn} disabled={submitting || preview} data-testid="button-submit-profile" style={{ flex: 1, minWidth: 160 }}>
               {submitting ? "Guardando..." : (submitLabel ?? def.submitLabel)}
             </button>
-            {onCancel && <button type="button" className={styles.btnGhost} style={{ color: "#f4f1ee" }} onClick={onCancel} disabled={submitting} data-testid="button-cancel-profile">Cancelar</button>}
+            {onCancel && <button type="button" className={styles.btnGhost} onClick={onCancel} disabled={submitting} data-testid="button-cancel-profile">Cancelar</button>}
           </div>
         )}
       </form>

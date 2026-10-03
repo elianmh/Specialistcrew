@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { defaultClientForm, parseFormDefinition, validateFormAnswers, formSiteOrigin } from "./client-forms";
+import { defaultClientForm, parseFormDefinition, validateFormAnswers, validateCustomAnswers, formSiteOrigin } from "./client-forms";
 import type { Request } from "express";
 
 const info = {
@@ -9,6 +9,28 @@ const info = {
 };
 const custom = (type: string, required = true) => ({
   ...defaultClientForm, customFields: [{ id: "extra", label: "Pregunta", type, required, options: ["Uno", "Dos"] }],
+});
+
+test("estimates retain text and aligned pricing tables, with optional questions and no company fields", () => {
+  const definition = { ...defaultClientForm, kind: "estimate", coreFields: [],
+    contentSections: [{ title: "Paquetes", body: "Texto privado", columns: ["Servicio", "Precio"], rows: [["Sitio", "$100"]] }],
+  };
+  const parsed = parseFormDefinition(definition);
+  assert.equal(parsed.contentSections?.[0].rows?.[0][1], "$100");
+  assert.equal(parsed.kind, "estimate");
+  assert.doesNotThrow(() => validateCustomAnswers(parsed, {}));
+  assert.throws(() => parseFormDefinition({ ...definition, contentSections: [{ title: "", body: "" }] }));
+  assert.throws(() => parseFormDefinition({ ...definition, contentSections: [{ title: "Tabla", body: "", columns: ["A"], rows: [["1", "2"]] }] }));
+  assert.throws(() => parseFormDefinition({ ...definition, kind: "intake" }));
+});
+
+test("question-only templates require a question and validate answers without company onboarding", () => {
+  assert.throws(() => parseFormDefinition({ ...defaultClientForm, kind: "questionnaire", coreFields: [] }));
+  const form = parseFormDefinition({ ...custom("select"), kind: "questionnaire", coreFields: [] });
+  assert.throws(() => validateCustomAnswers(form, {}));
+  assert.throws(() => validateCustomAnswers(form, { extra: "Otro" }));
+  assert.throws(() => validateCustomAnswers(form, { extra: "Uno", unknown: "Injection" }));
+  assert.doesNotThrow(() => validateCustomAnswers(form, { extra: "Uno" }));
 });
 
 test("form definitions preserve mandatory ownership fields and reject invalid IDs/options", () => {

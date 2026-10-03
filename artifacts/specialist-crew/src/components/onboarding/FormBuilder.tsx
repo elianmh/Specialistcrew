@@ -1,5 +1,6 @@
 import type { ClientCoreField, ClientCustomField, ClientCustomFieldType, ClientFormDefinition } from "@workspace/api-client-react";
-import { CORE_LABELS, LOCKED_KEYS, TYPE_LABELS, CHOICE_TYPES, newCustomField, slugId } from "../../lib/clientForm";
+import ContentSectionsEditor from "./ContentSectionsEditor";
+import { DEFAULT_DEFINITION, normalizeDefinition, hasContent, CORE_LABELS, LOCKED_KEYS, TYPE_LABELS, CHOICE_TYPES, newCustomField, slugId } from "../../lib/clientForm";
 import styles from "../../styles/onboarding.module.css";
 import b from "../../styles/formBuilder.module.css";
 
@@ -23,8 +24,36 @@ export default function FormBuilder({ value, onChange }: { value: ClientFormDefi
   const setCore = (i: number, p: Partial<ClientCoreField>) => set({ coreFields: value.coreFields.map((c, k) => k === i ? { ...c, ...p } : c) });
   const setExtra = (i: number, p: Partial<ClientCustomField>) => set({ customFields: value.customFields.map((c, k) => k === i ? { ...c, ...p } : c) });
 
+  const est = value.kind === "estimate";
+  const generic = value.kind === "estimate" || value.kind === "questionnaire";
+  const changeKind = (kind: "intake" | "estimate" | "questionnaire") => {
+    const cur = value.kind ?? "intake";
+    if (kind === cur) return;
+    if (kind === "intake") {
+      if (hasContent(value) && !confirm("Cambiar a formulario de empresa elimina las secciones de contenido del estimado. Continuar?")) return;
+      onChange(normalizeDefinition({ ...value, kind, contentSections: [], coreFields: DEFAULT_DEFINITION.coreFields }));
+      return;
+    }
+    if (cur === "intake") {
+      const customized = value.coreFields.some(c => c.label !== CORE_LABELS[c.key] || !c.enabled || (c.required && !LOCKED_KEYS.includes(c.key)));
+      if (customized && !confirm("Este tipo quita los campos base de empresa y su configuracion. Continuar?")) return;
+    }
+    if (kind === "questionnaire") {
+      if (hasContent(value) && !confirm("Cambiar a solo preguntas elimina las secciones de contenido. Continuar?")) return;
+      onChange({ ...value, kind, coreFields: [], contentSections: [] });
+    } else {
+      onChange({ ...value, kind, coreFields: [], contentSections: value.contentSections?.length ? value.contentSections : [{ title: "", body: "" }] });
+    }
+  };
+
   return (
     <div className={b.stack} data-testid="builder-form">
+      <label><span className={b.lbl}>Tipo de formulario</span>
+        <select className={b.input} value={value.kind ?? "intake"} onChange={e => changeKind(e.target.value as "intake" | "estimate" | "questionnaire")} data-testid="select-form-kind">
+          <option value="intake">Perfil de empresa (onboarding)</option>
+          <option value="estimate">Estimado (contenido + preguntas opcionales)</option>
+          <option value="questionnaire">Solo preguntas</option>
+        </select></label>
       <div className={b.stack}>
         <label><span className={b.lbl}>Titulo del formulario</span>
           <input className={b.input} maxLength={200} value={value.title} onChange={e => set({ title: e.target.value })} data-testid="input-form-title" /></label>
@@ -34,7 +63,9 @@ export default function FormBuilder({ value, onChange }: { value: ClientFormDefi
           <input className={b.input} maxLength={100} value={value.submitLabel} onChange={e => set({ submitLabel: e.target.value })} data-testid="input-form-submit-label" /></label>
       </div>
 
-      <div data-testid="builder-core-fields">
+      {est && <ContentSectionsEditor value={value.contentSections ?? []} onChange={contentSections => set({ contentSections })} />}
+
+      {!generic && <div data-testid="builder-core-fields">
         <h4 className={styles.cardTitle}>Campos base</h4>
         <p className={`${styles.note} ${styles.noteLight}`} style={{ marginBottom: 8 }}>Empresa y contacto siempre estan activos y son obligatorios. Un campo oculto no bloquea el envio.</p>
         {value.coreFields.map((c, i) => {
@@ -51,10 +82,10 @@ export default function FormBuilder({ value, onChange }: { value: ClientFormDefi
             </div>
           );
         })}
-      </div>
+      </div>}
 
       <div data-testid="builder-extra-fields">
-        <h4 className={styles.cardTitle}>Campos extra</h4>
+        <h4 className={styles.cardTitle}>{est ? "Preguntas para el prospecto" : "Campos extra"}</h4>
         {value.customFields.length === 0 && <p className={`${styles.note} ${styles.noteLight}`} data-testid="empty-extra-fields">Sin campos extra. Agrega preguntas propias para este tipo de negocio.</p>}
         {value.customFields.map((f, i) => (
           <div key={i} className={b.item} data-testid={`extra-field-${i}`}>

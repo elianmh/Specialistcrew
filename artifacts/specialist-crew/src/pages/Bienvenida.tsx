@@ -7,6 +7,7 @@ import {
   type ClientInvitationPreview, type ClientCustomAnswers,
 } from "@workspace/api-client-react";
 import Seo from "../components/Seo";
+import EstimateFlow from "../components/onboarding/EstimateFlow";
 import CompanyProfileForm from "../components/onboarding/CompanyProfileForm";
 import { apiErrorMessage } from "../lib/onboarding";
 import styles from "../styles/onboarding.module.css";
@@ -46,6 +47,7 @@ export default function Bienvenida() {
   const [preview, setPreview] = useState<ClientInvitationPreview | null>(null);
   const [mode, setMode] = useState<"signup" | "signin">(() => new URLSearchParams(window.location.search).get("auth") === "signin" ? "signin" : "signup");
   const [submitErr, setSubmitErr] = useState<string | null>(null);
+  const [privateFormOwner, setPrivateFormOwner] = useState<string | null>(null);
   const started = useRef(false);
   const accountTracked = useRef<string | null>(null);
   const base = import.meta.env.BASE_URL;
@@ -63,10 +65,11 @@ export default function Bienvenida() {
     check.mutate({ data: { token } }, { onSuccess: setPreview });
   }, [token, check]);
 
+  const generic = preview?.kind === "estimate" || preview?.kind === "questionnaire";
   useEffect(() => {
-    if (!token || !preview || !isSignedIn || !user || accountTracked.current === user.id) return;
+    if (!token || !preview || generic || !isSignedIn || !user || accountTracked.current === user.id) return;
     accountTracked.current = user.id;
-    start.mutate({ data: { token } });
+    start.mutate({ data: { token } }, { onSuccess: () => setPrivateFormOwner(user.id) });
   }, [token, preview, isSignedIn, user, start]);
 
   const submit = (information: Parameters<typeof complete.mutate>[0]["data"]["information"], answers: ClientCustomAnswers) => {
@@ -82,6 +85,9 @@ export default function Bienvenida() {
     });
   };
 
+  const isEstimate = generic;
+  const isQuestions = preview?.kind === "questionnaire";
+  const sharedLink = isEstimate && (preview?.shared ?? preview?.emailHint === "tu correo verificado");
   let body;
   if (!token) {
     body = <Notice title="Falta tu invitacion" text="Abre el enlace completo que te envio Specialist Crew. Si lo perdiste, pide uno nuevo." id="missing" />;
@@ -94,27 +100,33 @@ export default function Bienvenida() {
   } else if (preview) {
     body = (
       <>
-        <h1 className={styles.h1} data-testid="text-welcome-company">Bienvenido, {preview.companyName}</h1>
+        <h1 className={styles.h1} data-testid="text-welcome-company">{isQuestions ? `Preguntas para ${preview.companyName}` : isEstimate ? `Estimado para ${preview.companyName}` : `Bienvenido, ${preview.companyName}`}</h1>
         <p className={styles.lead}>
-          Invitacion para {preview.emailHint}, vigente hasta {new Date(preview.expiresAt).toLocaleDateString()}. Cuentanos de tu negocio para que el Crew coordine marketing, web e IA contigo.
+          {isEstimate
+            ? (sharedLink
+              ? `Enlace vigente hasta ${new Date(preview.expiresAt).toLocaleDateString()}. Sin email previo: se asocia a la primera cuenta verificada que lo abra y, despues, solo esa cuenta podra acceder.`
+              : `Enlace privado para ${preview.emailHint}, vigente hasta ${new Date(preview.expiresAt).toLocaleDateString()}. Inicia sesion con el correo invitado para abrirlo.`)
+            : (sharedLink
+              ? `Invitacion vigente hasta ${new Date(preview.expiresAt).toLocaleDateString()}. Sin email previo: se asocia a la primera cuenta verificada que la abra; despues solo esa cuenta podra acceder.`
+              : `Invitacion para ${preview.emailHint}, vigente hasta ${new Date(preview.expiresAt).toLocaleDateString()}. Cuentanos de tu negocio para que el Crew coordine marketing, web e IA contigo.`)}
         </p>
-        {isSignedIn && start.isError && (
+        {!isEstimate && isSignedIn && start.isError && (
           <div role="alert" data-testid="error-start-onboarding">
             <p className={styles.err}>{apiErrorMessage(start.error, "No pudimos confirmar tu acceso a esta invitación.")}</p>
-            <button type="button" className={styles.btnGhost} style={{ color: "#f4f1ee" }}
-              onClick={() => start.mutate({ data: { token: token! } })} data-testid="button-retry-start">Reintentar verificación</button>
+            <button type="button" className={styles.btnGhost}
+              onClick={() => start.mutate({ data: { token: token! } }, { onSuccess: () => setPrivateFormOwner(user!.id) })} data-testid="button-retry-start">Reintentar verificación</button>
           </div>
         )}
         {!isLoaded ? <div className={styles.skel} /> : !isSignedIn ? (
           <div className={styles.card} data-testid="section-auth">
             <h2 className={styles.cardTitle}>Paso 1: tu cuenta</h2>
-            <p className={styles.note} style={{ marginBottom: 12 }}>Usa el email al que llego la invitacion.</p>
+            <p className={styles.note} style={{ marginBottom: 12 }}>{sharedLink ? "Registra tu email verificado: este enlace quedara asociado a tu cuenta." : "Usa el email al que llego la invitacion."}</p>
             <div style={{ display: "flex", justifyContent: "center", overflowX: "auto" }}>
               {mode === "signup"
                 ? <SignUp routing="hash" forceRedirectUrl={returnUrl} signInUrl={`${base}bienvenida?auth=signin#invite=${token}`} />
                 : <SignIn routing="hash" forceRedirectUrl={returnUrl} signUpUrl={`${base}bienvenida?auth=signup#invite=${token}`} />}
             </div>
-            <button className={styles.btnGhost} style={{ marginTop: 12, color: "#f4f1ee" }}
+            <button className={styles.btnGhost} style={{ marginTop: 12 }}
               onClick={() => {
                 window.history.replaceState(null, "", window.location.pathname);
                 setMode(mode === "signup" ? "signin" : "signup");
@@ -125,12 +137,17 @@ export default function Bienvenida() {
         ) : (
           <>
             <div className={styles.card} style={{ marginBottom: 12 }}>
-              <p className={styles.note} data-testid="text-signed-in-email">Sesión: {user?.primaryEmailAddress?.emailAddress}. Usa el correo invitado para completar el registro.</p>
-              <button type="button" className={styles.btnGhost} style={{ color: "#f4f1ee", marginTop: 8 }}
+              <p className={styles.note} data-testid="text-signed-in-email">Sesión: {user?.primaryEmailAddress?.emailAddress}. {sharedLink ? "Este enlace se asociara a esta cuenta y, despues, solo ella podra abrirlo." : "Usa el correo invitado para completar el registro."}</p>
+              <button type="button" className={styles.btnGhost} style={{ marginTop: 8 }}
                 data-testid="button-change-account" onClick={() => signOut({ redirectUrl: returnUrl })}>Cambiar de cuenta</button>
             </div>
-            <p className={styles.note} style={{ marginBottom: 12 }} data-testid="text-step-profile">Paso 2: perfil de tu empresa. Se guarda al enviar todo el formulario.</p>
-            <CompanyProfileForm definition={preview.form} defaultCompany={preview.companyName} submitting={complete.isPending} error={submitErr} onSubmit={submit} />
+            {isEstimate ? <EstimateFlow key={user?.id} token={token!} kind={preview.kind === "questionnaire" ? "questionnaire" : "estimate"} /> : <>
+            {start.isPending && <div className={styles.skel} data-testid="state-starting" />}
+            {start.isSuccess && start.data?.form && privateFormOwner === user?.id && <>
+              <p className={styles.note} style={{ marginBottom: 12 }} data-testid="text-step-profile">Paso 2: perfil de tu empresa. Se guarda al enviar todo el formulario.</p>
+              <CompanyProfileForm definition={start.data.form} defaultCompany={preview.companyName} submitting={complete.isPending} error={submitErr} onSubmit={submit} />
+            </>}
+            </>}
           </>
         )}
       </>
@@ -138,7 +155,7 @@ export default function Bienvenida() {
   }
 
   return (
-    <div className={styles.page}>
+    <div className={`${styles.page} ${styles.corporatePage}`}>
       <Seo title="Bienvenida | Specialist Crew" description="Invitacion privada de Specialist Crew." path="/bienvenida" noIndex />
       <div className={styles.wrap}>
         <div className={styles.brand}>Specialist Crew</div>

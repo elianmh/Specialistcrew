@@ -32,9 +32,23 @@ export function parseFormDefinition(input: unknown): FormDefinition {
   if (new Set(coreKeys).size !== coreKeys.length || new Set(customIds).size !== customIds.length) {
     throw new OnboardingError(400, "Cada campo debe tener un identificador único.");
   }
-  for (const key of ["companyName", "contactName"]) {
+  for (const key of form.kind === "estimate" || form.kind === "questionnaire" ? [] : ["companyName", "contactName"]) {
     if (!form.coreFields.some(f => f.key === key && f.enabled && f.required)) {
       throw new OnboardingError(400, "Empresa y persona de contacto deben estar visibles y ser obligatorias.");
+    }
+  }
+  if (form.kind !== "estimate" && form.contentSections?.length) {
+    throw new OnboardingError(400, "Selecciona el tipo estimado para incluir contenido y precios.");
+  }
+  if (form.kind === "questionnaire" && !form.customFields.length) throw new OnboardingError(400, "Agrega al menos una pregunta a esta plantilla.");
+  if (Buffer.byteLength(JSON.stringify(form), "utf8") > 450000) throw new OnboardingError(400, "El contenido del formulario es demasiado grande.");
+  for (const section of form.contentSections || []) {
+    const columns = section.columns || [];
+    const rows = section.rows || [];
+    if ((!section.title.trim() && !section.body.trim() && !columns.length) ||
+        columns.some(column => !column.trim()) ||
+        rows.some(row => !columns.length || row.length !== columns.length)) {
+      throw new OnboardingError(400, "Revisa las secciones: cada tabla necesita encabezados y el mismo número de celdas por fila.");
     }
   }
   for (const field of [...form.coreFields, ...form.customFields]) {
@@ -60,7 +74,10 @@ export function validateFormAnswers(definition: unknown, input: ProfileUpdate) {
       throw new OnboardingError(400, `Completa el campo: ${field.label}.`);
     }
   }
-  const answers = input.answers;
+  validateCustomAnswers(form, input.answers);
+}
+
+export function validateCustomAnswers(form: FormDefinition, answers: ProfileUpdate["answers"]) {
   if (Object.keys(answers).some(id => !form.customFields.some(f => f.id === id))) {
     throw new OnboardingError(400, "La respuesta contiene campos que no pertenecen a este formulario.");
   }
@@ -160,7 +177,7 @@ export async function issueClientInvitation(input: unknown, actorId: string, ori
   const { token, tokenHash } = createInvitationToken();
   const id = randomUUID(), expiresAt = new Date(Date.now() + 14 * 86400000);
   await db.insert(clientInvitationsTable).values({
-    id, email: parsed.data.email.trim().toLowerCase(), companyName: parsed.data.companyName.trim(),
+    id, email: parsed.data.email?.trim().toLowerCase() || "", companyName: parsed.data.companyName.trim(),
     tokenHash, createdBy: actorId, expiresAt, formDefinition, trackingEnabled: true,
   });
   return { id, token, expiresAt: expiresAt.toISOString(), url: `${origin}/bienvenida#invite=${token}` };

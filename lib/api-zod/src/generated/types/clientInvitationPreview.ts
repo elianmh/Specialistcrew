@@ -6,8 +6,11 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { ClientFormDefinition } from './clientFormDefinition';
+import type { ClientInvitationPreviewKind } from './clientInvitationPreviewKind';
 
 export interface ClientInvitationPreview {
+  kind?: ClientInvitationPreviewKind;
+  shared?: boolean;
   companyName: string;
   emailHint: string;
   expiresAt: string;

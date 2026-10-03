@@ -5,10 +5,10 @@ import {
   getListClientFormsQueryKey, getGetClientFormQueryKey, type ClientForm, type ClientFormDefinition,
 } from "@workspace/api-client-react";
 import { apiErrorMessage } from "../../lib/onboarding";
-import { DEFAULT_DEFINITION, normalizeDefinition, validateDefinition, cleanDefinition, formPreviewUrl } from "../../lib/clientForm";
+import { ESTIMATE_DEFAULT, QUESTIONNAIRE_DEFAULT, DEFAULT_DEFINITION, normalizeDefinition, validateDefinition, cleanDefinition, formPreviewUrl } from "../../lib/clientForm";
 import FormBuilder from "./FormBuilder";
 import AgentGuide from "./AgentGuide";
-import CompanyProfileForm from "./CompanyProfileForm";
+import { DefinitionPreview } from "./EstimateEntry";
 import styles from "../../styles/onboarding.module.css";
 import b from "../../styles/formBuilder.module.css";
 
@@ -21,7 +21,7 @@ export function PreviewLinkPanel({ url, testid }: { url: string; testid: string 
       <p style={{ margin: "4px 0", opacity: .8 }}>Requiere iniciar sesion como admin. No es el enlace de registro del cliente: para eso crea una invitacion.</p>
       <div className={b.row}>
         <button type="button" className={styles.btn} onClick={async () => { try { await navigator.clipboard.writeText(url); setCopied(true); } catch { setCopied(false); } }} data-testid={`${testid}-copy`}>{copied ? "Copiado" : "Copiar enlace"}</button>
-        <a className={styles.btnGhost} style={{ color: "#f4f1ee", display: "inline-flex", alignItems: "center", textDecoration: "none" }} href={url} target="_blank" rel="noreferrer" data-testid={`${testid}-open`}>Abrir vista previa</a>
+        <a className={styles.btnGhost} style={{ display: "inline-flex", alignItems: "center", textDecoration: "none" }} href={url} target="_blank" rel="noreferrer" data-testid={`${testid}-open`}>Abrir vista previa</a>
       </div>
     </div>
   );
@@ -51,7 +51,7 @@ export default function FormTemplateManager() {
     qc.invalidateQueries({ queryKey: getListClientFormsQueryKey() });
     if (id) qc.invalidateQueries({ queryKey: getGetClientFormQueryKey(id) });
   };
-  const startNew = () => { setEditing("new"); setDraft(normalizeDefinition(DEFAULT_DEFINITION)); setErrs([]); setApiErr(""); setSaved(null); setShowPrev(false); };
+  const startNew = (kind: "intake" | "estimate" | "questionnaire" = "intake") => { setEditing("new"); setDraft(normalizeDefinition(kind === "estimate" ? ESTIMATE_DEFAULT : kind === "questionnaire" ? QUESTIONNAIRE_DEFAULT : DEFAULT_DEFINITION)); setErrs([]); setApiErr(""); setSaved(null); setShowPrev(false); };
   const startEdit = (f: ClientForm) => { setEditing(f.id); setDraft(normalizeDefinition(f.definition)); setErrs([]); setApiErr(""); setSaved(null); setShowPrev(false); };
 
   const save = () => {
@@ -89,7 +89,9 @@ export default function FormTemplateManager() {
           <h3 className={styles.cardTitle} style={{ margin: 0 }}>Plantillas de formulario ({forms.filter(f => !f.archived).length})</h3>
           <div className={b.row}>
             <button className={styles.btnGhost} onClick={() => list.refetch()} data-testid="button-refresh-templates">Actualizar</button>
-            <button className={styles.btn} disabled={busy} onClick={startNew} data-testid="button-new-template">Nueva plantilla</button>
+            <button className={styles.btn} disabled={busy} onClick={() => startNew("intake")} data-testid="button-new-template">Nueva plantilla</button>
+            <button className={styles.btnGhost} onClick={() => startNew("estimate")} data-testid="button-new-estimate-template">Nueva plantilla de estimado</button>
+            <button className={styles.btnGhost} onClick={() => startNew("questionnaire")} data-testid="button-new-questionnaire-template">Nueva plantilla de preguntas</button>
           </div>
         </div>
         <p className={`${styles.note} ${styles.noteLight}`} style={{ marginTop: 8 }} data-testid="text-template-snapshot-note">
@@ -109,7 +111,7 @@ export default function FormTemplateManager() {
           <div key={f.id} className={b.tplRow} data-testid={`row-template-${f.id}`} style={{ opacity: f.archived ? .55 : 1 }}>
             <div style={{ minWidth: 0 }}>
               <strong style={{ wordBreak: "break-word" }}>{f.definition.title}</strong>
-              <div className={`${styles.note} ${styles.noteLight}`}>{f.definition.customFields.length} campos extra{f.archived ? " · Archivada" : ""}</div>
+              <div className={`${styles.note} ${styles.noteLight}`}>{f.definition.kind === "estimate" ? "Estimado" : f.definition.kind === "questionnaire" ? "Preguntas" : "Perfil de empresa"} · {f.definition.customFields.length} {f.definition.kind === "intake" || !f.definition.kind ? "campos extra" : "preguntas"}{f.archived ? " · Archivada" : ""}</div>
             </div>
             <div className={b.row}>
               <a className={styles.btnGhost} href={formPreviewUrl(f.id)} target="_blank" rel="noreferrer" data-testid={`button-preview-template-${f.id}`}>Ver</a>
@@ -136,9 +138,9 @@ export default function FormTemplateManager() {
           {!saved && editing !== "new" && <div style={{ marginTop: 12 }}><PreviewLinkPanel url={formPreviewUrl(editing)} testid="panel-preview-link" /></div>}
           {showPrev && (
             <div data-testid="panel-form-preview">
-              <div className={b.banner} style={{ marginTop: 12, marginBottom: 0 }}>Vista previa sin guardar: asi vera el cliente el formulario. Nada se envia ni se crea ninguna cuenta.</div>
+              <div className={b.banner} style={{ marginTop: 12, marginBottom: 0 }}>Vista previa sin guardar: asi vera el prospecto o cliente el formulario. Nada se envia ni se crea ninguna cuenta.</div>
               <div className={b.previewBox}>
-                <CompanyProfileForm key={previewKey} definition={previewDef} preview onSubmit={() => undefined} />
+                <DefinitionPreview key={previewKey} definition={previewDef} />
               </div>
             </div>
           )}

@@ -6,6 +6,9 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { ClientCompanyProfile } from './clientCompanyProfile';
+import type { ClientEstimateResponse } from './clientEstimateResponse';
+import type { ClientInvitationSummaryEmailStatus } from './clientInvitationSummaryEmailStatus';
+import type { ClientInvitationSummaryKind } from './clientInvitationSummaryKind';
 import type { ClientInvitationSummaryStatus } from './clientInvitationSummaryStatus';
 
 export interface ClientInvitationSummary {
@@ -15,6 +18,10 @@ export interface ClientInvitationSummary {
   expiresAt: string;
   createdAt: string;
   formTitle?: string;
+  kind?: ClientInvitationSummaryKind;
+  estimateResponse?: ClientEstimateResponse;
+  estimateResponses?: ClientEstimateResponse[];
+  emailStatus?: ClientInvitationSummaryEmailStatus;
   sentAt?: string;
   firstOpenedAt?: string;
   lastOpenedAt?: string;

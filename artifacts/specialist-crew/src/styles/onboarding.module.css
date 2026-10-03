@@ -39,3 +39,38 @@
 .catalog{display:grid;gap:8px}
 .catRow{display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px solid #e6e2dd;border-radius:8px;padding:10px;background:#fff}
 .catBtn{background:#0d0d0d;color:#fff;border:0;border-radius:6px;padding:8px 12px;cursor:pointer;min-height:40px;font-size:.8rem;font-weight:600}
+.estSec{margin-bottom:16px;min-width:0}
+.estSec h3{margin:0 0 6px;font-size:1.05rem}
+.estBody{white-space:pre-wrap;word-break:break-word;margin:0 0 8px;line-height:1.5}
+.estTableWrap{overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}
+.estTable{border-collapse:collapse;width:100%;min-width:320px;font-size:.88rem}
+.estTable th,.estTable td{border:1px solid #3a3430;padding:8px;text-align:left;vertical-align:top;white-space:pre-wrap;word-break:break-word}
+.estTable th{background:rgba(248,65,37,.14)}
+
+/* Corporate document skin: scoped to public Bienvenida/FormPreview and inline previews only */
+.corporatePage{background:#fff;color:#1b1b1f;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+.corporatePage,.corporateSheet{--c-ink:#1b1b1f;--c-mute:#55525a;--c-line:#dcdce2;--c-accent:#d63a1f}
+.corporatePage .wrap{max-width:860px;overflow-wrap:anywhere}
+.corporatePage .brand{color:var(--c-accent);border-bottom:1px solid var(--c-line);padding-bottom:12px}
+.corporatePage .lead,.corporatePage .note,.corporateSheet .lead,.corporateSheet .note{color:var(--c-mute)}
+.corporateSheet{background:#fff;color:var(--c-ink);border:1px solid var(--c-line);border-radius:10px;padding:16px;min-width:0;max-width:100%;overflow-wrap:anywhere}
+@media(min-width:640px){.corporateSheet{padding:28px}}
+.corporatePage .card,.corporateSheet .card{background:#fff;color:var(--c-ink);border:1px solid var(--c-line);box-shadow:0 1px 2px rgba(20,20,30,.05)}
+.corporatePage .cardTitle,.corporateSheet .cardTitle{color:var(--c-accent)}
+.corporatePage .h1,.corporateSheet .h1{color:var(--c-ink)}
+.corporatePage .err,.corporateSheet .err{color:#b3261e}
+.corporatePage .btn,.corporateSheet .btn{background:var(--c-accent);color:#fff}
+.corporatePage .btnGhost,.corporateSheet .btnGhost{color:var(--c-ink);border:1px solid #b9b9c2;background:#fff;min-height:44px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+.corporatePage .chip,.corporatePage .radio,.corporateSheet .chip,.corporateSheet .radio{border-color:var(--c-line);color:var(--c-ink);background:#fff}
+.corporatePage .chipOn,.corporateSheet .chipOn{border-color:var(--c-accent);background:#fbeeea}
+.corporatePage .skel{background:#ececf0}
+.corporatePage .dl dt,.corporateSheet .dl dt{color:var(--c-mute)}
+.corporatePage input:not([type=checkbox]):not([type=radio]),.corporatePage select,.corporatePage textarea,
+.corporateSheet input:not([type=checkbox]):not([type=radio]),.corporateSheet select,.corporateSheet textarea{background:#fff;color:var(--c-ink);border:1px solid #b9b9c2;border-radius:6px;min-height:44px;max-width:100%;min-width:0;box-sizing:border-box}
+.corporatePage label,.corporateSheet label{color:var(--c-ink)}
+.corporatePage .estTable th,.corporatePage .estTable td,.corporateSheet .estTable th,.corporateSheet .estTable td{border:1px solid var(--c-line)}
+.corporatePage .estTable th,.corporateSheet .estTable th{background:#f3f3f6;color:var(--c-ink)}
+.corporatePage .estSec,.corporateSheet .estSec{border-bottom:1px solid #ececf0;padding-bottom:14px}
+.corporatePage .estTableWrap,.corporateSheet .estTableWrap{border:1px solid var(--c-line);border-radius:6px}
+.estHint{display:none;font-size:.75rem;color:#55525a;margin:4px 0 0}
+@media(max-width:700px){.estHint{display:block}}

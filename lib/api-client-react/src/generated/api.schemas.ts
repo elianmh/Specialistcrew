@@ -68,7 +68,56 @@ export interface ClientCustomField {
   options: string[];
 }
 
+export interface ClientEstimateRegistration {
+  /** @pattern ^[a-f0-9]{64}$ */
+  token: string;
+  /**
+     * @minLength 1
+     * @maxLength 150
+     */
+  name: string;
+}
+
+export interface ClientCustomAnswers {[key: string]: string | number | boolean | string[]}
+
+export interface ClientEstimateSubmission {
+  /** @pattern ^[a-f0-9]{64}$ */
+  token: string;
+  answers: ClientCustomAnswers;
+}
+
+export interface ClientContentSection {
+  /** @maxLength 200 */
+  title: string;
+  /** @maxLength 12000 */
+  body: string;
+  /**
+     * @maxItems 6
+     * @items.minLength 1
+     * @items.maxLength 150
+     */
+  columns?: string[];
+  /**
+     * @maxItems 50
+     * @items.maxItems 6
+     * @items.items.maxLength 1500
+     */
+  rows?: string[][];
+}
+
+export type ClientFormDefinitionKind = typeof ClientFormDefinitionKind[keyof typeof ClientFormDefinitionKind];
+
+
+export const ClientFormDefinitionKind = {
+  intake: 'intake',
+  estimate: 'estimate',
+  questionnaire: 'questionnaire',
+} as const;
+
 export interface ClientFormDefinition {
+  kind?: ClientFormDefinitionKind;
+  /** @maxItems 30 */
+  contentSections?: ClientContentSection[];
   /**
      * @minLength 1
      * @maxLength 200
@@ -82,12 +131,26 @@ export interface ClientFormDefinition {
      */
   submitLabel: string;
   /**
-     * @minItems 2
+     * @minItems 0
      * @maxItems 12
      */
   coreFields: ClientCoreField[];
   /** @maxItems 30 */
   customFields: ClientCustomField[];
+}
+
+export interface ClientEstimateResponse {
+  name: string;
+  email: string;
+  answers: ClientCustomAnswers;
+  registeredAt: string;
+  submittedAt?: string;
+  form: ClientFormDefinition;
+}
+
+export interface ClientEstimateAccess {
+  form: ClientFormDefinition;
+  response: ClientEstimateResponse;
 }
 
 export interface ClientForm {
@@ -106,8 +169,6 @@ export interface ClientFormResult {
 export interface ClientFormList {
   forms: ClientForm[];
 }
-
-export interface ClientCustomAnswers {[key: string]: string | number | boolean | string[]}
 
 export type ClientCompanyInformationCurrentNetworksItem = typeof ClientCompanyInformationCurrentNetworksItem[keyof typeof ClientCompanyInformationCurrentNetworksItem];
 
@@ -218,7 +279,7 @@ export interface ClientProfileUpdate {
 
 export interface ClientInvitationInput {
   /** @maxLength 254 */
-  email: string;
+  email?: string;
   /**
      * @minLength 1
      * @maxLength 200
@@ -242,7 +303,18 @@ export interface ClientInvitationCreated {
   url?: string;
 }
 
+export type ClientInvitationPreviewKind = typeof ClientInvitationPreviewKind[keyof typeof ClientInvitationPreviewKind];
+
+
+export const ClientInvitationPreviewKind = {
+  intake: 'intake',
+  estimate: 'estimate',
+  questionnaire: 'questionnaire',
+} as const;
+
 export interface ClientInvitationPreview {
+  kind?: ClientInvitationPreviewKind;
+  shared?: boolean;
   companyName: string;
   emailHint: string;
   expiresAt: string;
@@ -273,6 +345,38 @@ export interface ClientCompanyProfileResponse {
   profile: ClientCompanyProfile | null;
 }
 
+export type ClientInvitationSummaryKind = typeof ClientInvitationSummaryKind[keyof typeof ClientInvitationSummaryKind];
+
+
+export const ClientInvitationSummaryKind = {
+  intake: 'intake',
+  estimate: 'estimate',
+  questionnaire: 'questionnaire',
+} as const;
+
+export type ClientInvitationSummaryEmailStatusOwner = typeof ClientInvitationSummaryEmailStatusOwner[keyof typeof ClientInvitationSummaryEmailStatusOwner];
+
+
+export const ClientInvitationSummaryEmailStatusOwner = {
+  pending: 'pending',
+  sent: 'sent',
+  failed: 'failed',
+} as const;
+
+export type ClientInvitationSummaryEmailStatusProspect = typeof ClientInvitationSummaryEmailStatusProspect[keyof typeof ClientInvitationSummaryEmailStatusProspect];
+
+
+export const ClientInvitationSummaryEmailStatusProspect = {
+  pending: 'pending',
+  sent: 'sent',
+  failed: 'failed',
+} as const;
+
+export type ClientInvitationSummaryEmailStatus = {
+  owner?: ClientInvitationSummaryEmailStatusOwner;
+  prospect?: ClientInvitationSummaryEmailStatusProspect;
+};
+
 export type ClientInvitationSummaryStatus = typeof ClientInvitationSummaryStatus[keyof typeof ClientInvitationSummaryStatus];
 
 
@@ -290,6 +394,10 @@ export interface ClientInvitationSummary {
   expiresAt: string;
   createdAt: string;
   formTitle?: string;
+  kind?: ClientInvitationSummaryKind;
+  estimateResponse?: ClientEstimateResponse;
+  estimateResponses?: ClientEstimateResponse[];
+  emailStatus?: ClientInvitationSummaryEmailStatus;
   sentAt?: string;
   firstOpenedAt?: string;
   lastOpenedAt?: string;
@@ -356,4 +464,8 @@ export interface UploadUrlResponse {
   objectPath: string;
   metadata?: UploadUrlRequest;
 }
+
+export type StartClientOnboarding200 = {
+  form: ClientFormDefinition;
+};
 

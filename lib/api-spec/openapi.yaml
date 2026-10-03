@@ -151,8 +151,50 @@ paths:
             schema:
               $ref: '#/components/schemas/ClientInvitationToken'
       responses:
-        '204':
-          description: Verified invited account opened the company form.
+        '200':
+          description: Verified account claims or reopens its private company form.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [form]
+                properties:
+                  form:
+                    $ref: '#/components/schemas/ClientFormDefinition'
+  /client-onboarding/estimate/access:
+    post:
+      operationId: accessClientEstimate
+      tags: [portal]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClientEstimateRegistration'
+      responses:
+        '200':
+          description: Private estimate unlocked for the named, verified invited account.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientEstimateAccess'
+  /client-onboarding/estimate/submit:
+    post:
+      operationId: submitClientEstimate
+      tags: [portal]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClientEstimateSubmission'
+      responses:
+        '200':
+          description: Estimate questions saved, without purchasing or accepting any package.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientEstimateAccess'
   /client-onboarding/check:
     post:
       operationId: checkClientInvitation
@@ -340,10 +382,89 @@ components:
             type: string
             minLength: 1
             maxLength: 150
+    ClientEstimateRegistration:
+      type: object
+      required: [token, name]
+      properties:
+        token:
+          type: string
+          pattern: '^[a-f0-9]{64}$'
+        name:
+          type: string
+          minLength: 1
+          maxLength: 150
+    ClientEstimateSubmission:
+      type: object
+      required: [token, answers]
+      properties:
+        token:
+          type: string
+          pattern: '^[a-f0-9]{64}$'
+        answers:
+          $ref: '#/components/schemas/ClientCustomAnswers'
+    ClientContentSection:
+      type: object
+      required: [title, body]
+      properties:
+        title:
+          type: string
+          maxLength: 200
+        body:
+          type: string
+          maxLength: 12000
+        columns:
+          type: array
+          maxItems: 6
+          items:
+            type: string
+            minLength: 1
+            maxLength: 150
+        rows:
+          type: array
+          maxItems: 50
+          items:
+            type: array
+            maxItems: 6
+            items:
+              type: string
+              maxLength: 1500
+    ClientEstimateResponse:
+      type: object
+      required: [name, email, answers, registeredAt, form]
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+        answers:
+          $ref: '#/components/schemas/ClientCustomAnswers'
+        registeredAt:
+          type: string
+        submittedAt:
+          type: string
+        form:
+          $ref: '#/components/schemas/ClientFormDefinition'
+    ClientEstimateAccess:
+      type: object
+      required: [form, response]
+      properties:
+        form:
+          $ref: '#/components/schemas/ClientFormDefinition'
+        response:
+          $ref: '#/components/schemas/ClientEstimateResponse'
     ClientFormDefinition:
       type: object
       required: [title, description, submitLabel, coreFields, customFields]
       properties:
+        kind:
+          type: string
+          enum: [intake, estimate, questionnaire]
+          default: intake
+        contentSections:
+          type: array
+          maxItems: 30
+          items:
+            $ref: '#/components/schemas/ClientContentSection'
         title:
           type: string
           minLength: 1
@@ -357,7 +478,7 @@ components:
           maxLength: 100
         coreFields:
           type: array
-          minItems: 2
+          minItems: 0
           maxItems: 12
           items:
             $ref: '#/components/schemas/ClientCoreField'
@@ -419,7 +540,7 @@ components:
           $ref: '#/components/schemas/ClientCustomAnswers'
     ClientInvitationInput:
       type: object
-      required: [email, companyName]
+      required: [companyName]
       properties:
         email:
           type: string
@@ -455,6 +576,11 @@ components:
       type: object
       required: [companyName, emailHint, expiresAt]
       properties:
+        kind:
+          type: string
+          enum: [intake, estimate, questionnaire]
+        shared:
+          type: boolean
         companyName:
           type: string
         emailHint:
@@ -571,6 +697,24 @@ components:
           type: string
         formTitle:
           type: string
+        kind:
+          type: string
+          enum: [intake, estimate, questionnaire]
+        estimateResponse:
+          $ref: '#/components/schemas/ClientEstimateResponse'
+        estimateResponses:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClientEstimateResponse'
+        emailStatus:
+          type: object
+          properties:
+            owner:
+              type: string
+              enum: [pending, sent, failed]
+            prospect:
+              type: string
+              enum: [pending, sent, failed]
         sentAt:
           type: string
         firstOpenedAt:

@@ -9,7 +9,7 @@ This skill lets you manage live content on **myspecialistcrew.com** directly fro
 
 ## Connection
 
-The MCP server authenticates with `X-MCP-Api-Key`. It must be running locally and connected to Claude Desktop before any tool calls work. If a tool returns a 401 or 503 error, the key is wrong or `MCP_API_KEY` is not set on the server.
+The REST API at `/api/mcp/` authenticates with `X-MCP-Api-Key`. The remote MCP protocol endpoint at `/api/mcp-remote` uses an OAuth Bearer token. Use the endpoint and authentication method configured for your agent; a 401 indicates missing or invalid authentication.
 
 - **Dev API:** Replit dev URL (changes per session)
 - **Production API:** `https://<published-domain>/api/mcp/`
@@ -28,17 +28,34 @@ The MCP server authenticates with `X-MCP-Api-Key`. It must be running locally an
 | `update_client_form` | Save `{id, definition}` for future invitations |
 | `archive_client_form` | Archive without deleting submitted profiles or existing invitations |
 | `delete_client_form` | Permanently delete a reusable template by ID; preserve invitation/profile snapshots |
-| `create_client_invitation` | Supply `{email, companyName, formId?}`; returns an individual client `url` |
+| `create_client_invitation` | Supply `{companyName, formId?, email?}`; returns a first-account-bound client `url` |
 
-**Owner review workflow:** create/customize the form first, return its `previewUrl` to the owner for review, then create the email-bound invitation when requested and return its `url` to the owner to send. Neither operation emails anyone automatically. Preview links require an administrator with Clients permission. Client links require the invited verified email, expire after 14 days, and cannot register another person.
+**Owner review workflow:** create/customize the form first, return its `previewUrl` to the owner for review, then create an invitation when requested and return its `url` to the owner to send. Email is optional. Neither operation emails anyone automatically. Preview links require an administrator with Clients permission. Client links bind to the first verified account, expire after 14 days, and deny access to other accounts. If an email was supplied, that verified email is required to claim the link.
 
 Admin and agent share the same saved templates, regardless of who created them. Use `list_client_forms` to find the exact ID, then `get_client_form` before editing the complete definition with `update_client_form`. Confirm the owner's intention before `delete_client_form({id})`: permanent template deletion cannot be undone, but existing invitations and received responses retain their independent snapshots. REST equivalents: `GET/POST /api/mcp/client-forms`, `GET/PUT /api/mcp/client-forms/:id`, `DELETE /api/mcp/client-forms/:id` to archive, and `DELETE /api/mcp/client-forms/:id/permanent` to permanently delete.
 
-Form definitions contain `title`, `description`, `submitLabel`, `coreFields` and `customFields`. Core fields are `{key,label,enabled,required}`; `companyName` and `contactName` must remain enabled and required. Other keys: `phone`, `industry`, `website`, `socialLinks`, `currentNetworks`, `targetNetworks`, `videoProduction`, `advertisingPlatforms`, `services`, `goals`.
+Form definitions contain `title`, `description`, `submitLabel`, `coreFields` and `customFields`. For intake only, core fields are `{key,label,enabled,required}`; `companyName` and `contactName` must remain enabled and required. Other intake keys: `phone`, `industry`, `website`, `socialLinks`, `currentNetworks`, `targetNetworks`, `videoProduction`, `advertisingPlatforms`, `services`, `goals`. Estimates and question-only templates use `coreFields: []`.
 
 Custom fields are `{id,label,type,required,options}`. IDs are unique lowercase snake-case strings (max 40 characters; reserved prototype names forbidden). Supported types: `text`, `textarea`, `email`, `url`, `tel`, `number`, `date`, `select`, `multiselect`, `checkbox`. `options` must be nonempty and unique for selection fields; use `[]` for other types. At most 30 custom questions.
 
-Existing invitations and company profiles retain a snapshot of their form. Template edits affect future invitations only. Clients may update their own profile and answers in the existing portal; service selections remain interests, not purchases.
+### Estimates, questions, and combined templates
+
+The same template CRUD supports `kind: "estimate"` (content, with optional questions), `kind: "questionnaire"` (questions only), or `"intake"` (legacy company onboarding; also the default).
+
+- `estimate`: use `coreFields: []` and `contentSections: [{title, body, columns?, rows?}]`. Text is plain multiline text, not HTML or Markdown. Optional tables have up to 6 columns and 50 rows, with one cell per column. Each section title is at most 200 characters, body 12,000, table heading 150, and cell 1,500. Up to 30 sections.
+- Add `customFields` to the estimate for a mixed estimate-and-questions experience. Leave it `[]` for an estimate without questions. Define price/package choices as ordinary `select` questions if requested; displaying prices is not checkout.
+- `questionnaire`: use `coreFields: []`, at least one `customField`, and no content sections. It collects name and verified email before showing the questions, without registering a client company.
+- `intake`: keep mandatory visible/required `companyName` and `contactName`; completion creates the company profile as before.
+- For every kind, omit `email` when calling `create_client_invitation` to generate a link without knowing the client's email. The FIRST verified account to register/open the form claims the link atomically. Afterwards only that account can access it. Knowing the URL alone does not expose the contents. If an email is supplied, only that verified email/account can claim it.
+- The link lasts 14 days. Return the invitation URL to the owner to share; do not substitute the admin-only template preview URL. Creating a template or invitation sends no email.
+- Sending the completed form queues separate confirmation emails to the prospect and the website's configured notification inbox. Duplicate submissions do not create extra jobs. Delivery retries automatically; admin tracking distinguishes pending, sent and failed. Development queues mail without sending to real recipients; production delivers it.
+
+Example shape (illustrative only, not a saved record):
+```json
+{"kind":"estimate","title":"Estimado personalizado","description":"","submitLabel":"Enviar respuestas","coreFields":[],"contentSections":[{"title":"Servicios y precios","body":"Alcance preparado por el agente.","columns":["Paquete","Precio"],"rows":[["Paquete solicitado","Precio confirmado por el propietario"]]}],"customFields":[{"id":"comentarios","label":"¿Qué deseas aclarar?","type":"textarea","required":false,"options":[]}]}
+```
+
+Existing invitations and received responses retain a snapshot of their form. Template edits affect future invitations only. Intake clients may update their own profile and answers in the existing portal; estimates and questionnaires do not automatically convert prospects into clients. Service selections remain interests, not purchases.
 
 **REST alternative** using the existing `X-MCP-Api-Key` header:
 - `GET/POST /api/mcp/client-forms`

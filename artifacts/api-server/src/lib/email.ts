@@ -4,6 +4,9 @@ const transporter = nodemailer.createTransport({
   host: process.env.SMTP_HOST || "smtp.hostinger.com",
   port: Number(process.env.SMTP_PORT) || 465,
   secure: (Number(process.env.SMTP_PORT) || 465) === 465,
+  connectionTimeout: 15000,
+  greetingTimeout: 15000,
+  socketTimeout: 20000,
   auth: {
     user: process.env.SMTP_USER,
     pass: process.env.SMTP_PASS,
@@ -261,5 +264,17 @@ export async function sendSigninNotification(
     html: layout(body),
   });
 }
+
+export async function sendClientFormEmail(job: { id: string; recipient: string; subject: string; body: string; reviewUrl: string | null }) {
+  const review = job.reviewUrl ? `<p><a href="${escapeHtml(job.reviewUrl)}">Revisar en Formularios</a></p>` : "";
+  await transporter.sendMail({
+    from: FROM, to: job.recipient, subject: job.subject,
+    messageId: `<form-${job.id.replace(/[^a-zA-Z0-9-]/g, "-")}@myspecialistcrew.com>`,
+    text: job.body + (job.reviewUrl ? `\n\nRevisar: ${job.reviewUrl}` : ""),
+    html: layout(`<div style="white-space:pre-wrap">${escapeHtml(job.body)}</div>${review}`),
+  });
+}
+
+export function clientFormNotificationAddress() { return NOTIFY; }
 
 export { transporter };

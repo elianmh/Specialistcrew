@@ -3,12 +3,14 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useMarkClientInvitationSent, getListClientInvitationsQueryKey, type ClientInvitationSummary } from "@workspace/api-client-react";
 import { apiErrorMessage } from "../../lib/onboarding";
 import ProfileDetails from "./ProfileDetails";
+import { EstimateResponseDetails } from "./EstimateEntry";
 import styles from "../../styles/onboarding.module.css";
 import b from "../../styles/formBuilder.module.css";
 
+export const estResp = (i: ClientInvitationSummary) => (i.estimateResponses?.length ? i.estimateResponses : i.estimateResponse ? [i.estimateResponse] : []);
 type Life = "completed" | "revoked" | "expired" | "inprogress" | "opened" | "sent" | "created";
 export function lifecycle(i: ClientInvitationSummary): Life {
-  if (i.status === "accepted") return "completed";
+  if (i.status === "accepted" || estResp(i).some(r => r.submittedAt)) return "completed";
   if (i.status === "revoked") return "revoked";
   if (i.status === "expired") return "expired";
   if (i.startedAt) return "inprogress";
@@ -25,12 +27,13 @@ const FILTERS: [string, string, (i: ClientInvitationSummary) => boolean][] = [
   ["unopened", "Sin abrir", i => i.status === "pending" && i.trackingEnabled === true && !i.firstOpenedAt && !i.startedAt],
   ["opened", "Con aperturas", i => !!i.firstOpenedAt],
   ["inprogress", "En progreso", i => lifecycle(i) === "inprogress"],
-  ["completed", "Completadas", i => i.status === "accepted"],
+  ["completed", "Completadas", i => i.status === "accepted" || estResp(i).some(r => !!r.submittedAt)],
   ["expired", "Vencidas", i => i.status === "expired"],
   ["revoked", "Revocadas", i => i.status === "revoked"],
   ["sent", "Envio confirmado", i => !!i.sentAt],
   ["unsent", "Sin confirmar envio", i => i.status === "pending" && !i.sentAt],
 ];
+const EMAIL = { pending: "En cola (aun sin confirmar entrega)", sent: "Enviado por el servidor", failed: "Fallo el envio" } as const;
 const fmt = (d?: string) => (d ? new Date(d).toLocaleString() : null);
 
 export default function InvitationActivityList({ invitations, isLoading, error, onRetry, onRefresh, onRevoke, revoking }: {
@@ -48,7 +51,7 @@ export default function InvitationActivityList({ invitations, isLoading, error, 
   const shown = useMemo(() => {
     const fn = FILTERS.find(x => x[0] === f)![2];
     const s = q.trim().toLowerCase();
-    return invitations.filter(fn).filter(i => !s || [i.companyName, i.profile?.companyName, i.email, i.formTitle].some(x => (x ?? "").toLowerCase().includes(s)));
+    return invitations.filter(fn).filter(i => !s || [i.companyName, i.profile?.companyName, i.email, i.formTitle, ...estResp(i).flatMap(r => [r.name, r.email])].some(x => (x ?? "").toLowerCase().includes(s)));
   }, [invitations, f, q]);
 
   const doMark = (i: ClientInvitationSummary) => {
@@ -90,7 +93,11 @@ export default function InvitationActivityList({ invitations, isLoading, error, 
       {shown.map(i => {
         const life = lifecycle(i);
         const legacy = i.trackingEnabled === false && !i.firstOpenedAt;
-        const done = i.acceptedAt ?? i.profile?.createdAt;
+        const done = i.acceptedAt ?? estResp(i).find(r => r.submittedAt)?.submittedAt ?? i.profile?.createdAt;
+        const est = i.kind === "estimate" || i.kind === "questionnaire";
+        const resps = estResp(i);
+        const sharedLink = est && !i.email;
+        const hasReview = !!i.profile || resps.length > 0;
         const canMark = i.status === "pending" && !i.sentAt;
         const m = msg[i.id];
         return (
@@ -98,8 +105,8 @@ export default function InvitationActivityList({ invitations, isLoading, error, 
             <div className={styles.invHead}>
               <div style={{ minWidth: 0 }}>
                 <strong style={{ wordBreak: "break-word" }} data-testid={`text-company-${i.id}`}>{i.profile?.companyName ?? i.companyName}</strong>
-                <div className={`${styles.note} ${styles.noteLight}`} style={{ wordBreak: "break-all" }}>{i.email}</div>
-                <div className={`${styles.note} ${styles.noteLight}`} data-testid={`text-form-title-${i.id}`}>Formulario: {i.formTitle ?? "Onboarding estandar"}</div>
+                <div className={`${styles.note} ${styles.noteLight}`} style={{ wordBreak: "break-all" }}>{sharedLink ? "Enlace sin email previo (primera cuenta)" : i.email}</div>
+                <div className={`${styles.note} ${styles.noteLight}`} data-testid={`text-form-title-${i.id}`}>{i.kind === "questionnaire" ? "Preguntas" : est ? "Estimado" : "Formulario"}: {i.formTitle ?? "Onboarding estandar"}</div>
               </div>
               <span className={`${b.badge} ${LIFE[life][1]}`} data-testid={`status-invitation-${i.id}`}>{LIFE[life][0]}</span>
             </div>
@@ -112,15 +119,22 @@ export default function InvitationActivityList({ invitations, isLoading, error, 
               {row(`started-${i.id}`, "Inicio verificado", fmt(i.startedAt), legacy && i.status === "accepted" ? "Sin datos anteriores" : "Sin iniciar")}
               {row(`completed-${i.id}`, "Completada", fmt(done), "Sin completar")}
               {i.profile?.updatedAt && row(`updated-${i.id}`, "Última actualización de datos", fmt(i.profile.updatedAt))}
+              {est && row(`estimate-count-${i.id}`, "Cuentas registradas", String(resps.length), "0")}
+              {est && row(`estimate-submitted-count-${i.id}`, "Formularios enviados", String(resps.filter(r => r.submittedAt).length), "0")}
+              {i.emailStatus && row(`email-owner-${i.id}`, "Aviso al dueno", EMAIL[i.emailStatus.owner ?? "pending"])}
+              {i.emailStatus && row(`email-prospect-${i.id}`, "Copia al prospecto", EMAIL[i.emailStatus.prospect ?? "pending"])}
               {row(`expires-${i.id}`, "Vence", fmt(i.expiresAt))}
             </dl>
             {m && <p role={m.ok ? "status" : "alert"} className={m.ok ? styles.note : `${styles.err} ${styles.errLight}`} style={m.ok ? { color: "#17653a", fontWeight: 600 } : undefined} data-testid={`text-mark-sent-${i.id}`}>{m.text}</p>}
             <div className={styles.invActions}>
               {canMark && <button className={styles.btnGhost} disabled={mark.isPending} onClick={() => doMark(i)} data-testid={`button-mark-sent-${i.id}`}>Marcar como enviada</button>}
               {i.status === "pending" && <button className={`${styles.btnGhost} ${styles.btnDanger}`} disabled={revoking} onClick={() => onRevoke(i.id)} data-testid={`button-revoke-${i.id}`}>Revocar</button>}
-              {i.profile && <button className={styles.btnGhost} onClick={() => setOpen(open === i.id ? null : i.id)} data-testid={`button-review-${i.id}`}>{open === i.id ? "Ocultar respuestas" : "Ver respuestas"}</button>}
+              {hasReview && <button className={styles.btnGhost} onClick={() => setOpen(open === i.id ? null : i.id)} data-testid={`button-review-${i.id}`}>{open === i.id ? "Ocultar respuestas" : "Ver respuestas"}</button>}
             </div>
-            {i.profile && open === i.id && <div style={{ marginTop: 10, minWidth: 0 }}><ProfileDetails profile={i.profile} id={i.id} /></div>}
+            {open === i.id && <div style={{ marginTop: 10, minWidth: 0 }}>
+              {resps.map((r, k) => <div key={r.email + k} style={{ marginBottom: 8 }}><EstimateResponseDetails response={r} id={`${i.id}-${k}`} /></div>)}
+              {i.profile && <ProfileDetails profile={i.profile} id={i.id} />}
+            </div>}
           </div>
         );
       })}
