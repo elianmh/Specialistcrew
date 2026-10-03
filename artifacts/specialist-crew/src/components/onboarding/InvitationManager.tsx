@@ -8,6 +8,7 @@ import { apiErrorMessage, invitationUrl } from "../../lib/onboarding";
 import { formPreviewUrl } from "../../lib/clientForm";
 import { PreviewLinkPanel } from "./FormTemplateManager";
 import InvitationActivityList from "./InvitationActivityList";
+import ConfirmationDialog from "./ConfirmationDialog";
 import styles from "../../styles/onboarding.module.css";
 
 
@@ -27,6 +28,8 @@ export default function InvitationManager({ onProfilesChanged }: { onProfilesCha
   const [linkShared, setLinkShared] = useState(false);
   const [copied, setCopied] = useState(false);
   const [actionErr, setActionErr] = useState("");
+  const [revokingId, setRevokingId] = useState<string | null>(null);
+  const [refreshMessage, setRefreshMessage] = useState("");
   const linkRef = useRef<HTMLTextAreaElement>(null);
 
   const sharedMode = shared;
@@ -40,6 +43,7 @@ export default function InvitationManager({ onProfilesChanged }: { onProfilesCha
   }, [accepted, list.data, onProfilesChanged]);
 
   const refresh = () => qc.invalidateQueries({ queryKey: getListClientInvitationsQueryKey() });
+  const reload = async () => { setRefreshMessage(""); const result = await list.refetch(); if (!result.isError) setRefreshMessage("Seguimiento actualizado."); };
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -59,9 +63,8 @@ export default function InvitationManager({ onProfilesChanged }: { onProfilesCha
   };
 
   const doRevoke = (id: string) => {
-    if (!confirm("Revocar esta invitacion? El enlace dejara de funcionar.")) return;
     setActionErr("");
-    revoke.mutate({ id }, { onSuccess: refresh, onError: (err) => setActionErr(apiErrorMessage(err, "No se pudo revocar.")) });
+    revoke.mutate({ id }, { onSuccess: () => { setRevokingId(null); setRefreshMessage("Invitación revocada. El enlace dejó de funcionar."); refresh(); }, onError: (err) => { setRevokingId(null); setActionErr(apiErrorMessage(err, "No se pudo revocar.")); } });
   };
 
   return (
@@ -100,8 +103,11 @@ export default function InvitationManager({ onProfilesChanged }: { onProfilesCha
       </div>
 
       {actionErr && <p className={`${styles.err} ${styles.errLight}`} role="alert" data-testid="text-invite-action-error">{actionErr}</p>}
+      {refreshMessage && <p className={`${styles.note} ${styles.noteLight}`} role="status" data-testid="text-invites-refresh-success">{refreshMessage}</p>}
       <InvitationActivityList invitations={invitations} isLoading={list.isLoading} error={list.isError ? list.error : null}
-        onRetry={() => list.refetch()} onRefresh={() => list.refetch()} onRevoke={doRevoke} revoking={revoke.isPending} />
+        refreshing={list.isFetching} onRetry={reload} onRefresh={reload} onRevoke={setRevokingId} revoking={revoke.isPending} />
+      {revokingId && <ConfirmationDialog title="Revocar invitación" description="El enlace dejará de funcionar. Esta acción no elimina la plantilla ni sus respuestas."
+        confirmLabel="Revocar" pending={revoke.isPending} onClose={() => setRevokingId(null)} onConfirm={() => doRevoke(revokingId)} />}
     </section>
   );
 }

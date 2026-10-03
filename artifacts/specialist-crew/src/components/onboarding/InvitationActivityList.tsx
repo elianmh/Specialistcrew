@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useMarkClientInvitationSent, getListClientInvitationsQueryKey, type ClientInvitationSummary } from "@workspace/api-client-react";
 import { apiErrorMessage } from "../../lib/onboarding";
 import ProfileDetails from "./ProfileDetails";
+import ConfirmationDialog from "./ConfirmationDialog";
 import { EstimateResponseDetails } from "./EstimateEntry";
 import styles from "../../styles/onboarding.module.css";
 import b from "../../styles/formBuilder.module.css";
@@ -36,9 +37,9 @@ const FILTERS: [string, string, (i: ClientInvitationSummary) => boolean][] = [
 const EMAIL = { pending: "En cola (aun sin confirmar entrega)", sent: "Enviado por el servidor", failed: "Fallo el envio" } as const;
 const fmt = (d?: string) => (d ? new Date(d).toLocaleString() : null);
 
-export default function InvitationActivityList({ invitations, isLoading, error, onRetry, onRefresh, onRevoke, revoking }: {
+export default function InvitationActivityList({ invitations, isLoading, error, onRetry, onRefresh, onRevoke, revoking, refreshing = false }: {
   invitations: ClientInvitationSummary[]; isLoading: boolean; error: unknown; onRetry: () => void; onRefresh: () => void;
-  onRevoke: (id: string) => void; revoking: boolean;
+  onRevoke: (id: string) => void; revoking: boolean; refreshing?: boolean;
 }) {
   const qc = useQueryClient();
   const mark = useMarkClientInvitationSent();
@@ -46,6 +47,7 @@ export default function InvitationActivityList({ invitations, isLoading, error, 
   const [f, setF] = useState("all");
   const [open, setOpen] = useState<string | null>(null);
   const [msg, setMsg] = useState<Record<string, { ok: boolean; text: string }>>({});
+  const [confirmSent, setConfirmSent] = useState<ClientInvitationSummary | null>(null);
 
   const counts = useMemo(() => Object.fromEntries(FILTERS.map(([k, , fn]) => [k, invitations.filter(fn).length])), [invitations]);
   const shown = useMemo(() => {
@@ -55,10 +57,9 @@ export default function InvitationActivityList({ invitations, isLoading, error, 
   }, [invitations, f, q]);
 
   const doMark = (i: ClientInvitationSummary) => {
-    if (!confirm("Confirma solo si ya enviaste este enlace al dueno por otro canal (email, WhatsApp...). Specialist Crew no envia nada automaticamente.")) return;
     mark.mutate({ id: i.id }, {
-      onSuccess: async () => { await qc.invalidateQueries({ queryKey: getListClientInvitationsQueryKey() }); setMsg(m => ({ ...m, [i.id]: { ok: true, text: "Envio confirmado y guardado." } })); },
-      onError: e => setMsg(m => ({ ...m, [i.id]: { ok: false, text: apiErrorMessage(e, "No se pudo guardar la confirmacion.") } })),
+      onSuccess: async () => { setConfirmSent(null); await qc.invalidateQueries({ queryKey: getListClientInvitationsQueryKey() }); setMsg(m => ({ ...m, [i.id]: { ok: true, text: "Envio confirmado y guardado." } })); },
+      onError: e => { setConfirmSent(null); setMsg(m => ({ ...m, [i.id]: { ok: false, text: apiErrorMessage(e, "No se pudo guardar la confirmacion.") } })); },
     });
   };
 
@@ -70,7 +71,7 @@ export default function InvitationActivityList({ invitations, isLoading, error, 
     <div className={`${styles.card} ${styles.light}`} data-testid="section-invitation-activity">
       <div className={styles.invHead}>
         <h3 className={styles.cardTitle} style={{ margin: 0 }}>Seguimiento de formularios ({invitations.length})</h3>
-        <button className={styles.btnGhost} onClick={onRefresh} data-testid="button-refresh-invites">Actualizar</button>
+        <button className={styles.btnGhost} disabled={refreshing} onClick={onRefresh} data-testid="button-refresh-invites">{refreshing ? "Actualizando..." : "Actualizar"}</button>
       </div>
       <p className={`${styles.note} ${styles.noteLight}`} style={{ marginTop: 6 }}>Se actualiza cada 30 segundos. Una apertura indica que el enlace cargó, no quién lo abrió. «En progreso» indica que la cuenta invitada y verificada accedió al formulario. No hay datos de aperturas anteriores a este seguimiento.</p>
       <input className={`${b.input} ${b.search}`} type="search" placeholder="Buscar por empresa, email o formulario" value={q} onChange={e => setQ(e.target.value)} data-testid="input-search-invitations" />
@@ -88,7 +89,7 @@ export default function InvitationActivityList({ invitations, isLoading, error, 
           <button className={styles.btnGhost} onClick={onRetry} data-testid="button-retry-invites">Reintentar</button>
         </div>
       )}
-      {!isLoading && !error && invitations.length === 0 && <p className={`${styles.note} ${styles.noteLight}`} data-testid="empty-invitations">Aun no hay invitaciones. Crea la primera en la seccion de arriba.</p>}
+      {!isLoading && !error && invitations.length === 0 && <p className={`${styles.note} ${styles.noteLight}`} data-testid="empty-invitations">{f === "all" ? "Aún no hay invitaciones. Crea la primera en la sección de arriba." : `No hay invitaciones en «${FILTERS.find(x => x[0] === f)?.[1]}».`}</p>}
       {invitations.length > 0 && shown.length === 0 && <p className={`${styles.note} ${styles.noteLight}`} data-testid="empty-invitations-filtered">Ninguna invitacion coincide con la busqueda o el filtro.</p>}
       {shown.map(i => {
         const life = lifecycle(i);
@@ -127,7 +128,7 @@ export default function InvitationActivityList({ invitations, isLoading, error, 
             </dl>
             {m && <p role={m.ok ? "status" : "alert"} className={m.ok ? styles.note : `${styles.err} ${styles.errLight}`} style={m.ok ? { color: "#17653a", fontWeight: 600 } : undefined} data-testid={`text-mark-sent-${i.id}`}>{m.text}</p>}
             <div className={styles.invActions}>
-              {canMark && <button className={styles.btnGhost} disabled={mark.isPending} onClick={() => doMark(i)} data-testid={`button-mark-sent-${i.id}`}>Marcar como enviada</button>}
+              {canMark && <button className={styles.btnGhost} disabled={mark.isPending} onClick={() => setConfirmSent(i)} data-testid={`button-mark-sent-${i.id}`}>Marcar como enviada</button>}
               {i.status === "pending" && <button className={`${styles.btnGhost} ${styles.btnDanger}`} disabled={revoking} onClick={() => onRevoke(i.id)} data-testid={`button-revoke-${i.id}`}>Revocar</button>}
               {hasReview && <button className={styles.btnGhost} onClick={() => setOpen(open === i.id ? null : i.id)} data-testid={`button-review-${i.id}`}>{open === i.id ? "Ocultar respuestas" : "Ver respuestas"}</button>}
             </div>
@@ -138,6 +139,9 @@ export default function InvitationActivityList({ invitations, isLoading, error, 
           </div>
         );
       })}
+      {confirmSent && <ConfirmationDialog title="Confirmar envío del enlace"
+        description={`Confirma solo si ya enviaste el enlace de "${confirmSent.companyName}" por email, WhatsApp u otro canal. Este botón registra el envío; no manda el enlace automáticamente.`}
+        confirmLabel="Confirmar envío" pending={mark.isPending} onClose={() => setConfirmSent(null)} onConfirm={() => doMark(confirmSent)} />}
     </div>
   );
 }

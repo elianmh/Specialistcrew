@@ -1,4 +1,6 @@
 import type { ClientContentSection } from "@workspace/api-client-react";
+import { useState } from "react";
+import ConfirmationDialog from "./ConfirmationDialog";
 import { newSection, newTable } from "../../lib/clientForm";
 import styles from "../../styles/onboarding.module.css";
 import b from "../../styles/formBuilder.module.css";
@@ -12,9 +14,12 @@ function move<T>(arr: T[], i: number, d: number): T[] {
 }
 
 export default function ContentSectionsEditor({ value, onChange }: { value: ClientContentSection[]; onChange: (v: ClientContentSection[]) => void }) {
+  const [removingTable, setRemovingTable] = useState<number | null>(null);
   const set = (i: number, p: Partial<ClientContentSection>) => onChange(value.map((s, k) => k === i ? { ...s, ...p } : s));
   return (
     <div data-testid="builder-content-sections">
+      {removingTable !== null && <ConfirmationDialog title="Quitar tabla" description="Se quitarán esta tabla y sus filas del borrador. La plantilla guardada no cambia hasta que pulses Guardar plantilla."
+        confirmLabel="Quitar tabla" onClose={() => setRemovingTable(null)} onConfirm={() => { set(removingTable, { columns: undefined, rows: undefined }); setRemovingTable(null); }} />}
       <h4 className={styles.cardTitle}>Contenido del estimado</h4>
       <p className={`${styles.note} ${styles.noteLight}`} style={{ marginBottom: 8 }}>Solo texto y tablas. No se interpreta HTML ni codigo. El prospecto lo ve despues de registrar su nombre.</p>
       {value.length === 0 && <p className={`${styles.note} ${styles.noteLight}`} data-testid="empty-content-sections">Sin secciones. Agrega la primera.</p>}
@@ -59,7 +64,7 @@ export default function ContentSectionsEditor({ value, onChange }: { value: Clie
                 ))}
                 <div className={b.row}>
                   <button type="button" className={styles.btnGhost} disabled={rows.length >= 50} onClick={() => set(i, { rows: [...rows, cols.map(() => "")] })} data-testid={`button-section-add-row-${i}`}>Agregar fila</button>
-                  <button type="button" className={`${styles.btnGhost} ${styles.btnDanger}`} onClick={() => { if (!rows.length || confirm("Quitar la tabla y sus filas?")) set(i, { columns: undefined, rows: undefined }); }} data-testid={`button-section-remove-table-${i}`}>Quitar tabla</button>
+                  <button type="button" className={`${styles.btnGhost} ${styles.btnDanger}`} onClick={() => { if (!rows.length) set(i, { columns: undefined, rows: undefined }); else setRemovingTable(i); }} data-testid={`button-section-remove-table-${i}`}>Quitar tabla</button>
                 </div>
               </div>
             ) : (

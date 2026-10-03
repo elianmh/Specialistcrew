@@ -1,4 +1,6 @@
 import type { ClientCoreField, ClientCustomField, ClientCustomFieldType, ClientFormDefinition } from "@workspace/api-client-react";
+import { useState } from "react";
+import ConfirmationDialog from "./ConfirmationDialog";
 import ContentSectionsEditor from "./ContentSectionsEditor";
 import { DEFAULT_DEFINITION, normalizeDefinition, hasContent, CORE_LABELS, LOCKED_KEYS, TYPE_LABELS, CHOICE_TYPES, newCustomField, slugId } from "../../lib/clientForm";
 import styles from "../../styles/onboarding.module.css";
@@ -20,26 +22,27 @@ const Mover = ({ i, n, on, id }: { i: number; n: number; on: (d: number) => void
 );
 
 export default function FormBuilder({ value, onChange }: { value: ClientFormDefinition; onChange: (v: ClientFormDefinition) => void }) {
+  const [pendingKind, setPendingKind] = useState<{ kind: "intake" | "estimate" | "questionnaire"; message: string } | null>(null);
   const set = (p: Partial<ClientFormDefinition>) => onChange({ ...value, ...p });
   const setCore = (i: number, p: Partial<ClientCoreField>) => set({ coreFields: value.coreFields.map((c, k) => k === i ? { ...c, ...p } : c) });
   const setExtra = (i: number, p: Partial<ClientCustomField>) => set({ customFields: value.customFields.map((c, k) => k === i ? { ...c, ...p } : c) });
 
   const est = value.kind === "estimate";
   const generic = value.kind === "estimate" || value.kind === "questionnaire";
-  const changeKind = (kind: "intake" | "estimate" | "questionnaire") => {
+  const changeKind = (kind: "intake" | "estimate" | "questionnaire", confirmed = false) => {
     const cur = value.kind ?? "intake";
     if (kind === cur) return;
     if (kind === "intake") {
-      if (hasContent(value) && !confirm("Cambiar a formulario de empresa elimina las secciones de contenido del estimado. Continuar?")) return;
+      if (!confirmed && hasContent(value)) { setPendingKind({ kind, message: "Cambiar a formulario de empresa elimina las secciones de contenido del estimado en este borrador." }); return; }
       onChange(normalizeDefinition({ ...value, kind, contentSections: [], coreFields: DEFAULT_DEFINITION.coreFields }));
       return;
     }
     if (cur === "intake") {
       const customized = value.coreFields.some(c => c.label !== CORE_LABELS[c.key] || !c.enabled || (c.required && !LOCKED_KEYS.includes(c.key)));
-      if (customized && !confirm("Este tipo quita los campos base de empresa y su configuracion. Continuar?")) return;
+      if (!confirmed && customized) { setPendingKind({ kind, message: "Este tipo quita los campos base de empresa y su configuración en este borrador." }); return; }
     }
     if (kind === "questionnaire") {
-      if (hasContent(value) && !confirm("Cambiar a solo preguntas elimina las secciones de contenido. Continuar?")) return;
+      if (!confirmed && hasContent(value)) { setPendingKind({ kind, message: "Cambiar a solo preguntas elimina las secciones de contenido del estimado en este borrador." }); return; }
       onChange({ ...value, kind, coreFields: [], contentSections: [] });
     } else {
       onChange({ ...value, kind, coreFields: [], contentSections: value.contentSections?.length ? value.contentSections : [{ title: "", body: "" }] });
@@ -48,6 +51,8 @@ export default function FormBuilder({ value, onChange }: { value: ClientFormDefi
 
   return (
     <div className={b.stack} data-testid="builder-form">
+      {pendingKind && <ConfirmationDialog title="Cambiar tipo de formulario" description={`${pendingKind.message} Los cambios no se guardan hasta pulsar Guardar plantilla.`}
+        confirmLabel="Cambiar tipo" onClose={() => setPendingKind(null)} onConfirm={() => { changeKind(pendingKind.kind, true); setPendingKind(null); }} />}
       <label><span className={b.lbl}>Tipo de formulario</span>
         <select className={b.input} value={value.kind ?? "intake"} onChange={e => changeKind(e.target.value as "intake" | "estimate" | "questionnaire")} data-testid="select-form-kind">
           <option value="intake">Perfil de empresa (onboarding)</option>
