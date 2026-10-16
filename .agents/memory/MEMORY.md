@@ -3,7 +3,7 @@
 - [Business card schema compatibility](business-card-schema-compatibility.md) — public owner-card reads must tolerate production temporarily lacking the optional user ownership column.
 - [SPA SEO shell](spa-seo-shell.md) — keep metadata and a crawler-visible H1 in the static HTML shell, plus one fixed runtime H1.
 - [Lighthouse on Replit](lighthouse-on-replit.md) — use Replit's managed Chromium path; Lighthouse 13 uses mobile as the default preset.
-- [Agent-ready web serving](agent-ready-web-serving.md) — production must run the web server; static SPA rewrites cannot provide real 404s or Accept-based Markdown.
+- [Agent-ready web serving](agent-ready-web-serving.md) — preserve real 404s and Accept-based Markdown; public sitemaps must work without database access or authentication.
 - [Client intake scope](client-intake-scope.md) — onboarding, questions, and estimates share templates; links bind to their first verified account; notify both parties on submission.
 - [Orval request references](orval-request-references.md) — use named request schema references to avoid duplicate exports when generating both API types and Zod.
 - [Form action feedback](form-action-feedback.md) — use in-page confirmations and bring opened editors/previews into view; embedded previews need visible action feedback.

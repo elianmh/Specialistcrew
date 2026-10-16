@@ -32,6 +32,9 @@ app.use(
 // Clerk proxy must be before body parsers (streams raw bytes)
 app.use(CLERK_PROXY_PATH, clerkProxyMiddleware());
 
+// This public crawler resource must not depend on sessions or Clerk handshakes.
+app.get("/sitemap.xml", sitemapHandler);
+
 app.use(cors({ origin: true, credentials: true }));
 app.use(cookieParser());
 app.use(express.json({ limit: "20mb" }));
@@ -60,8 +63,6 @@ app.get("/.well-known/oauth-authorization-server", (req, res) => {
   });
 });
 
-// Sitemap served outside /api so it's reachable at /sitemap.xml in production
-app.get("/sitemap.xml", sitemapHandler);
 
 app.use("/api", router);
 
