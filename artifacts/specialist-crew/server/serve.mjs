@@ -16,8 +16,8 @@ const MIME = {
   ".svg": "image/svg+xml", ".txt": "text/plain; charset=utf-8", ".webp": "image/webp",
   ".woff2": "font/woff2",
 };
-const EXACT_ROUTES = new Set(["/", contractorPath, autoDealerPath, webDesignPath, "/meta-ads-fort-myers", spanishAgencyPath, "/about", "/contact", "/privacy", "/faq", "/terms", "/portal", "/admin", "/auth/callback", "/login", "/signup", "/me", "/bienvenida"]);
-const PREFIX_ROUTES = ["/sign-in", "/sign-up", "/em/"];
+export const EXACT_ROUTES = new Set(["/", contractorPath, autoDealerPath, webDesignPath, "/meta-ads-fort-myers", spanishAgencyPath, "/about", "/contact", "/privacy", "/faq", "/terms", "/portal", "/admin", "/auth/callback", "/login", "/signup", "/me", "/bienvenida"]);
+export const PREFIX_ROUTES = ["/sign-in", "/sign-up", "/em/"];
 
 export function isSpaRoute(pathname) {
   return /^\/formularios\/[a-f0-9-]{36}$/.test(pathname) || EXACT_ROUTES.has(pathname) || PREFIX_ROUTES.some(prefix => pathname === prefix || pathname.startsWith(`${prefix}/`) || (prefix.endsWith("/") && pathname.startsWith(prefix)));

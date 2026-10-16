@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "VITE_CLERK_PROXY_URL= vite --config vite.config.ts --host 0.0.0.0",
-    "build": "vite build --config vite.config.ts",
+    "build": "pnpm run check:routes && vite build --config vite.config.ts",
+    "check:routes": "node --experimental-strip-types --test tests/routes.test.mjs",
     "serve": "node server/serve.mjs",
     "test:server": "node --test server/serve.test.mjs",
     "test:seo": "node --import tsx --test tests/seo.test.ts",

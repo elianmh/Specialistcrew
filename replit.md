@@ -8,6 +8,7 @@ A full-stack agency website for Specialist Crew — an elite digital engineering
 - `pnpm --filter @workspace/specialist-crew run dev` — run the frontend (reads PORT env)
 - `pnpm run typecheck` — full typecheck across all packages
 - `pnpm run build` — typecheck + build all packages
+- `pnpm run check:routes` — check public-route parity and production HTTP behavior without database/auth access; also runs automatically before the web production build
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
 - `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
 - Required env: `DATABASE_URL` — Postgres connection string
@@ -61,6 +62,23 @@ _Populate as you build — explicit user instructions worth remembering across s
 - Drizzle relational queries require `relations()` definitions in the schema — not just foreign keys.
 - API proxy: Vite `server.proxy` routes `/api` to port 8080 in dev. In production, the API server must be separately deployed.
 - `bcryptjs` (not `bcrypt`) is used for password hashing — works on Node without native bindings.
+
+## Public route changes
+
+When adding a web route, classify it in `artifacts/specialist-crew/server/route-policy.mjs`
+and keep `src/App.tsx`, `server/serve.mjs`, `server/content.mjs`, `public/llms.txt`
+(inside the web artifact) and `artifacts/api-server/src/routes/sitemap.ts` consistent.
+The route check reports the file and missing/unexpected path and rejects unclassified
+client routes, private crawler links, aliases and duplicates. Public pages belong in
+the sitemap; Markdown/llms exceptions need an explicit reason in the policy.
+Existing FAQ, Terms and owner-card exceptions are intentional compatibility limits,
+not a reason to omit future pages silently.
+
+The check uses Node 24's native TypeScript stripping to import the standalone sitemap
+handler, plus real HTTP requests against the production server with a temporary HTML
+fixture. It does not start the database or authentication stack. Keep the sitemap
+mounted before session middleware and preserve real unknown-route 404s, canonical
+redirects (including query strings), and `Accept`/`Vary` behavior.
 
 ## Pointers
 

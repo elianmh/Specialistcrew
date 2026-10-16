@@ -81,6 +81,8 @@ const pages = {
   },
 };
 
+export const contentPaths = Object.freeze(Object.keys(pages));
+
 export function getPage(pathname) {
   return pages[pathname] ?? null;
 }
