@@ -2,14 +2,13 @@ import { readFileSync } from "node:fs";
 import { buildWebDesignPage, webDesignPath } from "./web-design.mjs";
 import { buildAutoDealerPage, autoDealerPath } from "./auto-dealer.mjs";
 import { buildContractorPage, contractorPath } from "./contractor.mjs";
-
-export const SITE_URL = "https://myspecialistcrew.com";
+import { SITE_URL, spanishAgencyPath, getStructuredData } from "../shared/structured-data.mjs";
+export { SITE_URL, spanishAgencyPath };
 
 const metaAds = JSON.parse(readFileSync(new URL("../meta-ads-content.json", import.meta.url), "utf8"));
 const metaAdsPath = "/meta-ads-fort-myers";
 const metaAdsUrl = `${SITE_URL}${metaAdsPath}`;
 const spanishAgency = JSON.parse(readFileSync(new URL("../spanish-agency-content.json", import.meta.url), "utf8"));
-export const spanishAgencyPath = "/agencia-de-marketing-fort-myers";
 const spanishAgencyUrl = `${SITE_URL}${spanishAgencyPath}`;
 const spanishAgencyPage = {
   ...spanishAgency,
@@ -19,42 +18,7 @@ const spanishAgencyPage = {
     ...spanishAgency.sections.map(({ heading, body }) => [heading, body]),
     ...spanishAgency.faqs.map(({ question, answer }) => [question, answer]),
   ],
-  structuredData: {
-    "@context": "https://schema.org",
-    "@graph": [
-      {
-        "@type": "WebPage", "@id": `${spanishAgencyUrl}#webpage`,
-        url: spanishAgencyUrl, name: spanishAgency.title,
-        description: spanishAgency.description, inLanguage: "es",
-      },
-      {
-        "@type": "Service", "@id": `${spanishAgencyUrl}#service`,
-        name: "Marketing digital en Fort Myers",
-        description: spanishAgency.description,
-        url: spanishAgencyUrl,
-        provider: { "@type": "Organization", name: "Specialist Crew", url: `${SITE_URL}/` },
-        areaServed: ["Fort Myers, Florida", "Cape Coral, Florida", "Southwest Florida"],
-        availableChannel: {
-          "@type": "ServiceChannel",
-          servicePhone: { "@type": "ContactPoint", telephone: "+1-239-710-5099", availableLanguage: ["es", "en"] },
-        },
-      },
-      {
-        "@type": "FAQPage", "@id": `${spanishAgencyUrl}#faq`, inLanguage: "es",
-        mainEntity: spanishAgency.faqs.map(({ question, answer }) => ({
-          "@type": "Question", name: question,
-          acceptedAnswer: { "@type": "Answer", text: answer },
-        })),
-      },
-      {
-        "@type": "BreadcrumbList",
-        itemListElement: [
-          { "@type": "ListItem", position: 1, name: "Home (English)", item: `${SITE_URL}/` },
-          { "@type": "ListItem", position: 2, name: spanishAgency.h1, item: spanishAgencyUrl },
-        ],
-      },
-    ],
-  },
+  structuredData: getStructuredData(spanishAgencyPath),
 };
 const metaAdsPage = {
   ...metaAds,
@@ -63,46 +27,18 @@ const metaAdsPage = {
     ...metaAds.sections.map(({ heading, body }) => [heading, body]),
     ...metaAds.faqs.map(({ question, answer }) => [question, answer]),
   ],
-  structuredData: {
-    "@context": "https://schema.org",
-    "@graph": [
-      {
-        "@type": "Service",
-        "@id": `${metaAdsUrl}#service`,
-        name: "Meta Ads management in Fort Myers",
-        serviceType: "Facebook and Instagram advertising management",
-        url: metaAdsUrl,
-        description: metaAds.description,
-        provider: { "@type": "Organization", name: "Specialist Crew", url: `${SITE_URL}/` },
-        areaServed: ["Fort Myers, Florida", "Cape Coral, Florida"],
-      },
-      {
-        "@type": "FAQPage",
-        "@id": `${metaAdsUrl}#faq`,
-        mainEntity: metaAds.faqs.map(({ question, answer }) => ({
-          "@type": "Question", name: question,
-          acceptedAnswer: { "@type": "Answer", text: answer },
-        })),
-      },
-      {
-        "@type": "BreadcrumbList",
-        itemListElement: [
-          { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_URL}/` },
-          { "@type": "ListItem", position: 2, name: "Meta Ads in Fort Myers", item: metaAdsUrl },
-        ],
-      },
-    ],
-  },
+  structuredData: getStructuredData(metaAdsPath),
 };
 
 const pages = {
-  [contractorPath]: buildContractorPage(SITE_URL),
-  [autoDealerPath]: buildAutoDealerPage(SITE_URL),
-  [webDesignPath]: buildWebDesignPage(SITE_URL),
+  [contractorPath]: buildContractorPage(),
+  [autoDealerPath]: buildAutoDealerPage(),
+  [webDesignPath]: buildWebDesignPage(),
   [spanishAgencyPath]: spanishAgencyPage,
   [metaAdsPath]: metaAdsPage,
   "/": {
     path: "/",
+    structuredData: getStructuredData("/"),
     title: "Meta Ads & Web Design for SWFL | Specialist Crew",
     h1: "Digital Marketing Agency for SWFL",
     description: "Fort Myers digital marketing agency serving Cape Coral and Southwest Florida with Meta Ads, websites, CRM setup, and AI automation for organized lead generation.",

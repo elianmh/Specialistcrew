@@ -50,3 +50,9 @@ Treat the Spanish agency landing page as the Spanish-language entry point paired
 **Why:** The approved Spanish content describes the full agency offering; pairing it with a narrower service page would misrepresent the language alternatives.
 
 **How to apply:** Keep language alternatives reciprocal for the agency entry points only, give each its own canonical URL, and reset document language when navigating back to English pages.
+
+Treat the route JSON-LD as replaceable page state, while retaining a static copy in the compiled HTML and direct server responses. Removing stale markup must not mean requiring JavaScript for crawlers.
+
+**Why:** Client-side navigation can leave the initial route's FAQ and Service graph in the document even after ordinary metadata has changed. The homepage graph must also be restored when returning from a service page.
+
+**How to apply:** Any SEO changes must cover direct loads without JavaScript and round trips through the SPA, including browser back/forward and routes without a graph. Only mark up FAQ content actually shown on that page.

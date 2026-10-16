@@ -1,6 +1,7 @@
 import { useEffect } from "react";
-
-const SITE_URL = "https://myspecialistcrew.com";
+import {
+  SITE_URL, SCHEMA_ID, getStructuredData, getLanguageAlternates, serializeStructuredData,
+} from "../../shared/structured-data.mjs";
 const SOCIAL_IMAGE = `${SITE_URL}/opengraph.jpg`;
 
 type SeoProps = {
@@ -43,20 +44,29 @@ export default function Seo({
   lang = "en",
 }: SeoProps) {
   useEffect(() => {
-    const canonical = `${SITE_URL}${path.startsWith("/") ? path : `/${path}`}`;
+    const route = path.startsWith("/") ? path : `/${path}`;
+    const canonical = `${SITE_URL}${route}`;
+    // Replace the server-rendered graph, including legacy scripts without an ID.
+    // There is only one route graph; never keep another page's FAQ or Service.
+    document.head.querySelectorAll('script[type="application/ld+json"]').forEach(script => script.remove());
+    const data = noIndex ? null : getStructuredData(route);
+    let schema: HTMLScriptElement | undefined;
+    if (data) {
+      schema = document.createElement("script");
+      schema.type = "application/ld+json";
+      schema.id = SCHEMA_ID;
+      schema.textContent = serializeStructuredData(data);
+      document.head.appendChild(schema);
+    }
     document.title = title;
     document.documentElement.lang = lang;
     document.head.querySelectorAll('link[rel="alternate"][hreflang]').forEach(link => link.remove());
-    if (path === "/" || path === "/agencia-de-marketing-fort-myers") {
-      for (const [language, route] of [
-        ["en", "/"], ["es", "/agencia-de-marketing-fort-myers"], ["x-default", "/"],
-      ]) {
-        const link = document.createElement("link");
-        link.rel = "alternate";
-        link.hreflang = language;
-        link.href = `${SITE_URL}${route}`;
-        document.head.appendChild(link);
-      }
+    for (const [language, alternatePath] of getLanguageAlternates(route)) {
+      const link = document.createElement("link");
+      link.rel = "alternate";
+      link.hreflang = language;
+      link.href = `${SITE_URL}${alternatePath}`;
+      document.head.appendChild(link);
     }
     setCanonical(canonical);
     setMeta("name", "description", description);
@@ -71,6 +81,8 @@ export default function Seo({
     setMeta("name", "twitter:title", title);
     setMeta("name", "twitter:description", description);
     setMeta("name", "twitter:image", SOCIAL_IMAGE);
+    // Also clear the graph when the destination does not mount a Seo component.
+    return () => { schema?.remove(); };
   }, [description, noIndex, path, title, type, lang]);
 
   return null;

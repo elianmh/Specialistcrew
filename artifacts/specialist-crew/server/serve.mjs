@@ -6,6 +6,7 @@ import { getPage, pageToHtml, pageToMarkdown, escapeHtml, SITE_URL, spanishAgenc
 import { webDesignPath } from "./web-design.mjs";
 import { autoDealerPath } from "./auto-dealer.mjs";
 import { contractorPath } from "./contractor.mjs";
+import { SCHEMA_ID, getLanguageAlternates, serializeStructuredData } from "../shared/structured-data.mjs";
 
 const MIME = {
   ".css": "text/css; charset=utf-8", ".html": "text/html; charset=utf-8",
@@ -26,14 +27,19 @@ function acceptsMarkdown(header = "") {
   return header.toLowerCase().split(",").some(value => value.trim().startsWith("text/markdown"));
 }
 
+function stripStructuredData(html) {
+  return html.replace(/<script\b(?=[^>]*\btype=["']application\/ld\+json["'])[^>]*>[\s\S]*?<\/script>/gi, "");
+}
+
 function injectStaticContent(indexHtml, page) {
+  indexHtml = stripStructuredData(indexHtml);
   let html = indexHtml.replace(/<div id="root">[\s\S]*?<\/div>/, `<div id="root">${pageToHtml(page)}</div>`);
   html = html.replace(/<html\b[^>]*>/, `<html lang="${page.lang ?? "en"}">`)
     .replace(/<meta property="og:locale" content="[^"]*"\s*\/?>/, `<meta property="og:locale" content="${page.lang === "es" ? "es_US" : "en_US"}" />`)
     .replace(/<link\b(?=[^>]*rel="alternate")(?=[^>]*hreflang=)[^>]*>/g, "");
-  if (page.path === "/" || page.path === spanishAgencyPath) {
-    html = html.replace("</head>", `<link rel="alternate" hreflang="en" href="${SITE_URL}/" /><link rel="alternate" hreflang="es" href="${SITE_URL}${spanishAgencyPath}" /><link rel="alternate" hreflang="x-default" href="${SITE_URL}/" /></head>`);
-  }
+  const alternates = getLanguageAlternates(page.path).map(([lang, path]) =>
+    `<link rel="alternate" hreflang="${lang}" href="${SITE_URL}${path}" />`).join("");
+  html = html.replace("</head>", `${alternates}</head>`);
   if (page.path) {
     const url = `${SITE_URL}${page.path}`;
     html = html.replace(/<title>[\s\S]*?<\/title>/, `<title>${escapeHtml(page.title)}</title>`)
@@ -41,8 +47,7 @@ function injectStaticContent(indexHtml, page) {
       .replace(/<meta (name|property)="(description|og:title|twitter:title|og:description|twitter:description|og:url)" content="[^"]*"\s*\/?>/g,
         (_tag, attr, key) => `<meta ${attr}="${key}" content="${escapeHtml(key === "og:url" ? url : key.endsWith("title") ? page.title : page.description)}" />`);
     if (page.structuredData) {
-      html = html.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g, "");
-      html = html.replace("</head>", `<script type="application/ld+json">${JSON.stringify(page.structuredData).replace(/</g, "\\u003c")}</script></head>`);
+      html = html.replace("</head>", `<script type="application/ld+json" id="${SCHEMA_ID}">${serializeStructuredData(page.structuredData)}</script></head>`);
     }
   }
   return html;
@@ -85,7 +90,7 @@ export function createAppServer(distDir) {
       return send(res, 200, pageToMarkdown(page), "text/markdown; charset=utf-8");
     }
     if (isSpaRoute(pathname) && existsSync(indexPath)) {
-      let html = page ? injectStaticContent(readFileSync(indexPath, "utf8"), page) : readFileSync(indexPath, "utf8").replace(/<link\b(?=[^>]*rel="alternate")(?=[^>]*hreflang=)[^>]*>/g, "");
+      let html = page ? injectStaticContent(readFileSync(indexPath, "utf8"), page) : stripStructuredData(readFileSync(indexPath, "utf8")).replace(/<link\b(?=[^>]*rel="alternate")(?=[^>]*hreflang=)[^>]*>/g, "");
       if (pathname === "/bienvenida" || pathname.startsWith("/formularios/")) {
         res.setHeader("X-Robots-Tag", "noindex, nofollow");
         res.setHeader("Referrer-Policy", "no-referrer");

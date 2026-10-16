@@ -60,7 +60,7 @@ test("serves HTML, Markdown, assets, and real 404 statuses", async (t) => {
   assert.match(serviceHtml, /rel="canonical" href="https:\/\/myspecialistcrew.com\/meta-ads-fort-myers"/);
   assert.match(serviceHtml, /property="og:url" content="https:\/\/myspecialistcrew.com\/meta-ads-fort-myers"/);
   assert.equal((serviceHtml.match(/<h1>/g) ?? []).length, 1);
-  const schema = JSON.parse(serviceHtml.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+  const schema = JSON.parse(serviceHtml.match(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/)[1]);
   const faq = schema["@graph"].find(entity => entity["@type"] === "FAQPage");
   assert.equal(faq.mainEntity.length, page.faqs.length);
   assert.ok(serviceHtml.includes(page.faqs[0].question));
@@ -86,7 +86,7 @@ test("serves HTML, Markdown, assets, and real 404 statuses", async (t) => {
   assert.match(spanishHtml, /href="https:\/\/wa.me\/12397105099\?text=/);
   assert.match(spanishHtml, /href="tel:\+12397105099"/);
   assert.doesNotMatch(spanishHtml, /Mazda|20 camiones|5\.0|AQUÍ VAN|X citas|Y días/);
-  const spanishSchema = JSON.parse(spanishHtml.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+  const spanishSchema = JSON.parse(spanishHtml.match(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/)[1]);
   const spanishFaq = spanishSchema["@graph"].find(entity => entity["@type"] === "FAQPage");
   assert.deepEqual(spanishFaq.mainEntity.map(entity => [entity.name, entity.acceptedAnswer.text]), spanishPage.faqs.map(faq => [faq.question, faq.answer]));
   const spanishMarkdown = await fetch(`${origin}${spanishPath}`, { headers: { Accept: "text/markdown" } });
@@ -109,7 +109,7 @@ test("serves HTML, Markdown, assets, and real 404 statuses", async (t) => {
   assert.ok(webDesignHtml.includes(`rel="canonical" href="https://myspecialistcrew.com${webDesignPath}"`));
   assert.doesNotMatch(webDesignHtml, /hreflang=/);
   assert.doesNotMatch(webDesignHtml, /Mazda|20-truck|5\.0|AQUÍ VA|\$1,000|Will I own my website/);
-  const webDesignSchema = JSON.parse(webDesignHtml.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+  const webDesignSchema = JSON.parse(webDesignHtml.match(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/)[1]);
   const webDesignFaq = webDesignSchema["@graph"].find(entity => entity["@type"] === "FAQPage");
   assert.deepEqual(webDesignFaq.mainEntity.map(entity => [entity.name, entity.acceptedAnswer.text]), webDesignPage.faqs.map(faq => [faq.question, faq.answer]));
   assert.equal(webDesignPage.portfolio.length, 2);
@@ -139,7 +139,7 @@ test("serves HTML, Markdown, assets, and real 404 statuses", async (t) => {
   assert.ok(dealerHtml.includes(`rel="canonical" href="https://myspecialistcrew.com${dealerPath}"`));
   assert.ok(dealerHtml.includes(`property="og:url" content="https://myspecialistcrew.com${dealerPath}"`));
   assert.doesNotMatch(dealerHtml, /hreflang=|Mazda|20-truck|5\.0|MERCADO\/REGIÓN|TESTIMONIO REAL|\[NÚMERO\]/);
-  const dealerSchema = JSON.parse(dealerHtml.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+  const dealerSchema = JSON.parse(dealerHtml.match(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/)[1]);
   const dealerFaq = dealerSchema["@graph"].find(entity => entity["@type"] === "FAQPage");
   assert.deepEqual(dealerFaq.mainEntity.map(entity => [entity.name, entity.acceptedAnswer.text]), dealerPage.faqs.map(faq => [faq.question, faq.answer]));
   for (const href of ["/meta-ads-fort-myers", "/web-design-fort-myers", "/agencia-de-marketing-fort-myers", "/contact"]) {
@@ -162,7 +162,7 @@ test("serves HTML, Markdown, assets, and real 404 statuses", async (t) => {
   assert.equal((contractorHtml.match(/<h1>/g) ?? []).length, 1);
   assert.ok(contractorHtml.includes(`rel="canonical" href="https://myspecialistcrew.com${contractorPath}"`));
   assert.doesNotMatch(contractorHtml, /hreflang=|20-truck|20 camiones|5\.0|TESTIMONIO REAL|\[ANTES\]|\[DESPUÉS\]/);
-  const contractorSchema = JSON.parse(contractorHtml.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+  const contractorSchema = JSON.parse(contractorHtml.match(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/)[1]);
   const contractorFaq = contractorSchema["@graph"].find(entity => entity["@type"] === "FAQPage");
   assert.deepEqual(contractorFaq.mainEntity.map(entity => [entity.name, entity.acceptedAnswer.text]), contractorPage.faqs.map(faq => [faq.question, faq.answer]));
   for (const href of ["/meta-ads-fort-myers", "/web-design-fort-myers", "/agencia-de-marketing-fort-myers", "/contact"]) {

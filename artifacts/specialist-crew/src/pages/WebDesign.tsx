@@ -4,7 +4,7 @@ import SCLogo from "../components/SCLogo";
 import styles from "../styles/terms.module.css";
 import m from "../styles/metaAds.module.css";
 import w from "../styles/webDesign.module.css";
-import content from "../../web-design-content.json";
+import content from "../../web-design-content.json" with { type: "json" };
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 

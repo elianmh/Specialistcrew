@@ -4,7 +4,7 @@ import SCLogo from "../components/SCLogo";
 import styles from "../styles/terms.module.css";
 import m from "../styles/metaAds.module.css";
 import s from "../styles/spanishAgency.module.css";
-import content from "../../spanish-agency-content.json";
+import content from "../../spanish-agency-content.json" with { type: "json" };
 
 const WHATSAPP_URL = `https://wa.me/12397105099?text=${encodeURIComponent(
   "Hola Specialist Crew, tengo un negocio en Southwest Florida y me gustaría hablar sobre marketing, anuncios y mi página web.",

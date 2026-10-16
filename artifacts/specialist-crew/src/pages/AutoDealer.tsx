@@ -3,7 +3,7 @@ import Seo from "../components/Seo";
 import SCLogo from "../components/SCLogo";
 import styles from "../styles/terms.module.css";
 import m from "../styles/metaAds.module.css";
-import content from "../../auto-dealer-content.json";
+import content from "../../auto-dealer-content.json" with { type: "json" };
 
 export default function AutoDealer() {
   return (

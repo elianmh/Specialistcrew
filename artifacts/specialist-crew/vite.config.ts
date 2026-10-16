@@ -3,6 +3,7 @@ import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import path from "path";
 import runtimeErrorOverlay from "@replit/vite-plugin-runtime-error-modal";
+import { getStructuredData, SCHEMA_ID, serializeStructuredData } from "./shared/structured-data.mjs";
 
 const rawPort = process.env.PORT;
 
@@ -29,6 +30,18 @@ if (!basePath) {
 export default defineConfig({
   base: basePath,
   plugins: [
+    {
+      name: "static-home-structured-data",
+      transformIndexHtml() {
+        // The built HTML must include this graph without executing browser JS.
+        return [{
+          tag: "script",
+          attrs: { type: "application/ld+json", id: SCHEMA_ID },
+          children: serializeStructuredData(getStructuredData("/")!),
+          injectTo: "head",
+        }];
+      },
+    },
     react(),
     tailwindcss({ optimize: false }),
     runtimeErrorOverlay(),

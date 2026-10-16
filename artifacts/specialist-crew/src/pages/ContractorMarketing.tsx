@@ -4,7 +4,7 @@ import SCLogo from "../components/SCLogo";
 import styles from "../styles/terms.module.css";
 import m from "../styles/metaAds.module.css";
 import c from "../styles/contractor.module.css";
-import content from "../../contractor-content.json";
+import content from "../../contractor-content.json" with { type: "json" };
 
 type Photo = { src: string; alt: string; caption: string; sourceUrl: string; width: number; height: number };
 
