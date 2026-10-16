@@ -1,0 +1,137 @@
+Specialist Crew — Análisis completo: competencia, keywords y plan de ranking
+Fecha: 16 de octubre de 2026 · Sitio: myspecialistcrew.com · Mercado: Fort Myers / Cape Coral / SWFL
+
+1. Dónde estás hoy (con datos, sin adornos)
+Search Console (últimos ~2 meses, datos que compartiste):
+26 impresiones, 2 clics, posición promedio 5.3
+Google te muestra para UNA sola keyword: "specialist marketing services" (1 impresión)
+Traducción: para Google, hoy no existes comercialmente.
+Tu sitio web (verificado hoy):
+Existen Home, About, Contact y Privacy, pero Google solo tiene indexada la Home (la búsqueda site:myspecialistcrew.com devuelve 1 página).
+La Home tiene ~230 palabras con 15 servicios mezclados en párrafos. Una página = un tema para Google; 15 servicios en 230 palabras = ninguno rankea.
+El H1 es "Marketing systems that generate growth" — bonito, pero sin keyword ni ciudad.
+Tienes una etiqueta meta keywords que Google ignora desde hace años (relleno).
+Sin blog, sin páginas de servicio, sin páginas de ciudad, sin casos de estudio, sin testimonios visibles.
+Tu Google Business Profile (verificado con tu captura):
+Existe, lo gestionas tú, categoría correcta (Marketing agency), 5.0 estrellas.
+Solo 3 reseñas, foto = solo el logo, fuerza del perfil incompleta, 1 interacción de cliente.
+Eres negocio de área de servicio (sin dirección pública); casi todos tus competidores del mapa muestran dirección física de oficina.
+La brecha en una línea: tus competidores no son mejores que tú — tienen más páginas, más reseñas y más años. Todo eso se construye.
+
+2. La competencia, una por una
+NetOne360 — el rival directo más peligroso (Fort Myers)
+Su web presume 4.9/5 con ~200 reseñas verificadas (tú: 3). Es la brecha #1 del mercado.
+Tiene página por servicio: SEO, AI SEO, Google Ads, Facebook Ads, Web Design — cada una con su URL y su contenido.
+Testimonios por industria (roofing, law firm) en todo el sitio.
+Corre páginas de aterrizaje por nicho ("Growth Initiative", incluso una específica de landscaping) ofreciendo webs gratis para captar clientes del sector.
+Su sistema declarado: SEO + Ads + automatización de seguimiento. Es tu mismo modelo — pero empaquetado, con páginas y con 200 reseñas.
+Qué copiarle: la arquitectura (página por servicio + páginas por nicho) y el motor de reseñas. Su debilidad: mensaje genérico "10x leads", nada en español, nada de IA aplicada de verdad (voice agents) como oferta central.
+Vectra Digital — el que manda en "SEO company Fort Myers"
+4.9 estrellas, 30 reseñas. Aparece primero en búsquedas de SEO local.
+Blog activo con artículos de SEO/web (contenido que rankea solo).
+Servicios amplios incluyendo gestión de directorios y reputación.
+Qué copiarle: el blog como máquina de tráfico. Su debilidad: agencia tradicional, sin especialización Meta Ads ni IA, sin español.
+Smargasy — el del mapa y el contenido (Fort Myers)
+4.9 estrellas, 14 reseñas, dirección física, categorías bien puestas (Marketing Agency + Internet Marketing Service).
+Blog enorme: decenas de artículos ("Local SEO vs SEM", guías de VoIP, ROI) que le traen tráfico constante y lo posicionan como autoridad.
+Qué copiarle: el volumen de contenido útil y las categorías secundarias de Google. Su debilidad: disperso (telefonía, hosting, CRM…), sin nicho ni casos con números.
+Quenzel — el modelo high-ticket (Fort Myers, desde 2005)
+Precio $$$, retención de clientes de años, promesa medida: "15–40% de mejora sin subir presupuesto".
+Páginas por vertical: automotive (con un dealer de Fort Myers como cliente mostrado), contractors, restaurantes, hoteles, B2B — cada una con creative y casos del sector.
+Qué copiarle: TODO el posicionamiento. Es la prueba de que en Fort Myers se vende caro especializándose por industria. Su debilidad: cero Meta Ads/IA moderna, cero español, marca vieja. Ojo: su página de automotive pisa tu territorio del dealer — tu caso Mazda con números puede competirle.
+Macaw Digital Marketing — el que mejor hace la página de ciudad
+Su página fort-myers-digital-marketing-agency es el molde: H1 con keyword + ciudad, secciones de SEO local, FAQ larga, testimonios, insignias de credibilidad (Expertise, Clutch, UpFirms) y hasta ángulo AEO (salir en respuestas de ChatGPT).
+Qué copiarle: la estructura exacta de página de ciudad/servicio. Su debilidad: teléfono de fuera de Florida (978), operación pequeña, pocas reseñas visibles.
+El resto del mapa (para que sepas el terreno)
+Brandinning (Cape Coral), MIAS, Yeppy, Lalmon, AccuLeads: presencia en el mapa con dirección física; webs y contenido modestos. Superables.
+Upton Technology Group (Cape Coral): 4.9, 20 reseñas. Organic Media Group (Cape Coral): apunta a presupuesto chico — no es tu cliente.
+Pushing the Envelope: 4.9, 17 reseñas, desde 2006 — relaciones públicas, otro carril.
+SEO Tech Pro: ficha con nombre genérico y una página "best SEO services Fort Myers" — SEO agresivo de baja calidad.
+Viaburst (SEO): figura "temporalmente cerrado". Un competidor menos.
+Tabla rápida de reseñas (el marcador del mapa)
+Negocio
+Estrellas
+Reseñas
+NetOne360
+4.9
+~200 (según su web)
+Vectra Digital
+4.9
+30
+Upton (Cape Coral)
+4.9
+20
+Pushing the Envelope
+4.9
+17
+Smargasy
+4.9
+14
+Specialist Crew
+5.0
+3
+
+3. Mapa de keywords (qué atacar y en qué orden)
+Nota honesta: sin Ahrefs/Semrush no hay volúmenes exactos. Esto sale de quién rankea hoy en vivo, tu ubicación y tus clientes reales.
+Prioridad 1 — Locales core (el mapa y la página 1)
+Keyword
+Quién está hoy
+Dificultad
+marketing agency fort myers
+Smargasy, NetOne360, MIAS (mapa)
+Media
+digital marketing agency fort myers
+Los mismos + Macaw (orgánico)
+Media
+web design fort myers
+Klashtech, Salt & Light, 239WEB
+Media
+seo company / seo services fort myers
+Vectra, NetOne360
+Media-alta
+marketing agency cape coral
+Brandinning, Upton, Organic Media
+Media-baja
+Prioridad 1B — Los huecos: nadie los tiene (ataca primero)
+meta ads agency fort myers / facebook ads agency fort myers — en la búsqueda de hoy salen agencias genéricas; ningún especialista en Meta Ads rankea. Es tu servicio #1 y está vacío.
+agencia de marketing fort myers (y variantes en español) — la búsqueda en español devuelve las mismas agencias en inglés. Competencia: cero. Dueños latinos de negocios en SWFL buscan en español y nadie les habla.
+ai automation agency florida / ai voice agent for contractors — solo aparece un competidor vago (AiBizit). Tu oferta de IA no tiene rival local posicionado.
+Prioridad 2 — Nichos (donde tienes casos reales)
+facebook ads for car dealers / marketing for car dealerships florida — Quenzel tiene página de automotive; tu caso Mazda con números compite.
+contractor marketing agency fort myers / facebook ads for contractors — Quenzel y NetOne360 ya juegan aquí; entras con el caso de la empresa de groundworks (20 camiones).
+landscaping marketing agency — NetOne360 tiene página del nicho; hay demanda real en SWFL.
+pergola company marketing — nicho estrecho, casi sin competencia en todo el país; un caso real tuyo aquí rankea rápido.
+marketing for florists — long-tail nacional con competencia débil; contenido + caso.
+Prioridad 3 — Contenido que rankea y vende (blog)
+"cuánto cuesta facebook ads para un contractor en florida" (EN + ES)
+"local seo vs google ads para negocios de servicios" (Smargasy rankea este formato)
+Guías por nicho: "cómo un dealer consigue citas con meta ads", "whatsapp automation para contratistas"
+La lista "best marketing agencies in fort myers" — primero hay que ENTRAR en las listas de otros (Expertise, Clutch, DesignRush); publicar la tuya viene después.
+
+4. Tus ventajas injustas (lo que ningún competidor local tiene)
+Bilingüe real EN/ES — declarado en tu Clutch y nadie lo explota en buscadores. SWFL está lleno de dueños latinos (contractors, landscaping, dealers) sin agencia que les hable en español.
+Especialización Meta Ads — tu servicio fuerte es justo el keyword vacío.
+IA de verdad — voice agents, automatización con Claude/ChatGPT, CRM: oferta que los tradicionales no venden.
+Prueba high-ticket real — un dealer Mazda top nacional y una empresa de 20 camiones. Quenzel vende con casos; tú tienes los tuyos sin publicar.
+
+5. El plan, en orden
+Semanas 1–2 — Cimientos (lo que ya empezaste)
+GBP: completar el perfil al 100% (descripción y servicios que te redacté), subir fotos reales, publicar 1 post por semana.
+Motor de reseñas: pedir reseña a cada cliente actual (dealer y groundworks primero) con el mensaje listo que tienes. Meta: 15+ en 30 días, 30 en 90. Responder TODAS las reseñas.
+Home: cambiar el title a "Meta Ads & Web Design Agency in Fort Myers, FL | Specialist Crew" y el H1 a algo con keyword + ciudad (ej. "Digital Marketing Agency in Fort Myers, FL — Meta Ads, Websites, CRM & AI Automation").
+Search Console: enviar sitemap y pedir indexación; revisar por qué About/Contact no se indexan (enlaces internos/noindex) y enlazar todo desde la Home.
+Semanas 2–4 — Páginas de servicio (1 keyword = 1 página)
+/meta-ads-fort-myers/ — LA PRIMERA (hueco vacío). 800–1,200 palabras, H1 con la keyword, proceso, caso, FAQ con schema, CTA a consulta.
+/web-design-fort-myers/, /seo-fort-myers/, /google-ads-fort-myers/, /ai-automation/ (voz + CRM + WhatsApp).
+Página en español: /agencia-de-marketing-fort-myers/ — competencia cero, se escribe una vez y trabaja sola.
+Mes 2 — Nichos con casos (el modelo Quenzel, con tus números)
+/auto-dealer-marketing/ (caso Mazda), /contractor-marketing/ (caso groundworks), /landscaping-marketing/, /pergola-marketing/, /florist-marketing/.
+Cada caso con estructura: problema → qué se construyó → números. Sin números no hay caso, hay adorno.
+Continuo
+Blog: 2 artículos/mes de la Prioridad 3 (el formato que le funciona a Smargasy/Vectra).
+Directorios con el MISMO nombre/datos en todos (la lista de links que ya tienes): Clutch completo + reseñas, DesignRush, UpCity, Yelp, LinkedIn, Cámara de Fort Myers.
+Medir en Search Console cada 2 semanas: impresiones por keyword y páginas indexadas. El objetivo de 90 días: salir del mapa invisible a top 3 local en Meta Ads y español, y página 1 orgánica en 2–3 keywords de nicho.
+Tiempos honestos: mapa (con reseñas llegando) 4–8 semanas; páginas de nicho 2–4 meses; "digital marketing agency fort myers" en serio, 6+ meses. Nadie serio te garantiza el #1 — y tú tampoco se lo garantices a tus clientes.
+
+6. Por qué esto te vende SEO a tus clientes
+Tu agencia rankeando ES el caso de estudio #0: documenta el antes (26 impresiones, 3 reseñas, 1 página) y el después con capturas de Search Console. Cuando un dealer o contractor te pregunte "¿y tú dónde sales en Google?", la respuesta es tu propio panel. NetOne360 vende exactamente así ("rankeamos, por eso nos crees"). Este plan no es gasto: es tu demostración de producto.
