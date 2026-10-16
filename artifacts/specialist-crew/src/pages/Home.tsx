@@ -43,10 +43,12 @@ type MetaAdsResult = {
 const MENU_LINKS = [
   { label: "About", href: "/about" },
   { label: "Services", href: "#services" },
+  { label: "Meta Ads Fort Myers", href: "/meta-ads-fort-myers" },
+  { label: "FAQ", href: "/faq" },
   { label: "Our Work", href: "#work" },
   { label: "Get Started", href: "#funnel" },
   { label: "Client Portal", href: "/portal" },
-  { label: "Contact", href: "#funnel" },
+  { label: "Contact", href: "/contact" },
 ];
 
 if (typeof window !== "undefined") {
@@ -725,8 +727,8 @@ export default function Home() {
   return (
     <main className={styles.container} ref={container}>
       <Seo
-        title="Specialist Crew | Meta Ads, Web Development & CRM"
-        description="Specialist Crew helps businesses grow with Meta Ads, high-converting websites, CRM systems, and AI automation built to generate leads and sales 24/7."
+        title="Meta Ads & Web Design in Fort Myers | Specialist Crew"
+        description="Fort Myers digital marketing agency serving Cape Coral and Southwest Florida with Meta Ads, websites, CRM setup, and AI automation for organized lead generation."
         path="/"
       />
       {/* Full-screen menu overlay */}
@@ -816,6 +818,9 @@ export default function Home() {
 
           <div className={styles.maskLayer}>
             <div className={styles.logoWrapper}>
+              <div aria-hidden="true" style={{ margin: "0 0 14px", fontSize: "clamp(0.78rem, 1.6vw, 0.95rem)", fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase", lineHeight: 1.3, visibility: "hidden" }}>
+                Digital marketing agency in Fort Myers
+              </div>
               <div aria-hidden="true" className={`${styles.massiveTitle} heroTitle`}>
                 <span>Specialist Crew</span>
                 <span className={styles.whiteText}>Marketing systems</span>
@@ -831,11 +836,14 @@ export default function Home() {
 
           <div className={styles.solidLayer}>
             <div className={styles.logoWrapper}>
-              <h1 className={`${styles.massiveTitle} heroTitle`}>
+              <h1 data-testid="text-home-h1" style={{ margin: "0 0 14px", fontSize: "clamp(0.78rem, 1.6vw, 0.95rem)", fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase", color: "#f84125", lineHeight: 1.3 }}>
+                Digital marketing agency in Fort Myers
+              </h1>
+              <div aria-hidden="true" className={`${styles.massiveTitle} heroTitle`}>
                 <span className={styles.transparentText}>Specialist Crew</span>
                 <span className={styles.accent}>Marketing systems</span>
                 <span ref={solidAdvRef} className={styles.transparentText}>that generate growth</span>
-              </h1>
+              </div>
               <button className={styles.heroCta} onClick={scrollToFunnel}>
                 Request a Project →
               </button>
@@ -947,8 +955,11 @@ export default function Home() {
                 <div className={styles.adsBannerEyebrow}>Meta Ads · B2B</div>
                 <div className={styles.bentoTitle}>We Run Your Ads. In Your Account.</div>
                 <div className={styles.bentoDesc}>
-                  We manage Meta ad campaigns directly inside your Business account — building custom strategies designed to reach your ideal client. Every format, every audience, every peso optimized for your specific market.
+                  We manage Meta ad campaigns directly inside your Business account — building custom strategies designed to reach your ideal client. Facebook and Instagram campaigns for Fort Myers, Cape Coral, and beyond, connected to your CRM so every lead gets followed up.
                 </div>
+                <Link href="/meta-ads-fort-myers" className={styles.faqBannerBtn} style={{ marginTop: 16, display: "inline-flex" }} data-testid="link-home-meta-ads">
+                  Meta Ads in Fort Myers →
+                </Link>
               </div>
               <div className={styles.adsBannerRight}>
                 <div className={styles.adsStat}><span className={styles.adsStatNum}>~3×</span><span className={styles.adsStatLabel}>Approx. ROAS achieved</span></div>
@@ -1231,6 +1242,9 @@ export default function Home() {
                 <a href="#services">Services</a>
                 <a href="#story">Our Story</a>
                 <a href="#funnel">Get Started</a>
+                <Link href="/meta-ads-fort-myers">Meta Ads Fort Myers</Link>
+                <Link href="/faq">FAQ</Link>
+                <Link href="/contact">Contact</Link>
               </div>
               <div className={styles.footerCol}>
                 <h4>Legal</h4>

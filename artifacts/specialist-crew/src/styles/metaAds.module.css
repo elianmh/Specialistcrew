@@ -1,0 +1,19 @@
+.hero { padding: 0 0 8px; }
+.cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+.btnPrimary, .btnGhost { display: inline-flex; align-items: center; padding: 13px 22px; border-radius: 999px; font-weight: 600; font-size: 0.95rem; text-decoration: none; transition: transform .2s ease, opacity .2s ease; }
+.btnPrimary { background: #f84125; color: #fff8f5; }
+.btnGhost { border: 1px solid rgba(17,24,39,.18); color: #111827; }
+.btnPrimary:hover, .btnGhost:hover { transform: translateY(-2px); }
+.faqList { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+.faqItem { border: 1px solid rgba(17,24,39,.1); border-radius: 12px; padding: 16px 18px; background: rgba(248,65,37,.03); }
+.faqItem summary { cursor: pointer; font-weight: 600; color: #111827; list-style: none; }
+.faqItem summary::-webkit-details-marker { display: none; }
+.faqItem summary::after { content: "+"; float: right; color: #f84125; font-weight: 700; }
+.faqItem[open] summary::after { content: "\2013"; }
+.faqItem p { margin: 10px 0 0; color: #4b5563; line-height: 1.7; }
+.closing { margin-top: 48px; padding: 32px; border-radius: 18px; background: #111827; color: #f3f4f6; }
+.closing h2 { margin: 0 0 10px; font-size: 1.5rem; color: #fff8f5; }
+.closing p { margin: 0; color: #d1d5db; line-height: 1.7; }
+.related { margin-top: 28px; font-size: 0.92rem; color: #6b7280; }
+.related a { color: #f84125; }
+@media (max-width: 600px) { .closing { padding: 24px; } .btnPrimary, .btnGhost { width: 100%; justify-content: center; } }

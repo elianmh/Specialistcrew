@@ -20,6 +20,7 @@ interface PageDef {
 
 const PAGES: PageDef[] = [
   { path: "/",        changefreq: "weekly",  priority: "1.0" },
+  { path: "/meta-ads-fort-myers", changefreq: "monthly", priority: "0.9" },
   { path: "/contact", changefreq: "monthly", priority: "0.9" },
   { path: "/about",   changefreq: "monthly", priority: "0.7" },
   { path: "/privacy", changefreq: "monthly", priority: "0.5" },

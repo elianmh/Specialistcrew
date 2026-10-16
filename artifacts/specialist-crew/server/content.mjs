@@ -1,9 +1,55 @@
+import { readFileSync } from "node:fs";
+
 export const SITE_URL = "https://myspecialistcrew.com";
 
+const metaAds = JSON.parse(readFileSync(new URL("../meta-ads-content.json", import.meta.url), "utf8"));
+const metaAdsPath = "/meta-ads-fort-myers";
+const metaAdsUrl = `${SITE_URL}${metaAdsPath}`;
+const metaAdsPage = {
+  ...metaAds,
+  path: metaAdsPath,
+  sections: [
+    ...metaAds.sections.map(({ heading, body }) => [heading, body]),
+    ...metaAds.faqs.map(({ question, answer }) => [question, answer]),
+  ],
+  structuredData: {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Service",
+        "@id": `${metaAdsUrl}#service`,
+        name: "Meta Ads management in Fort Myers",
+        serviceType: "Facebook and Instagram advertising management",
+        url: metaAdsUrl,
+        description: metaAds.description,
+        provider: { "@type": "Organization", name: "Specialist Crew", url: `${SITE_URL}/` },
+        areaServed: ["Fort Myers, Florida", "Cape Coral, Florida"],
+      },
+      {
+        "@type": "FAQPage",
+        "@id": `${metaAdsUrl}#faq`,
+        mainEntity: metaAds.faqs.map(({ question, answer }) => ({
+          "@type": "Question", name: question,
+          acceptedAnswer: { "@type": "Answer", text: answer },
+        })),
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_URL}/` },
+          { "@type": "ListItem", position: 2, name: "Meta Ads in Fort Myers", item: metaAdsUrl },
+        ],
+      },
+    ],
+  },
+};
+
 const pages = {
+  [metaAdsPath]: metaAdsPage,
   "/": {
-    title: "Specialist Crew — Marketing systems that generate growth",
-    description: "Specialist Crew is a Fort Myers, Florida digital marketing and technology agency serving businesses worldwide.",
+    title: "Meta Ads & Web Design in Fort Myers | Specialist Crew",
+    h1: "Digital marketing agency in Fort Myers",
+    description: "Fort Myers digital marketing agency serving Cape Coral and Southwest Florida with Meta Ads, websites, CRM setup, and AI automation for organized lead generation.",
     sections: [
       ["What we do", "We design practical growth systems that connect paid advertising, conversion-focused websites, customer relationship management, search visibility, and artificial intelligence automation. Our work is built for established companies and ambitious teams that need a reliable partner to turn attention into qualified leads, appointments, and measurable sales opportunities."],
       ["Core services", "Our services include Meta Ads strategy and management, Google and TikTok advertising, web design and development, landing pages, e-commerce, SEO strategy, CRM setup, lead-generation workflows, AI development, voice agents, ChatGPT and Claude automation, email marketing, branding, analytics, and custom business integrations."],
@@ -48,12 +94,18 @@ export function getPage(pathname) {
 }
 
 export function pageToMarkdown(page) {
-  return `# ${page.title}\n\n${page.description}\n\n${page.sections.map(([heading, body]) => `## ${heading}\n\n${body}`).join("\n\n")}\n\n## Authoritative links\n\n- Website: ${SITE_URL}/\n- About: ${SITE_URL}/about\n- Contact: ${SITE_URL}/contact\n- Privacy: ${SITE_URL}/privacy\n- Sitemap: ${SITE_URL}/sitemap.xml\n- Agent guidance: ${SITE_URL}/llms.txt\n`;
+  return `# ${page.h1 ?? page.title}\n\n${page.intro ?? page.description}\n\n${page.sections.map(([heading, body]) => `## ${heading}\n\n${body}`).join("\n\n")}\n\n## Authoritative links\n\n- Website: ${SITE_URL}/\n- Meta Ads in Fort Myers: ${metaAdsUrl}\n- About: ${SITE_URL}/about\n- Contact: ${SITE_URL}/contact\n- Privacy: ${SITE_URL}/privacy\n- Sitemap: ${SITE_URL}/sitemap.xml\n- Agent guidance: ${SITE_URL}/llms.txt\n`;
+}
+
+export function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, character => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  })[character]);
 }
 
 export function pageToHtml(page) {
   const sections = page.sections
-    .map(([heading, body]) => `<section><h2>${heading}</h2><p>${body}</p></section>`)
+    .map(([heading, body]) => `<section><h2>${escapeHtml(heading)}</h2><p>${escapeHtml(body)}</p></section>`)
     .join("");
-  return `<main id="static-content"><h1>${page.title}</h1><p>${page.description}</p>${sections}<nav aria-label="Company information"><a href="/about">About</a> · <a href="/contact">Contact</a> · <a href="/privacy">Privacy</a> · <a href="/llms.txt">AI agent guidance</a></nav></main>`;
+  return `<main id="static-content"><h1>${escapeHtml(page.h1 ?? page.title)}</h1><p>${escapeHtml(page.intro ?? page.description)}</p>${sections}<nav aria-label="Company information"><a href="/">Home</a> · <a href="${metaAdsPath}">Meta Ads in Fort Myers</a> · <a href="/about">About</a> · <a href="/contact">Contact</a> · <a href="/faq">FAQ</a> · <a href="/privacy">Privacy</a> · <a href="/llms.txt">AI agent guidance</a></nav></main>`;
 }

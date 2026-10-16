@@ -2,7 +2,7 @@ import { createReadStream, existsSync, readFileSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import { extname, join, normalize, relative } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { getPage, pageToHtml, pageToMarkdown } from "./content.mjs";
+import { getPage, pageToHtml, pageToMarkdown, escapeHtml, SITE_URL } from "./content.mjs";
 
 const MIME = {
   ".css": "text/css; charset=utf-8", ".html": "text/html; charset=utf-8",
@@ -12,7 +12,7 @@ const MIME = {
   ".svg": "image/svg+xml", ".txt": "text/plain; charset=utf-8", ".webp": "image/webp",
   ".woff2": "font/woff2",
 };
-const EXACT_ROUTES = new Set(["/", "/about", "/contact", "/privacy", "/faq", "/terms", "/portal", "/admin", "/auth/callback", "/login", "/signup", "/me", "/bienvenida"]);
+const EXACT_ROUTES = new Set(["/", "/meta-ads-fort-myers", "/about", "/contact", "/privacy", "/faq", "/terms", "/portal", "/admin", "/auth/callback", "/login", "/signup", "/me", "/bienvenida"]);
 const PREFIX_ROUTES = ["/sign-in", "/sign-up", "/em/"];
 
 export function isSpaRoute(pathname) {
@@ -24,7 +24,19 @@ function acceptsMarkdown(header = "") {
 }
 
 function injectStaticContent(indexHtml, page) {
-  return indexHtml.replace(/<div id="root">[\s\S]*?<\/div>/, `<div id="root">${pageToHtml(page)}</div>`);
+  let html = indexHtml.replace(/<div id="root">[\s\S]*?<\/div>/, `<div id="root">${pageToHtml(page)}</div>`);
+  if (page.path) {
+    const url = `${SITE_URL}${page.path}`;
+    html = html.replace(/<title>[\s\S]*?<\/title>/, `<title>${escapeHtml(page.title)}</title>`)
+      .replace(/<link rel="canonical" href="[^"]*"\s*\/?>/, `<link rel="canonical" href="${url}" />`)
+      .replace(/<meta (name|property)="(description|og:title|twitter:title|og:description|twitter:description|og:url)" content="[^"]*"\s*\/?>/g,
+        (_tag, attr, key) => `<meta ${attr}="${key}" content="${escapeHtml(key === "og:url" ? url : key.endsWith("title") ? page.title : page.description)}" />`);
+    if (page.structuredData) {
+      html = html.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g, "");
+      html = html.replace("</head>", `<script type="application/ld+json">${JSON.stringify(page.structuredData).replace(/</g, "\\u003c")}</script></head>`);
+    }
+  }
+  return html;
 }
 
 function send(res, status, body, type) {
@@ -43,6 +55,11 @@ export function createAppServer(distDir) {
     let pathname;
     try { pathname = decodeURIComponent(url.pathname); }
     catch { return send(res, 400, "# Bad request\n", "text/markdown; charset=utf-8"); }
+
+    if (pathname === "/meta-ads-fort-myers/") {
+      res.writeHead(301, { Location: `/meta-ads-fort-myers${url.search}` });
+      return res.end();
+    }
 
     const candidate = normalize(join(root, pathname));
     const insideRoot = relative(root, candidate);

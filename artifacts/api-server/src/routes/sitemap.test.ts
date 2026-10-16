@@ -3,14 +3,14 @@ import test from "node:test";
 import type { Request, Response } from "express";
 import { buildXml, sitemapHandler } from "./sitemap";
 
-test("sitemap contains the seven canonical public routes and no private links", () => {
+test("sitemap contains the eight canonical public routes and no private links", () => {
   const xml = buildXml();
   assert.match(xml, /^<\?xml version="1.0" encoding="UTF-8"\?>/);
   assert.match(xml, /xmlns="http:\/\/www.sitemaps.org\/schemas\/sitemap\/0.9"/);
   const locations = [...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map(m => m[1]);
-  assert.deepEqual(locations, ["/", "/contact", "/about", "/privacy", "/faq", "/terms", "/me"]
+  assert.deepEqual(locations, ["/", "/meta-ads-fort-myers", "/contact", "/about", "/privacy", "/faq", "/terms", "/me"]
     .map(path => `https://myspecialistcrew.com${path}`));
-  assert.equal(new Set(locations).size, 7);
+  assert.equal(new Set(locations).size, 8);
   assert.doesNotMatch(xml, /\/admin|\/portal|\/bienvenida|\/formularios|invite=/);
   assert.doesNotMatch(xml, /<lastmod>/, "Do not fabricate modification dates");
 });

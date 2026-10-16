@@ -16,6 +16,7 @@ const Bienvenida = lazy(() => import("./pages/Bienvenida"));
 const FormPreview = lazy(() => import("./pages/FormPreview"));
 const Contact = lazy(() => import("./pages/Contact"));
 const About = lazy(() => import("./pages/About"));
+const MetaAds = lazy(() => import("./pages/MetaAds"));
 const Privacy = lazy(() => import("./pages/Privacy"));
 const FAQ = lazy(() => import("./pages/FAQ"));
 const Terms = lazy(() => import("./pages/Terms"));
@@ -133,6 +134,7 @@ function Router() {
             <Route path="/admin" component={Admin} />
             <Route path="/contact" component={Contact} />
             <Route path="/about" component={About} />
+            <Route path="/meta-ads-fort-myers" component={MetaAds} />
             <Route path="/privacy" component={Privacy} />
             <Route path="/faq" component={FAQ} />
             <Route path="/terms" component={Terms} />
