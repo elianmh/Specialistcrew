@@ -44,7 +44,11 @@ const MENU_LINKS = [
   { label: "About", href: "/about" },
   { label: "Services", href: "#services" },
   { label: "Meta Ads Fort Myers", href: "/meta-ads-fort-myers" },
+  { label: "Web Design Fort Myers", href: "/web-design-fort-myers" },
+  { label: "Auto Dealer Marketing", href: "/auto-dealer-marketing" },
+  { label: "Contractor Marketing", href: "/contractor-marketing-fort-myers" },
   { label: "FAQ", href: "/faq" },
+  { label: "Español", href: "/agencia-de-marketing-fort-myers" },
   { label: "Our Work", href: "#work" },
   { label: "Get Started", href: "#funnel" },
   { label: "Client Portal", href: "/portal" },
@@ -727,7 +731,7 @@ export default function Home() {
   return (
     <main className={styles.container} ref={container}>
       <Seo
-        title="Meta Ads & Web Design in Fort Myers | Specialist Crew"
+        title="Meta Ads & Web Design for SWFL | Specialist Crew"
         description="Fort Myers digital marketing agency serving Cape Coral and Southwest Florida with Meta Ads, websites, CRM setup, and AI automation for organized lead generation."
         path="/"
       />
@@ -819,7 +823,7 @@ export default function Home() {
           <div className={styles.maskLayer}>
             <div className={styles.logoWrapper}>
               <div aria-hidden="true" style={{ margin: "0 0 14px", fontSize: "clamp(0.78rem, 1.6vw, 0.95rem)", fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase", lineHeight: 1.3, visibility: "hidden" }}>
-                Digital marketing agency in Fort Myers
+                Digital Marketing Agency for SWFL
               </div>
               <div aria-hidden="true" className={`${styles.massiveTitle} heroTitle`}>
                 <span>Specialist Crew</span>
@@ -837,7 +841,7 @@ export default function Home() {
           <div className={styles.solidLayer}>
             <div className={styles.logoWrapper}>
               <h1 data-testid="text-home-h1" style={{ margin: "0 0 14px", fontSize: "clamp(0.78rem, 1.6vw, 0.95rem)", fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase", color: "#f84125", lineHeight: 1.3 }}>
-                Digital marketing agency in Fort Myers
+                Digital Marketing Agency for SWFL
               </h1>
               <div aria-hidden="true" className={`${styles.massiveTitle} heroTitle`}>
                 <span className={styles.transparentText}>Specialist Crew</span>
@@ -876,6 +880,12 @@ export default function Home() {
             </div>
           ))}
         </div>
+
+        <p style={{ textAlign: "center", margin: "18px 0 0", fontSize: "0.92rem" }}>
+          <Link href="/web-design-fort-myers" style={{ color: "#f84125", fontWeight: 600 }} data-testid="link-home-web-design">
+            See our web design work in Fort Myers →
+          </Link>
+        </p>
 
         <div className={styles.marketingReference} aria-label="Platforms related to our marketing services">
           <p className={styles.marketingReferenceLabel}>Platforms we work with</p>
@@ -1243,8 +1253,12 @@ export default function Home() {
                 <a href="#story">Our Story</a>
                 <a href="#funnel">Get Started</a>
                 <Link href="/meta-ads-fort-myers">Meta Ads Fort Myers</Link>
+                <Link href="/web-design-fort-myers">Web Design Fort Myers</Link>
+                <Link href="/auto-dealer-marketing">Auto Dealer Marketing</Link>
+                <Link href="/contractor-marketing-fort-myers">Contractor Marketing</Link>
                 <Link href="/faq">FAQ</Link>
                 <Link href="/contact">Contact</Link>
+                <Link href="/agencia-de-marketing-fort-myers" hrefLang="es" lang="es" data-testid="link-footer-espanol">Español</Link>
               </div>
               <div className={styles.footerCol}>
                 <h4>Legal</h4>

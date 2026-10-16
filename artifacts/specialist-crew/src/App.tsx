@@ -17,6 +17,10 @@ const FormPreview = lazy(() => import("./pages/FormPreview"));
 const Contact = lazy(() => import("./pages/Contact"));
 const About = lazy(() => import("./pages/About"));
 const MetaAds = lazy(() => import("./pages/MetaAds"));
+const WebDesign = lazy(() => import("./pages/WebDesign"));
+const AutoDealer = lazy(() => import("./pages/AutoDealer"));
+const ContractorMarketing = lazy(() => import("./pages/ContractorMarketing"));
+const SpanishAgency = lazy(() => import("./pages/SpanishAgency"));
 const Privacy = lazy(() => import("./pages/Privacy"));
 const FAQ = lazy(() => import("./pages/FAQ"));
 const Terms = lazy(() => import("./pages/Terms"));
@@ -135,6 +139,10 @@ function Router() {
             <Route path="/contact" component={Contact} />
             <Route path="/about" component={About} />
             <Route path="/meta-ads-fort-myers" component={MetaAds} />
+            <Route path="/web-design-fort-myers" component={WebDesign} />
+            <Route path="/auto-dealer-marketing" component={AutoDealer} />
+            <Route path="/contractor-marketing-fort-myers" component={ContractorMarketing} />
+            <Route path="/agencia-de-marketing-fort-myers" component={SpanishAgency} />
             <Route path="/privacy" component={Privacy} />
             <Route path="/faq" component={FAQ} />
             <Route path="/terms" component={Terms} />

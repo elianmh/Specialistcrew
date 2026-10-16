@@ -1,0 +1,78 @@
+{
+  "title": "Web Design in Fort Myers, FL | Specialist Crew",
+  "description": "Web design in Fort Myers, FL: fast, mobile-first websites and landing pages connected to your ads, CRM, and follow-up. English and Spanish builds.",
+  "h1": "Web Design in Fort Myers, FL",
+  "intro": "A website that turns visitors into calls, bookings, and inquiries, not a digital brochure. Specialist Crew designs and builds fast, mobile-first websites for businesses in Fort Myers, Cape Coral, and Southwest Florida. Because the same team can also run your ads, set up your CRM, and build AI-assisted follow-up, your website becomes the center of a connected system instead of a standalone expense.",
+  "sections": [
+    {
+      "heading": "Why a website gets visitors but not customers",
+      "body": "When a site gets traffic but the phone stays quiet, the cause is usually one of a few things. It is slow: most local searches happen on a phone, and visitors leave if the page takes too long to load. It was designed to look good rather than to guide a decision: there is no clear call to action, no click-to-call button, and no easy form. It does not match the ads: someone clicks a Facebook ad and lands on a generic homepage that never mentions the offer. Or leads fall through the cracks: a form is submitted at night and nobody sees it until the next day. A redesign that only changes colors fixes none of this. We look at the whole path, from ad to page to follow-up to booked appointment."
+    },
+    {
+      "heading": "What our web design service can include",
+      "body": "Custom, mobile-first design built for the phone screen first. Attention to speed and technical health: optimized images, clean code, and performance measured against Core Web Vitals. An SEO-ready structure with clear titles, headings, schema markup, and service, location, and FAQ pages where they make sense. Conversion elements placed where decisions happen: click-to-call, short forms, online booking, and trust content such as photos of real work. Dedicated landing pages matched to individual Meta and Google campaigns. E-commerce for businesses that sell products. Analytics so you can see which pages produce calls and form submissions. The exact deliverables for your project are scoped in a written proposal before work begins."
+    },
+    {
+      "heading": "Connected to your CRM and follow-up",
+      "body": "A form that only sends an email is easy to miss. We can connect website forms to a CRM so every inquiry is recorded, routed to the right person, and answered with an automatic text or email confirmation. Where the platform allows it and the contact has given consent, follow-up can also include WhatsApp messages. Call tracking, booking tools, and other integrations depend on the systems you use, so we confirm what is possible and include it in the proposal."
+    },
+    {
+      "heading": "Built by the team that runs your marketing",
+      "body": "At Specialist Crew, the people who design your website also work on Meta Ads, CRM setup, and AI automation. That means your pages can be planned around your campaigns, your offers, and your follow-up from day one, and when something underperforms there is one team looking at the whole system rather than separate vendors pointing at each other. Ads, web, CRM, and AI from one crew based in Fort Myers."
+    },
+    {
+      "heading": "Websites in English and Spanish",
+      "body": "Southwest Florida buys in two languages. We design and build bilingual websites with a Spanish version written for Spanish-speaking readers rather than run through a machine translator, along with the SEO structure for both languages. A visitor in Cape Coral or Lehigh Acres who searches in Spanish can land on a page that speaks to them, while your English-speaking customers get the same quality."
+    },
+    {
+      "heading": "Who we build for",
+      "body": "Contractors and home services such as remodeling, landscaping, pergolas, and outdoor living, with project galleries and quote request forms. Auto dealerships, with inventory, offer, and service booking pages. Restaurants and local retail, with menus, reservations, ordering links, and seasonal promotions that are easy to update. Florists and shops, with e-commerce and seasonal campaigns in English and Spanish. Professional and appointment-based services such as med spas, law firms, and premium brands that sell on trust."
+    },
+    {
+      "heading": "Our process",
+      "body": "First, a consultation to review your current website, traffic, and goals. If a full rebuild is not necessary, we will say so and recommend what to fix instead. Second, a strategy and written proposal covering sitemap, design direction, integrations, timeline, and measurable goals, with no template packages. Third, design: you review real designs of your pages with your content before development starts. Fourth, build and connect: development, forms, CRM integration, follow-up, and analytics. Fifth, launch: the site goes live with its SEO foundations in place, and the same team can run the ads and content that bring people to it."
+    }
+  ],
+  "faqs": [
+    {
+      "question": "How much does a website cost in Fort Myers?",
+      "answer": "It depends on size and function. A focused lead-generation site is a very different project from an e-commerce build. Every project is scoped in a written proposal with clear deliverables before we start, so you know what is included."
+    },
+    {
+      "question": "How long does it take to build a website?",
+      "answer": "The timeline depends on the number of pages, content, and integrations, and it is defined in writing in your proposal. You review real designs early, and we help you structure your content, which is where many web projects lose time."
+    },
+    {
+      "question": "Can you redesign my existing website instead of starting over?",
+      "answer": "Yes. We start by reviewing what you have: speed, structure, content, and search visibility. If the foundation can be improved, we improve it. If a rebuild is the more practical path, we explain why."
+    },
+    {
+      "question": "Will my new website rank on Google?",
+      "answer": "We build sites with a solid SEO foundation: mobile-first, fast, and correctly structured. Rankings also depend on content, reviews, competition, and Google itself, so no honest agency can promise a specific position. Ongoing SEO is available as a separate service."
+    },
+    {
+      "question": "Do you build websites in Spanish?",
+      "answer": "Yes. We build bilingual English and Spanish websites written for each audience, including the SEO structure for both languages."
+    },
+    {
+      "question": "Do you build online stores?",
+      "answer": "Yes. E-commerce development is part of our web services, built with the same attention to conversion and follow-up as our lead-generation sites."
+    }
+  ],
+  "portfolio": [
+    {
+      "title": "Bencomo Studio",
+      "description": "A bilingual booking website for a creative studio, with English and Spanish content and a clear path for visitors to request a booking.",
+      "url": "https://bencomostudio.com",
+      "image": "/portfolio/bencomo-studio.png",
+      "alt": "Homepage of the Bencomo Studio bilingual booking website designed by Specialist Crew"
+    },
+    {
+      "title": "South Florida Patio",
+      "description": "An outdoor-living website presenting patio and outdoor project services with a clear route to get in touch.",
+      "url": "https://southfloridapatio.com",
+      "image": "/portfolio/south-florida-patio.png",
+      "alt": "Homepage of the South Florida Patio outdoor-living website designed by Specialist Crew"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+.gallery { margin: 8px 0 44px; }
+.head { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #f84125; margin: 0 0 6px; }
+.title { font-size: 1.5rem; margin: 0 0 18px; color: #111827; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+.fig { margin: 0; border-radius: 14px; overflow: hidden; border: 1px solid rgba(17,24,39,.1); background: #fff8f5; }
+.fig img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; display: block; }
+.fig figcaption { padding: 10px 12px 12px; font-size: 0.85rem; color: #4b5563; line-height: 1.5; }
+.fig figcaption a { color: #6b7280; font-size: 0.78rem; display: inline-block; margin-top: 4px; }
+.credit { margin-top: 12px; font-size: 0.82rem; color: #6b7280; }
+.credit a { color: #f84125; }

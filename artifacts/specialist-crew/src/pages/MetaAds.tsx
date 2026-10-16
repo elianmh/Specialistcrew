@@ -21,17 +21,27 @@ export default function MetaAds() {
           <span className={styles.eyebrow}>Facebook &amp; Instagram Ads</span>
           <h1 className={styles.title} data-testid="text-meta-ads-h1">{content.h1}</h1>
           <p className={styles.meta}>Serving Fort Myers, Cape Coral, and Southwest Florida.</p>
+          <p className={styles.intro}>{content.intro}</p>
           <div className={m.cta}>
             <Link href="/contact" className={m.btnPrimary} data-testid="link-meta-ads-contact-top">Talk about your campaigns →</Link>
             <a href="#faq" className={m.btnGhost}>Read the FAQ</a>
           </div>
         </div>
         <div className={styles.body}>
-          <p className={styles.intro}>{content.intro}</p>
           {content.sections.map(s => (
             <section key={s.heading} className={styles.section}>
               <h2>{s.heading}</h2>
               <p>{s.body}</p>
+              {/dealers/i.test(s.heading) && (
+                <p>
+                  Read more about our <Link href="/auto-dealer-marketing">marketing for car dealerships</Link> and <Link href="/contractor-marketing-fort-myers">contractor marketing in Fort Myers</Link>.
+                </p>
+              )}
+              {/landing pages/i.test(s.heading) && (
+                <p>
+                  See how we approach <Link href="/web-design-fort-myers">web design and landing pages built to convert</Link>.
+                </p>
+              )}
             </section>
           ))}
           <section id="faq" className={styles.section}>
@@ -53,7 +63,7 @@ export default function MetaAds() {
             </div>
           </div>
           <p className={m.related}>
-            Learn more <Link href="/about">about Specialist Crew</Link>, browse the <Link href="/faq">general FAQ</Link>, or return to <Link href="/">all services</Link>.
+            Learn more <Link href="/about">about Specialist Crew</Link>, see our <Link href="/web-design-fort-myers">web design service</Link>, <Link href="/auto-dealer-marketing">auto dealer marketing</Link>, <Link href="/contractor-marketing-fort-myers">contractor marketing</Link>, browse the <Link href="/faq">general FAQ</Link>, or return to <Link href="/">all services</Link>.
           </p>
         </div>
       </main>

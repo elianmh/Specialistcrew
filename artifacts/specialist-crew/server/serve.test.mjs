@@ -9,6 +9,10 @@ import { getPage } from "./content.mjs";
 test("recognizes only published SPA routes", () => {
   assert.equal(isSpaRoute("/contact"), true);
   assert.equal(isSpaRoute("/meta-ads-fort-myers"), true);
+  assert.equal(isSpaRoute("/agencia-de-marketing-fort-myers"), true);
+  assert.equal(isSpaRoute("/web-design-fort-myers"), true);
+  assert.equal(isSpaRoute("/auto-dealer-marketing"), true);
+  assert.equal(isSpaRoute("/contractor-marketing-fort-myers"), true);
   assert.equal(isSpaRoute("/bienvenida"), true);
   assert.equal(isSpaRoute("/formularios/12345678-1234-1234-1234-123456789abc"), true);
   assert.equal(isSpaRoute("/formularios/no-existe"), false);
@@ -34,6 +38,8 @@ test("serves HTML, Markdown, assets, and real 404 statuses", async (t) => {
   const homeHtml = await home.text();
   assert.match(homeHtml, /Specialist Crew/);
   assert.match(homeHtml, /\.js #static-content\s*\{\s*display:\s*none;\s*\}/);
+  assert.match(homeHtml, /hreflang="es" href="https:\/\/myspecialistcrew.com\/agencia-de-marketing-fort-myers"/);
+  assert.equal((homeHtml.match(/hreflang="en"/g) ?? []).length, 1);
 
   const onboarding = await fetch(`${origin}/bienvenida`);
   assert.equal(onboarding.status, 200);
@@ -64,6 +70,110 @@ test("serves HTML, Markdown, assets, and real 404 statuses", async (t) => {
   const slash = await fetch(`${origin}/meta-ads-fort-myers/`, { redirect: "manual" });
   assert.equal(slash.status, 301);
   assert.equal(slash.headers.get("location"), "/meta-ads-fort-myers");
+
+  const spanishPath = "/agencia-de-marketing-fort-myers";
+  const spanishPage = getPage(spanishPath);
+  const spanish = await fetch(`${origin}${spanishPath}`);
+  assert.equal(spanish.status, 200);
+  const spanishHtml = await spanish.text();
+  assert.match(spanishHtml, /<html lang="es">/);
+  assert.ok(spanishHtml.includes(`<title>${spanishPage.title}</title>`));
+  assert.ok(spanishHtml.includes(`<h1>${spanishPage.h1}</h1>`));
+  assert.equal((spanishHtml.match(/<h1>/g) ?? []).length, 1);
+  assert.ok(spanishHtml.includes(`rel="canonical" href="https://myspecialistcrew.com${spanishPath}"`));
+  assert.equal((spanishHtml.match(/hreflang="es"/g) ?? []).length, 1);
+  assert.match(spanishHtml, /hreflang="en" href="https:\/\/myspecialistcrew.com\/"/);
+  assert.match(spanishHtml, /href="https:\/\/wa.me\/12397105099\?text=/);
+  assert.match(spanishHtml, /href="tel:\+12397105099"/);
+  assert.doesNotMatch(spanishHtml, /Mazda|20 camiones|5\.0|AQUÍ VAN|X citas|Y días/);
+  const spanishSchema = JSON.parse(spanishHtml.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+  const spanishFaq = spanishSchema["@graph"].find(entity => entity["@type"] === "FAQPage");
+  assert.deepEqual(spanishFaq.mainEntity.map(entity => [entity.name, entity.acceptedAnswer.text]), spanishPage.faqs.map(faq => [faq.question, faq.answer]));
+  const spanishMarkdown = await fetch(`${origin}${spanishPath}`, { headers: { Accept: "text/markdown" } });
+  assert.match(spanishMarkdown.headers.get("content-type"), /^text\/markdown/);
+  assert.ok((await spanishMarkdown.text()).includes(spanishPage.h1));
+  const spanishSlash = await fetch(`${origin}${spanishPath}/`, { redirect: "manual" });
+  assert.equal(spanishSlash.status, 301);
+  assert.equal(spanishSlash.headers.get("location"), spanishPath);
+  assert.doesNotMatch(serviceHtml, /hreflang=/, "The Meta Ads service is not a language alternate of the agency homepage");
+
+  const webDesignPath = "/web-design-fort-myers";
+  const webDesignPage = getPage(webDesignPath);
+  const webDesign = await fetch(`${origin}${webDesignPath}`);
+  assert.equal(webDesign.status, 200);
+  const webDesignHtml = await webDesign.text();
+  assert.match(webDesignHtml, /<html lang="en">/);
+  assert.ok(webDesignHtml.includes(`<title>${webDesignPage.title}</title>`));
+  assert.equal((webDesignHtml.match(/<h1>/g) ?? []).length, 1);
+  assert.match(webDesignHtml, /<h1>Web Design in Fort Myers, FL<\/h1>/);
+  assert.ok(webDesignHtml.includes(`rel="canonical" href="https://myspecialistcrew.com${webDesignPath}"`));
+  assert.doesNotMatch(webDesignHtml, /hreflang=/);
+  assert.doesNotMatch(webDesignHtml, /Mazda|20-truck|5\.0|AQUÍ VA|\$1,000|Will I own my website/);
+  const webDesignSchema = JSON.parse(webDesignHtml.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+  const webDesignFaq = webDesignSchema["@graph"].find(entity => entity["@type"] === "FAQPage");
+  assert.deepEqual(webDesignFaq.mainEntity.map(entity => [entity.name, entity.acceptedAnswer.text]), webDesignPage.faqs.map(faq => [faq.question, faq.answer]));
+  assert.equal(webDesignPage.portfolio.length, 2);
+  for (const project of webDesignPage.portfolio) {
+    assert.ok(webDesignHtml.includes(project.image));
+    assert.ok(webDesignHtml.includes(project.url));
+    assert.ok(project.alt.length > 15);
+  }
+  assert.match(webDesignHtml, /href="\/meta-ads-fort-myers"/);
+  assert.match(webDesignHtml, /href="\/agencia-de-marketing-fort-myers"/);
+  const webMarkdown = await fetch(`${origin}${webDesignPath}`, { headers: { Accept: "text/markdown" } });
+  assert.match(webMarkdown.headers.get("content-type"), /^text\/markdown/);
+  assert.ok((await webMarkdown.text()).includes(webDesignPage.portfolio[0].title));
+  const webSlash = await fetch(`${origin}${webDesignPath}/`, { redirect: "manual" });
+  assert.equal(webSlash.status, 301);
+  assert.equal(webSlash.headers.get("location"), webDesignPath);
+
+  const dealerPath = "/auto-dealer-marketing";
+  const dealerPage = getPage(dealerPath);
+  const dealer = await fetch(`${origin}${dealerPath}`);
+  assert.equal(dealer.status, 200);
+  const dealerHtml = await dealer.text();
+  assert.match(dealerHtml, /<html lang="en">/);
+  assert.ok(dealerHtml.includes(`<title>${dealerPage.title}</title>`));
+  assert.match(dealerHtml, /<h1>Marketing Agency for Car Dealerships<\/h1>/);
+  assert.equal((dealerHtml.match(/<h1>/g) ?? []).length, 1);
+  assert.ok(dealerHtml.includes(`rel="canonical" href="https://myspecialistcrew.com${dealerPath}"`));
+  assert.ok(dealerHtml.includes(`property="og:url" content="https://myspecialistcrew.com${dealerPath}"`));
+  assert.doesNotMatch(dealerHtml, /hreflang=|Mazda|20-truck|5\.0|MERCADO\/REGIÓN|TESTIMONIO REAL|\[NÚMERO\]/);
+  const dealerSchema = JSON.parse(dealerHtml.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+  const dealerFaq = dealerSchema["@graph"].find(entity => entity["@type"] === "FAQPage");
+  assert.deepEqual(dealerFaq.mainEntity.map(entity => [entity.name, entity.acceptedAnswer.text]), dealerPage.faqs.map(faq => [faq.question, faq.answer]));
+  for (const href of ["/meta-ads-fort-myers", "/web-design-fort-myers", "/agencia-de-marketing-fort-myers", "/contact"]) {
+    assert.ok(dealerHtml.includes(`href="${href}"`));
+  }
+  const dealerMarkdown = await fetch(`${origin}${dealerPath}`, { headers: { Accept: "text/markdown" } });
+  assert.match(dealerMarkdown.headers.get("content-type"), /^text\/markdown/);
+  assert.ok((await dealerMarkdown.text()).includes(dealerPage.h1));
+  const dealerSlash = await fetch(`${origin}${dealerPath}/`, { redirect: "manual" });
+  assert.equal(dealerSlash.status, 301);
+  assert.equal(dealerSlash.headers.get("location"), dealerPath);
+
+  const contractorPath = "/contractor-marketing-fort-myers";
+  const contractorPage = getPage(contractorPath);
+  const contractor = await fetch(`${origin}${contractorPath}`);
+  assert.equal(contractor.status, 200);
+  const contractorHtml = await contractor.text();
+  assert.ok(contractorHtml.includes(`<title>${contractorPage.title}</title>`));
+  assert.match(contractorHtml, /<h1>Contractor Marketing Agency in Fort Myers, FL<\/h1>/);
+  assert.equal((contractorHtml.match(/<h1>/g) ?? []).length, 1);
+  assert.ok(contractorHtml.includes(`rel="canonical" href="https://myspecialistcrew.com${contractorPath}"`));
+  assert.doesNotMatch(contractorHtml, /hreflang=|20-truck|20 camiones|5\.0|TESTIMONIO REAL|\[ANTES\]|\[DESPUÉS\]/);
+  const contractorSchema = JSON.parse(contractorHtml.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+  const contractorFaq = contractorSchema["@graph"].find(entity => entity["@type"] === "FAQPage");
+  assert.deepEqual(contractorFaq.mainEntity.map(entity => [entity.name, entity.acceptedAnswer.text]), contractorPage.faqs.map(faq => [faq.question, faq.answer]));
+  for (const href of ["/meta-ads-fort-myers", "/web-design-fort-myers", "/agencia-de-marketing-fort-myers", "/contact"]) {
+    assert.ok(contractorHtml.includes(`href="${href}"`));
+  }
+  const contractorMarkdown = await fetch(`${origin}${contractorPath}`, { headers: { Accept: "text/markdown" } });
+  assert.match(contractorMarkdown.headers.get("content-type"), /^text\/markdown/);
+  assert.ok((await contractorMarkdown.text()).includes(contractorPage.h1));
+  const contractorSlash = await fetch(`${origin}${contractorPath}/`, { redirect: "manual" });
+  assert.equal(contractorSlash.status, 301);
+  assert.equal(contractorSlash.headers.get("location"), contractorPath);
 
   const asset = await fetch(`${origin}/assets/app.js`);
   assert.equal(asset.status, 200);

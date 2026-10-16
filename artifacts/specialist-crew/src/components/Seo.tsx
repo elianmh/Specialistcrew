@@ -9,6 +9,7 @@ type SeoProps = {
   path?: string;
   type?: "website" | "article";
   noIndex?: boolean;
+  lang?: "en" | "es";
 };
 
 function setMeta(attribute: "name" | "property", key: string, content: string) {
@@ -39,15 +40,29 @@ export default function Seo({
   path = "/",
   type = "website",
   noIndex = false,
+  lang = "en",
 }: SeoProps) {
   useEffect(() => {
     const canonical = `${SITE_URL}${path.startsWith("/") ? path : `/${path}`}`;
     document.title = title;
-    document.documentElement.lang = "en";
+    document.documentElement.lang = lang;
+    document.head.querySelectorAll('link[rel="alternate"][hreflang]').forEach(link => link.remove());
+    if (path === "/" || path === "/agencia-de-marketing-fort-myers") {
+      for (const [language, route] of [
+        ["en", "/"], ["es", "/agencia-de-marketing-fort-myers"], ["x-default", "/"],
+      ]) {
+        const link = document.createElement("link");
+        link.rel = "alternate";
+        link.hreflang = language;
+        link.href = `${SITE_URL}${route}`;
+        document.head.appendChild(link);
+      }
+    }
     setCanonical(canonical);
     setMeta("name", "description", description);
     setMeta("name", "robots", noIndex ? "noindex, nofollow" : "index, follow");
     setMeta("property", "og:type", type);
+    setMeta("property", "og:locale", lang === "es" ? "es_US" : "en_US");
     setMeta("property", "og:url", canonical);
     setMeta("property", "og:title", title);
     setMeta("property", "og:description", description);
@@ -56,7 +71,7 @@ export default function Seo({
     setMeta("name", "twitter:title", title);
     setMeta("name", "twitter:description", description);
     setMeta("name", "twitter:image", SOCIAL_IMAGE);
-  }, [description, noIndex, path, title, type]);
+  }, [description, noIndex, path, title, type, lang]);
 
   return null;
 }

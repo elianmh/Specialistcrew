@@ -1,0 +1,8 @@
+.lede { font-size: clamp(1.1rem, 2.4vw, 1.3rem); color: #374151; line-height: 1.55; margin: 14px 0 0; max-width: 40ch; font-weight: 500; }
+.langLink { font-size: 0.85rem; font-weight: 600; color: #f84125; text-decoration: none; }
+.navRight { display: flex; align-items: center; gap: 18px; }
+.whatsFloat { position: fixed; right: 18px; bottom: 18px; z-index: 50; width: 56px; height: 56px; border-radius: 50%; background: #25D366; color: #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 24px rgba(17,24,39,.22); transition: transform .2s ease; }
+.whatsFloat:hover { transform: scale(1.06); }
+.pageBottomSpace { height: 72px; }
+.contactRow { margin-top: 14px; font-size: 0.9rem; color: #6b7280; }
+.contactRow a { color: #111827; font-weight: 600; }

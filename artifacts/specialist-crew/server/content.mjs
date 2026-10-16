@@ -1,10 +1,61 @@
 import { readFileSync } from "node:fs";
+import { buildWebDesignPage, webDesignPath } from "./web-design.mjs";
+import { buildAutoDealerPage, autoDealerPath } from "./auto-dealer.mjs";
+import { buildContractorPage, contractorPath } from "./contractor.mjs";
 
 export const SITE_URL = "https://myspecialistcrew.com";
 
 const metaAds = JSON.parse(readFileSync(new URL("../meta-ads-content.json", import.meta.url), "utf8"));
 const metaAdsPath = "/meta-ads-fort-myers";
 const metaAdsUrl = `${SITE_URL}${metaAdsPath}`;
+const spanishAgency = JSON.parse(readFileSync(new URL("../spanish-agency-content.json", import.meta.url), "utf8"));
+export const spanishAgencyPath = "/agencia-de-marketing-fort-myers";
+const spanishAgencyUrl = `${SITE_URL}${spanishAgencyPath}`;
+const spanishAgencyPage = {
+  ...spanishAgency,
+  lang: "es",
+  path: spanishAgencyPath,
+  sections: [
+    ...spanishAgency.sections.map(({ heading, body }) => [heading, body]),
+    ...spanishAgency.faqs.map(({ question, answer }) => [question, answer]),
+  ],
+  structuredData: {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebPage", "@id": `${spanishAgencyUrl}#webpage`,
+        url: spanishAgencyUrl, name: spanishAgency.title,
+        description: spanishAgency.description, inLanguage: "es",
+      },
+      {
+        "@type": "Service", "@id": `${spanishAgencyUrl}#service`,
+        name: "Marketing digital en Fort Myers",
+        description: spanishAgency.description,
+        url: spanishAgencyUrl,
+        provider: { "@type": "Organization", name: "Specialist Crew", url: `${SITE_URL}/` },
+        areaServed: ["Fort Myers, Florida", "Cape Coral, Florida", "Southwest Florida"],
+        availableChannel: {
+          "@type": "ServiceChannel",
+          servicePhone: { "@type": "ContactPoint", telephone: "+1-239-710-5099", availableLanguage: ["es", "en"] },
+        },
+      },
+      {
+        "@type": "FAQPage", "@id": `${spanishAgencyUrl}#faq`, inLanguage: "es",
+        mainEntity: spanishAgency.faqs.map(({ question, answer }) => ({
+          "@type": "Question", name: question,
+          acceptedAnswer: { "@type": "Answer", text: answer },
+        })),
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home (English)", item: `${SITE_URL}/` },
+          { "@type": "ListItem", position: 2, name: spanishAgency.h1, item: spanishAgencyUrl },
+        ],
+      },
+    ],
+  },
+};
 const metaAdsPage = {
   ...metaAds,
   path: metaAdsPath,
@@ -45,10 +96,15 @@ const metaAdsPage = {
 };
 
 const pages = {
+  [contractorPath]: buildContractorPage(SITE_URL),
+  [autoDealerPath]: buildAutoDealerPage(SITE_URL),
+  [webDesignPath]: buildWebDesignPage(SITE_URL),
+  [spanishAgencyPath]: spanishAgencyPage,
   [metaAdsPath]: metaAdsPage,
   "/": {
-    title: "Meta Ads & Web Design in Fort Myers | Specialist Crew",
-    h1: "Digital marketing agency in Fort Myers",
+    path: "/",
+    title: "Meta Ads & Web Design for SWFL | Specialist Crew",
+    h1: "Digital Marketing Agency for SWFL",
     description: "Fort Myers digital marketing agency serving Cape Coral and Southwest Florida with Meta Ads, websites, CRM setup, and AI automation for organized lead generation.",
     sections: [
       ["What we do", "We design practical growth systems that connect paid advertising, conversion-focused websites, customer relationship management, search visibility, and artificial intelligence automation. Our work is built for established companies and ambitious teams that need a reliable partner to turn attention into qualified leads, appointments, and measurable sales opportunities."],
@@ -94,7 +150,12 @@ export function getPage(pathname) {
 }
 
 export function pageToMarkdown(page) {
-  return `# ${page.h1 ?? page.title}\n\n${page.intro ?? page.description}\n\n${page.sections.map(([heading, body]) => `## ${heading}\n\n${body}`).join("\n\n")}\n\n## Authoritative links\n\n- Website: ${SITE_URL}/\n- Meta Ads in Fort Myers: ${metaAdsUrl}\n- About: ${SITE_URL}/about\n- Contact: ${SITE_URL}/contact\n- Privacy: ${SITE_URL}/privacy\n- Sitemap: ${SITE_URL}/sitemap.xml\n- Agent guidance: ${SITE_URL}/llms.txt\n`;
+  if (page.lang === "es") {
+    return `# ${page.h1}\n\n${page.intro}\n\n${page.sections.map(([heading, body]) => `## ${heading}\n\n${body}`).join("\n\n")}\n\n## Contacto y enlaces\n\n- WhatsApp: https://wa.me/12397105099\n- Teléfono: +1 (239) 710-5099\n- Agencia en español: ${spanishAgencyUrl}\n- Home (English): ${SITE_URL}/\n- Meta Ads (English): ${metaAdsUrl}\n- Sitemap: ${SITE_URL}/sitemap.xml\n`;
+  }
+  const portfolio = page.portfolio?.length
+    ? `\n\n## Selected website projects\n\n${page.portfolio.map(project => `- [${project.title}](${project.url}): ${project.description}`).join("\n")}` : "";
+  return `# ${page.h1 ?? page.title}\n\n${page.intro ?? page.description}\n\n${page.sections.map(([heading, body]) => `## ${heading}\n\n${body}`).join("\n\n")}${portfolio}\n\n## Authoritative links\n\n- Website: ${SITE_URL}/\n- Auto Dealer Marketing: ${SITE_URL}${autoDealerPath}\n- Web Design in Fort Myers: ${SITE_URL}${webDesignPath}\n- Meta Ads in Fort Myers: ${metaAdsUrl}\n- Agencia en español: ${spanishAgencyUrl}\n- About: ${SITE_URL}/about\n- Contact: ${SITE_URL}/contact\n- Privacy: ${SITE_URL}/privacy\n- Sitemap: ${SITE_URL}/sitemap.xml\n- Agent guidance: ${SITE_URL}/llms.txt\n`;
 }
 
 export function escapeHtml(value) {
@@ -107,5 +168,10 @@ export function pageToHtml(page) {
   const sections = page.sections
     .map(([heading, body]) => `<section><h2>${escapeHtml(heading)}</h2><p>${escapeHtml(body)}</p></section>`)
     .join("");
-  return `<main id="static-content"><h1>${escapeHtml(page.h1 ?? page.title)}</h1><p>${escapeHtml(page.intro ?? page.description)}</p>${sections}<nav aria-label="Company information"><a href="/">Home</a> · <a href="${metaAdsPath}">Meta Ads in Fort Myers</a> · <a href="/about">About</a> · <a href="/contact">Contact</a> · <a href="/faq">FAQ</a> · <a href="/privacy">Privacy</a> · <a href="/llms.txt">AI agent guidance</a></nav></main>`;
+  if (page.lang === "es") {
+    return `<main id="static-content" lang="es"><h1>${escapeHtml(page.h1)}</h1><p>${escapeHtml(page.intro)}</p>${sections}<nav aria-label="Contacto e idiomas"><a href="https://wa.me/12397105099?text=${encodeURIComponent("Hola, me interesa una consulta de marketing en español.")}">Hablar por WhatsApp</a> · <a href="tel:+12397105099">Llamar al (239) 710-5099</a> · <a href="/" lang="en">English</a> · <a href="${metaAdsPath}">Meta Ads (en inglés)</a></nav></main>`;
+  }
+  const portfolio = page.portfolio?.length
+    ? `<section><h2>Selected website projects</h2>${page.portfolio.map(project => `<article><h3><a href="${escapeHtml(project.url)}" rel="noopener noreferrer">${escapeHtml(project.title)}</a></h3><img src="${escapeHtml(project.image)}" alt="${escapeHtml(project.alt)}" loading="lazy" /><p>${escapeHtml(project.description)}</p></article>`).join("")}</section>` : "";
+  return `<main id="static-content"><h1>${escapeHtml(page.h1 ?? page.title)}</h1><p>${escapeHtml(page.intro ?? page.description)}</p>${sections}${portfolio}<nav aria-label="Company information"><a href="/">Home</a> · <a href="${spanishAgencyPath}" lang="es">Español</a> · <a href="${autoDealerPath}">Auto Dealer Marketing</a> · <a href="${webDesignPath}">Web Design in Fort Myers</a> · <a href="${metaAdsPath}">Meta Ads in Fort Myers</a> · <a href="/about">About</a> · <a href="/contact">Contact</a> · <a href="/faq">FAQ</a> · <a href="/privacy">Privacy</a> · <a href="/llms.txt">AI agent guidance</a></nav></main>`;
 }

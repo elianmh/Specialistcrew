@@ -2,7 +2,10 @@ import { createReadStream, existsSync, readFileSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import { extname, join, normalize, relative } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { getPage, pageToHtml, pageToMarkdown, escapeHtml, SITE_URL } from "./content.mjs";
+import { getPage, pageToHtml, pageToMarkdown, escapeHtml, SITE_URL, spanishAgencyPath } from "./content.mjs";
+import { webDesignPath } from "./web-design.mjs";
+import { autoDealerPath } from "./auto-dealer.mjs";
+import { contractorPath } from "./contractor.mjs";
 
 const MIME = {
   ".css": "text/css; charset=utf-8", ".html": "text/html; charset=utf-8",
@@ -12,7 +15,7 @@ const MIME = {
   ".svg": "image/svg+xml", ".txt": "text/plain; charset=utf-8", ".webp": "image/webp",
   ".woff2": "font/woff2",
 };
-const EXACT_ROUTES = new Set(["/", "/meta-ads-fort-myers", "/about", "/contact", "/privacy", "/faq", "/terms", "/portal", "/admin", "/auth/callback", "/login", "/signup", "/me", "/bienvenida"]);
+const EXACT_ROUTES = new Set(["/", contractorPath, autoDealerPath, webDesignPath, "/meta-ads-fort-myers", spanishAgencyPath, "/about", "/contact", "/privacy", "/faq", "/terms", "/portal", "/admin", "/auth/callback", "/login", "/signup", "/me", "/bienvenida"]);
 const PREFIX_ROUTES = ["/sign-in", "/sign-up", "/em/"];
 
 export function isSpaRoute(pathname) {
@@ -25,6 +28,12 @@ function acceptsMarkdown(header = "") {
 
 function injectStaticContent(indexHtml, page) {
   let html = indexHtml.replace(/<div id="root">[\s\S]*?<\/div>/, `<div id="root">${pageToHtml(page)}</div>`);
+  html = html.replace(/<html\b[^>]*>/, `<html lang="${page.lang ?? "en"}">`)
+    .replace(/<meta property="og:locale" content="[^"]*"\s*\/?>/, `<meta property="og:locale" content="${page.lang === "es" ? "es_US" : "en_US"}" />`)
+    .replace(/<link\b(?=[^>]*rel="alternate")(?=[^>]*hreflang=)[^>]*>/g, "");
+  if (page.path === "/" || page.path === spanishAgencyPath) {
+    html = html.replace("</head>", `<link rel="alternate" hreflang="en" href="${SITE_URL}/" /><link rel="alternate" hreflang="es" href="${SITE_URL}${spanishAgencyPath}" /><link rel="alternate" hreflang="x-default" href="${SITE_URL}/" /></head>`);
+  }
   if (page.path) {
     const url = `${SITE_URL}${page.path}`;
     html = html.replace(/<title>[\s\S]*?<\/title>/, `<title>${escapeHtml(page.title)}</title>`)
@@ -56,8 +65,8 @@ export function createAppServer(distDir) {
     try { pathname = decodeURIComponent(url.pathname); }
     catch { return send(res, 400, "# Bad request\n", "text/markdown; charset=utf-8"); }
 
-    if (pathname === "/meta-ads-fort-myers/") {
-      res.writeHead(301, { Location: `/meta-ads-fort-myers${url.search}` });
+    if (pathname === "/meta-ads-fort-myers/" || pathname === `${spanishAgencyPath}/` || pathname === `${webDesignPath}/` || pathname === `${autoDealerPath}/` || pathname === `${contractorPath}/`) {
+      res.writeHead(301, { Location: `${pathname.slice(0, -1)}${url.search}` });
       return res.end();
     }
 
@@ -76,7 +85,7 @@ export function createAppServer(distDir) {
       return send(res, 200, pageToMarkdown(page), "text/markdown; charset=utf-8");
     }
     if (isSpaRoute(pathname) && existsSync(indexPath)) {
-      let html = page ? injectStaticContent(readFileSync(indexPath, "utf8"), page) : readFileSync(indexPath, "utf8");
+      let html = page ? injectStaticContent(readFileSync(indexPath, "utf8"), page) : readFileSync(indexPath, "utf8").replace(/<link\b(?=[^>]*rel="alternate")(?=[^>]*hreflang=)[^>]*>/g, "");
       if (pathname === "/bienvenida" || pathname.startsWith("/formularios/")) {
         res.setHeader("X-Robots-Tag", "noindex, nofollow");
         res.setHeader("Referrer-Policy", "no-referrer");
