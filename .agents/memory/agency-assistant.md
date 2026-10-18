@@ -9,11 +9,11 @@ The agency assistant is personal to the signed-in staff member and must respect 
 
 **How to apply:** Keep conversations private between accounts. Present the actual target and before/after values before execution; require a dedicated confirmation action, not a conversational “sí”. Recheck permissions and current values when confirming. Send email alerts only to the authenticated recipient's own account address. Clearly distinguish queued email from delivered email. Never fabricate missing historical prices or claim access to unconnected systems.
 
-The user wants reusable service-call guides and an anchored opportunity so the final call summary becomes part of that opportunity's CRM notes.
+The user wants reusable service-call guides linked to an opportunity or contact so the reviewed final call summary becomes part of that record's CRM notes.
 
-**Why:** Their callers need structured guidance during a conversation and a durable outcome associated with the right commercial opportunity.
+**Why:** Their callers need structured guidance during a conversation and a durable outcome associated with the right opportunity or contact.
 
-**How to apply:** Keep the staff member's private assistant chat separate from shared CRM call notes. Anchoring alone is not approval to copy the chat. Let the caller review the summary and destination before saving; preserve existing opportunity notes and owner-edited guide content. Starter guides must not invent prices.
+**How to apply:** Keep the staff member's private assistant chat separate from shared CRM call notes. Linking alone is not approval to copy the chat. Let the caller review the summary and destination before saving; preserve existing record notes and owner-edited guide content. A contact's related opportunity is not implicit approval to copy notes there. Starter guides must not invent prices.
 
 CRM responsiveness must use the space remaining after navigation, not just the browser's viewport width.
 

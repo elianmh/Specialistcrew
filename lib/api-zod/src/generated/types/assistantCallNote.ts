@@ -8,7 +8,12 @@
 
 export interface AssistantCallNote {
   id: string;
-  leadId: string;
+  /** @nullable */
+  leadId: string | null;
+  /** @nullable */
+  contactId: string | null;
+  /** @nullable */
+  targetName: string | null;
   text: string;
   /** @nullable */
   actorName: string | null;

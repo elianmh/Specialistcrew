@@ -17,6 +17,13 @@ CREATE TABLE IF NOT EXISTS call_sessions (
   created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS call_sessions_lead_idx ON call_sessions(lead_id);
+CREATE TABLE IF NOT EXISTS contact_call_sessions (
+ id text PRIMARY KEY, contact_id text NOT NULL REFERENCES contacts(id) ON DELETE CASCADE,
+ guide_id text NOT NULL REFERENCES call_guides(id), snapshot jsonb NOT NULL, data jsonb NOT NULL,
+ status text NOT NULL DEFAULT 'DRAFT', revision integer NOT NULL DEFAULT 1, actor_id text, actor_name text,
+ created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS contact_call_sessions_contact_idx ON contact_call_sessions(contact_id);
 `;
 let migration: Promise<void> | undefined;
 

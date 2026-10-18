@@ -39,6 +39,7 @@ import type {
   CallSession,
   CallSessionUpdate,
   CallStartInput,
+  CallTarget,
   ClientCompanyProfile,
   ClientCompanyProfileResponse,
   ClientEstimateAccess,
@@ -54,11 +55,13 @@ import type {
   ClientInvitationToken,
   ClientOnboardingInput,
   ClientProfileUpdate,
+  ContactCallSession,
   ErrorResponse,
   HealthStatus,
   ListAssistantGuides200Item,
   PortalData,
   SearchAssistantOpportunitiesParams,
+  SearchCallTargetsParams,
   StartClientOnboarding200,
   UploadUrlRequest,
   UploadUrlResponse
@@ -90,6 +93,287 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getSearchCallTargetsUrl = (params: SearchCallTargetsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/call-targets?${stringifiedParams}` : `/api/admin/call-targets`
+}
+
+export const searchCallTargets = async (params: SearchCallTargetsParams, options?: RequestInit): Promise<CallTarget[]> => {
+
+  return customFetch<CallTarget[]>(getSearchCallTargetsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getSearchCallTargetsQueryKey = (params?: SearchCallTargetsParams,) => {
+    return [
+    `/api/admin/call-targets`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getSearchCallTargetsQueryOptions = <TData = Awaited<ReturnType<typeof searchCallTargets>>, TError = ErrorType<unknown>>(params: SearchCallTargetsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof searchCallTargets>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getSearchCallTargetsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof searchCallTargets>>> = ({ signal }) => searchCallTargets(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof searchCallTargets>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type SearchCallTargetsQueryResult = NonNullable<Awaited<ReturnType<typeof searchCallTargets>>>
+export type SearchCallTargetsQueryError = ErrorType<unknown>
+
+
+
+export function useSearchCallTargets<TData = Awaited<ReturnType<typeof searchCallTargets>>, TError = ErrorType<unknown>>(
+ params: SearchCallTargetsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof searchCallTargets>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getSearchCallTargetsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListContactCallsUrl = (contactId: string,) => {
+
+
+
+
+  return `/api/admin/contacts/${contactId}/calls`
+}
+
+export const listContactCalls = async (contactId: string, options?: RequestInit): Promise<ContactCallSession[]> => {
+
+  return customFetch<ContactCallSession[]>(getListContactCallsUrl(contactId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListContactCallsQueryKey = (contactId: string,) => {
+    return [
+    `/api/admin/contacts/${contactId}/calls`
+    ] as const;
+    }
+
+
+export const getListContactCallsQueryOptions = <TData = Awaited<ReturnType<typeof listContactCalls>>, TError = ErrorType<unknown>>(contactId: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listContactCalls>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListContactCallsQueryKey(contactId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listContactCalls>>> = ({ signal }) => listContactCalls(contactId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: contactId !== null && contactId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listContactCalls>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListContactCallsQueryResult = NonNullable<Awaited<ReturnType<typeof listContactCalls>>>
+export type ListContactCallsQueryError = ErrorType<unknown>
+
+
+
+export function useListContactCalls<TData = Awaited<ReturnType<typeof listContactCalls>>, TError = ErrorType<unknown>>(
+ contactId: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listContactCalls>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListContactCallsQueryOptions(contactId,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getStartContactCallUrl = (contactId: string,) => {
+
+
+
+
+  return `/api/admin/contacts/${contactId}/calls`
+}
+
+export const startContactCall = async (contactId: string,
+    callStartInput: CallStartInput, options?: RequestInit): Promise<ContactCallSession> => {
+
+  return customFetch<ContactCallSession>(getStartContactCallUrl(contactId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(callStartInput)
+  }
+);}
+
+
+
+
+export const getStartContactCallMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startContactCall>>, TError,{contactId: string;data: BodyType<CallStartInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof startContactCall>>, TError,{contactId: string;data: BodyType<CallStartInput>}, TContext> => {
+
+const mutationKey = ['startContactCall'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof startContactCall>>, {contactId: string;data: BodyType<CallStartInput>}> = (props) => {
+          const {contactId,data} = props ?? {};
+
+          return  startContactCall(contactId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type StartContactCallMutationResult = NonNullable<Awaited<ReturnType<typeof startContactCall>>>
+    export type StartContactCallMutationBody = BodyType<CallStartInput>
+    export type StartContactCallMutationError = ErrorType<unknown>
+
+    export const useStartContactCall = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startContactCall>>, TError,{contactId: string;data: BodyType<CallStartInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof startContactCall>>,
+        TError,
+        {contactId: string;data: BodyType<CallStartInput>},
+        TContext
+      > => {
+      return useMutation(getStartContactCallMutationOptions(options));
+    }
+
+export const getSaveContactCallUrl = (contactId: string,
+    id: string,) => {
+
+
+
+
+  return `/api/admin/contacts/${contactId}/calls/${id}`
+}
+
+export const saveContactCall = async (contactId: string,
+    id: string,
+    callSessionUpdate: CallSessionUpdate, options?: RequestInit): Promise<ContactCallSession> => {
+
+  return customFetch<ContactCallSession>(getSaveContactCallUrl(contactId,id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(callSessionUpdate)
+  }
+);}
+
+
+
+
+export const getSaveContactCallMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveContactCall>>, TError,{contactId: string;id: string;data: BodyType<CallSessionUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof saveContactCall>>, TError,{contactId: string;id: string;data: BodyType<CallSessionUpdate>}, TContext> => {
+
+const mutationKey = ['saveContactCall'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof saveContactCall>>, {contactId: string;id: string;data: BodyType<CallSessionUpdate>}> = (props) => {
+          const {contactId,id,data} = props ?? {};
+
+          return  saveContactCall(contactId,id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SaveContactCallMutationResult = NonNullable<Awaited<ReturnType<typeof saveContactCall>>>
+    export type SaveContactCallMutationBody = BodyType<CallSessionUpdate>
+    export type SaveContactCallMutationError = ErrorType<unknown>
+
+    export const useSaveContactCall = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveContactCall>>, TError,{contactId: string;id: string;data: BodyType<CallSessionUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof saveContactCall>>,
+        TError,
+        {contactId: string;id: string;data: BodyType<CallSessionUpdate>},
+        TContext
+      > => {
+      return useMutation(getSaveContactCallMutationOptions(options));
+    }
 
 export const getListAssistantGuidesUrl = () => {
 

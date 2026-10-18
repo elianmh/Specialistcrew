@@ -10,8 +10,10 @@ import type { AssistantCallNote } from './assistantCallNote';
 import type { AssistantConversation } from './assistantConversation';
 import type { AssistantMessage } from './assistantMessage';
 import type { AssistantOpportunity } from './assistantOpportunity';
+import type { CallTarget } from './callTarget';
 
 export interface AssistantThread {
+  contact: CallTarget | null;
   opportunity: AssistantOpportunity | null;
   callNotes: AssistantCallNote[];
   conversation: AssistantConversation;

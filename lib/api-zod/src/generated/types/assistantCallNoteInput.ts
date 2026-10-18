@@ -7,7 +7,10 @@
  */
 
 export interface AssistantCallNoteInput {
-  leadId: string;
+  /** @nullable */
+  leadId?: string | null;
+  /** @nullable */
+  contactId?: string | null;
   /**
      * @minLength 1
      * @maxLength 8000

@@ -15,6 +15,59 @@ tags:
   - name: Storage
     description: Object storage upload and serving endpoints.
 paths:
+  /admin/call-targets:
+    get:
+      operationId: searchCallTargets
+      parameters:
+        - {name: kind, in: query, required: true, schema: {type: string, enum: [lead, contact]}}
+        - {name: q, in: query, schema: {type: string, maxLength: 200}}
+      responses:
+        '200':
+          description: CRM records authorized for the selected target type
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/CallTarget'}}
+  /admin/contacts/{contactId}/calls:
+    parameters:
+      - {name: contactId, in: path, required: true, schema: {type: string}}
+    get:
+      operationId: listContactCalls
+      responses:
+        '200':
+          description: Calls attached to this contact
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/ContactCallSession'}}
+    post:
+      operationId: startContactCall
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CallStartInput'}
+      responses:
+        '201':
+          description: New contact call with frozen guide and prices
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ContactCallSession'}
+  /admin/contacts/{contactId}/calls/{id}:
+    parameters:
+      - {name: contactId, in: path, required: true, schema: {type: string}}
+      - {name: id, in: path, required: true, schema: {type: string}}
+    put:
+      operationId: saveContactCall
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CallSessionUpdate'}
+      responses:
+        '200':
+          description: Saved progress or completed contact call
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ContactCallSession'}
   /admin/assistant/guides:
     get:
       operationId: listAssistantGuides
@@ -617,6 +670,32 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
 components:
   schemas:
+    CallTarget:
+      type: object
+      required: [id, kind, name, company, phone, email, opportunityName]
+      properties:
+        id: {type: string}
+        kind: {type: string, enum: [lead, contact]}
+        name: {type: string}
+        company: {type: [string, 'null']}
+        phone: {type: [string, 'null']}
+        email: {type: [string, 'null']}
+        opportunityName: {type: [string, 'null']}
+    ContactCallSession:
+      type: object
+      required: [id, contactId, guideId, snapshot, data, status, revision, actorId, actorName, createdAt, updatedAt]
+      properties:
+        id: {type: string}
+        contactId: {type: string}
+        guideId: {type: string}
+        snapshot: {$ref: '#/components/schemas/CallGuide'}
+        data: {$ref: '#/components/schemas/CallProgress'}
+        status: {type: string, enum: [DRAFT, COMPLETED]}
+        revision: {type: integer}
+        actorId: {type: [string, 'null']}
+        actorName: {type: [string, 'null']}
+        createdAt: {type: string}
+        updatedAt: {type: string}
     AssistantOpportunity:
       type: object
       required: [id, name, company, opportunityName]
@@ -627,22 +706,25 @@ components:
         opportunityName: {type: [string, 'null']}
     AssistantAnchorInput:
       type: object
-      required: [leadId]
       properties:
         leadId: {type: [string, 'null']}
+        contactId: {type: [string, 'null']}
     AssistantCallNoteInput:
       type: object
-      required: [leadId, text, requestId]
+      required: [text, requestId]
       properties:
-        leadId: {type: string}
+        leadId: {type: [string, 'null']}
+        contactId: {type: [string, 'null']}
         text: {type: string, minLength: 1, maxLength: 8000}
         requestId: {type: string}
     AssistantCallNote:
       type: object
-      required: [id, leadId, text, actorName, createdAt]
+      required: [id, leadId, contactId, targetName, text, actorName, createdAt]
       properties:
         id: {type: string}
-        leadId: {type: string}
+        leadId: {type: [string, 'null']}
+        contactId: {type: [string, 'null']}
+        targetName: {type: [string, 'null']}
         text: {type: string}
         actorName: {type: [string, 'null']}
         createdAt: {type: string}
@@ -728,8 +810,12 @@ components:
         createdAt: {type: string}
     AssistantThread:
       type: object
-      required: [conversation, messages, actions, opportunity, callNotes]
+      required: [conversation, messages, actions, opportunity, contact, callNotes]
       properties:
+        contact:
+          oneOf:
+            - {$ref: '#/components/schemas/CallTarget'}
+            - {type: 'null'}
         opportunity:
           oneOf:
             - {$ref: '#/components/schemas/AssistantOpportunity'}
@@ -831,12 +917,14 @@ components:
             updatedAt: {type: string}
     CallGuideList:
       type: object
-      required: [guides, canManage]
+      required: [guides, canManage, canCallLeads, canCallContacts]
       properties:
         guides:
           type: array
           items: {$ref: '#/components/schemas/CallGuide'}
         canManage: {type: boolean}
+        canCallLeads: {type: boolean}
+        canCallContacts: {type: boolean}
     CallStartInput:
       type: object
       required: [guideId]

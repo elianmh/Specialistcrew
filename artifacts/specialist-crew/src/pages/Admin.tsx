@@ -34,6 +34,7 @@ import styles from "../styles/admin.module.css";
 import FormsAdminView from "../components/onboarding/FormsAdminView";
 import CallWorkspace from "../components/call-guides/CallWorkspace";
 import GuideManager from "../components/call-guides/GuideManager";
+import CallCenter from "../components/call-guides/CallCenter";
 import AgencyAssistant from "../components/agency-assistant/AgencyAssistant";
 import { AssistantUnreadBadge } from "../components/agency-assistant/parts";
 import cgStyles from "../components/call-guides/callGuides.module.css";
@@ -3438,6 +3439,21 @@ function ContactModal({
   const [err, setErr]         = useState("");
   const set = (k: string, v: string) => setForm(f => ({ ...f, [k]: v }));
 
+  // Guided calls for persisted contacts
+  const [contactTab, setContactTab] = useState<"details" | "calls">("details");
+  const [callsDirty, setCallsDirty] = useState(false);
+  const callsDirtyRef = useRef(false);
+  callsDirtyRef.current = callsDirty;
+  const guardedClose = useCallback(() => {
+    if (callsDirtyRef.current && !window.confirm("Hay respuestas de la llamada sin guardar. ¿Cerrar y descartarlas?")) return;
+    onClose();
+  }, [onClose]);
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => { if (e.key === "Escape") guardedClose(); };
+    window.addEventListener("keydown", h);
+    return () => window.removeEventListener("keydown", h);
+  }, [guardedClose]);
+
   // Custom fields
   const [cfPairs, setCfPairs] = useState<KVPair[]>(() => parseCFPairs(contact?.customFields || "{}"));
 
@@ -3461,6 +3477,7 @@ function ContactModal({
 
   const save = async () => {
     if (!form.name.trim()) { setErr("Name is required"); return; }
+    if (callsDirtyRef.current && !window.confirm("Guardar el contacto cerrará la ventana y descartará las respuestas de la llamada sin guardar. ¿Continuar?")) return;
     setSaving(true); setErr("");
     const cfObj: Record<string, string> = {};
     cfPairs.filter(p => p.key.trim()).forEach(p => { cfObj[p.key.trim()] = p.value; });
@@ -3473,11 +3490,25 @@ function ContactModal({
   };
 
   return (
-    <div className={styles.modalOverlay} onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className={styles.modalBox}>
+    <div className={styles.modalOverlay} onClick={e => { if (e.target === e.currentTarget) guardedClose(); }}>
+      <div className={styles.modalBox} style={contactTab === "calls" ? { maxWidth: "min(1100px, 96vw)", width: "100%" } : undefined}>
         <div className={styles.modalHeader}>
           <span className={styles.modalTitle}>{isNew ? "New Contact" : "Edit Contact"}</span>
-          <button className={styles.modalClose} onClick={onClose}>✕</button>
+          <button className={styles.modalClose} onClick={guardedClose} data-testid="button-close-contact">✕</button>
+        </div>
+        {!isNew && contact?.id && (
+          <div style={{ display: "flex", gap: 6, padding: "0 20px", flexWrap: "wrap" }} role="tablist">
+            <button role="tab" aria-selected={contactTab === "details"} className={`${styles.btn} ${styles.btnSm} ${contactTab === "details" ? styles.btnPrimary : styles.btnSecondary}`} onClick={() => setContactTab("details")} data-testid="tab-contact-details">Datos</button>
+            <button role="tab" aria-selected={contactTab === "calls"} className={`${styles.btn} ${styles.btnSm} ${contactTab === "calls" ? styles.btnPrimary : styles.btnSecondary}`} onClick={() => setContactTab("calls")} data-testid="tab-contact-calls">Llamadas{callsDirty ? " *" : ""}</button>
+          </div>
+        )}
+        {contact?.id && (
+          <div hidden={contactTab !== "calls"} style={{ padding: "12px 20px 20px", minWidth: 0 }}>
+            <CallWorkspace contactId={contact.id} contactName={form.name || contact.name || "Contacto"} phone={contact.phone} onDirtyChange={setCallsDirty} />
+          </div>
+        )}
+        <div style={contactTab === "calls" ? { display: "none" } : undefined}>
+        <div style={{ display: "none" }}>
         </div>
         <div className={styles.modalBody}>
           {err && <div className={styles.formPanelError} style={{ marginBottom: 12 }}>{err}</div>}
@@ -3563,12 +3594,13 @@ function ContactModal({
             )}
           </div>
         </div>
+        </div>
         <div className={styles.modalFooter}>
           {!isNew && onDelete && (
             <button className={`${styles.btn} ${styles.btnDanger} ${styles.btnSm}`} onClick={onDelete}>Delete</button>
           )}
           <div style={{ flex: 1 }} />
-          <button className={`${styles.btn} ${styles.btnSecondary}`} onClick={onClose} disabled={saving}>Cancel</button>
+          <button className={`${styles.btn} ${styles.btnSecondary}`} onClick={guardedClose} disabled={saving}>Cancel</button>
           <button className={`${styles.btn} ${styles.btnPrimary}`} onClick={save} disabled={saving}>
             {saving ? "Saving…" : isNew ? "Create" : "Save Changes"}
           </button>
@@ -4104,7 +4136,7 @@ function ContactsView({ toast, navigate }: {
   };
 
   const deleteContact = async (id: string) => {
-    if (!confirm("Delete this contact?")) return;
+    if (!confirm("¿Eliminar este contacto y su historial de llamadas y notas vinculadas? Esta acción no se puede deshacer.")) return;
     await fetch(`/api/admin/contacts/${id}`, { method: "DELETE", credentials: "include" });
     setModal(null); fetchContacts(); toast("Contact deleted");
   };
@@ -5753,6 +5785,7 @@ export default function AdminDashboard() {
     if (!adminProfile) return false;
     if (v === "assistant") return true;
     if (!adminProfile.permissions || adminProfile.permissions.length === 0) return true;
+    if (v === "call_guides") return adminProfile.permissions.includes("leads") || adminProfile.permissions.includes("contacts");
     return adminProfile.permissions.includes(VIEW_TO_PERMISSION[v]);
   }, [adminProfile]);
 
@@ -5940,7 +5973,7 @@ export default function AdminDashboard() {
           {view === "analytics" && <AnalyticsView />}
           {view === "leads"     && <LeadsView toast={showToast} />}
           {view === "call_guides" && isAllowed("call_guides") && (
-            <GuideManager embedded onClose={() => navigate("leads")} onDirtyChange={dirty => { callGuidesDirtyRef.current = dirty; }} />
+            <CallCenter key={user?.id ?? "signed-out"} onDirtyChange={dirty => { callGuidesDirtyRef.current = dirty; }} />
           )}
           {view === "assistant" && (
             <AgencyAssistant

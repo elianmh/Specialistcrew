@@ -10,11 +10,14 @@ import { getThread } from "./chat";
 import { collectNotifications, getPreferences, dispatchAssistantEmails } from "./notifications";
 import { anchorOpportunity, saveCallNote } from "./opportunities";
 import { STARTER_GUIDES } from "./starter-guides";
+import { startContactCall, saveContactCall, listContactCalls } from "../contact-call-service";
 
 test("permission checks are explicit and secret-shaped JSON never enters model context", () => {
   const base: AssistantUser = { id: "test", email: "test@example.com", name: "Test", role: "ADMIN", active: true, permissions: ["leads"] };
   assert.equal(permits(base, "leads"), true);
   assert.equal(permits(base, "invoices"), false);
+  assert.equal(permits({ ...base, permissions: ["contacts"] }, "call_guides"), true);
+  assert.equal(permits({ ...base, permissions: ["invoices"] }, "call_guides"), false);
   assert.equal(permits({ ...base, active: false }, "leads"), false);
   assert.equal(permits({ ...base, role: "USER", permissions: [] }, "leads"), false);
   assert.deepEqual(safeData({ name: "Visible", passwordHash: "omit", nested: { api_key: "omit", notes: "Allowed" }, details: '{"token":"omit","amount":100}' }), { name: "Visible", nested: { notes: "Allowed" }, details: { amount: 100 } });
@@ -27,7 +30,7 @@ test("real storage: private history, scoped reads, explicit confirmations, stale
   await ensureAssistantStore();
   const owner: AssistantUser = { id: randomUUID(), name: "TEST Assistant Owner", email: `assistant-test-${randomUUID()}@example.com`, role: "ADMIN", active: true, permissions: [] };
   const agent: AssistantUser = { ...owner, id: randomUUID(), name: "TEST Assistant Agent", email: `assistant-agent-${randomUUID()}@example.com`, permissions: ["leads"] };
-  const leadId = randomUUID(), conversationId = randomUUID(), guideId = randomUUID(), callId = randomUUID();
+  const leadId = randomUUID(), conversationId = randomUUID(), guideId = randomUUID(), callId = randomUUID(), contactId = randomUUID();
   let activityIds: string[] = [];
   try {
     await pool.query("INSERT INTO users(id,name,email,role,permissions,last_signin_notified_at) VALUES($1,$2,$3,'ADMIN',$4,now()),($5,$6,$7,'ADMIN',$8,now())",
@@ -35,6 +38,7 @@ test("real storage: private history, scoped reads, explicit confirmations, stale
     await getPreferences(owner); await getPreferences(agent);
     // Baseline before the synthetic events; no customer data is touched.
     await pool.query("INSERT INTO leads(id,name,notes) VALUES($1,'TEST Assistant Fixture','Original note')", [leadId]);
+    await pool.query("INSERT INTO contacts(id,name,notes) VALUES($1,'TEST Assistant Contact','Contact baseline')", [contactId]);
     await pool.query("INSERT INTO assistant_conversations(id,user_id,title) VALUES($1,$2,'TEST private conversation')", [conversationId, owner.id]);
     await pool.query("INSERT INTO assistant_messages(id,conversation_id,role,body,metadata) VALUES($1,$2,'assistant','PRIVATE BILLING CONTEXT',$3)", [randomUUID(), conversationId, { permissions: ["invoices"], sources: [{ label: "Billing", url: "/admin#invoices" }] }]);
     await assert.rejects(getThread(agent, conversationId), { status: 404 });
@@ -81,6 +85,41 @@ test("real storage: private history, scoped reads, explicit confirmations, stale
     await anchorOpportunity(owner, conversationId, { leadId: null });
     assert.equal((await getThread(owner, conversationId)).opportunity, null);
     await assert.rejects(saveCallNote(owner, conversationId, { ...note, requestId: randomUUID() }), { status: 409 });
+    // A contact is a real destination, not an implicit/duplicated opportunity.
+    const contactUser = { ...owner, permissions: ["contacts"] };
+    await assert.rejects(anchorOpportunity(agent, conversationId, { contactId }), { status: 404 });
+    await assert.rejects(anchorOpportunity(owner, conversationId, { leadId, contactId }), /Selecciona/);
+    await anchorOpportunity(contactUser, conversationId, { contactId });
+    assert.equal((await getThread(contactUser, conversationId)).contact?.id, contactId);
+    assert.equal((await getThread(contactUser, conversationId)).opportunity, null);
+    const leadBeforeContactNote = (await pool.query("SELECT notes FROM leads WHERE id=$1", [leadId])).rows[0].notes;
+    const cn = { contactId, text: "Resumen revisado del contacto solamente.", requestId: randomUUID() };
+    const firstContactNote = await saveCallNote(contactUser, conversationId, cn);
+    assert.equal(firstContactNote.contactId, contactId);
+    assert.equal(firstContactNote.leadId, null);
+    assert.equal(firstContactNote.targetName, "TEST Assistant Contact");
+    assert.equal((await saveCallNote(contactUser, conversationId, cn)).id, firstContactNote.id);
+    assert.equal((await pool.query("SELECT notes FROM contacts WHERE id=$1", [contactId])).rows[0].notes.split(cn.text).length - 1, 1);
+    assert.equal((await pool.query("SELECT notes FROM leads WHERE id=$1", [leadId])).rows[0].notes, leadBeforeContactNote);
+    assert.ok((await getThread({ ...owner, permissions: ["leads"] }, conversationId)).callNotes.every(n => n.contactId === null));
+    await assert.rejects(saveCallNote({ ...owner, permissions: ["leads"] }, conversationId, cn), { status: 403 });
+    await anchorOpportunity(owner, conversationId, { leadId });
+    await assert.rejects(saveCallNote(contactUser, conversationId, { ...cn, requestId: randomUUID() }), { status: 409 });
+    await assert.rejects(startContactCall(agent, contactId, { guideId }), { status: 403 });
+    const contactCall = await startContactCall(contactUser, contactId, { guideId });
+    assert.equal(contactCall.contactId, contactId);
+    assert.equal(contactCall.snapshot.priceOptions[0].amount, 100);
+    const callData = { ...contactCall.data, notes: "Avance parcial del contacto.", outcome: "interested" };
+    const partial = await saveContactCall(contactUser, contactId, contactCall.id, { revision: 1, status: "DRAFT", data: callData });
+    assert.equal((await listContactCalls(contactUser, contactId))[0].data.notes, callData.notes);
+    const linkedHistory = await searchRecords(contactUser, { resource: "contact_calls", query: contactId });
+    assert.equal((linkedHistory.data as { records: Array<{ contact_id: string }> }).records[0].contact_id, contactId);
+    await assert.rejects(saveContactCall(contactUser, contactId, contactCall.id, { revision: 1, status: "DRAFT", data: callData }), { status: 409 });
+    await assert.rejects(saveContactCall(contactUser, randomUUID(), contactCall.id, { revision: partial.revision, status: "DRAFT", data: callData }), { status: 404 });
+    await assert.rejects(saveContactCall(contactUser, contactId, contactCall.id, { revision: partial.revision, status: "DRAFT", data: { ...callData, selectedPriceIds: ["missing"] } }), { status: 400 });
+    const finished = await saveContactCall(contactUser, contactId, contactCall.id, { revision: partial.revision, status: "COMPLETED", data: callData });
+    assert.equal(finished.status, "COMPLETED");
+    await assert.rejects(saveContactCall(contactUser, contactId, contactCall.id, { revision: finished.revision, status: "DRAFT", data: callData }), { status: 409 });
     const stale = await proposeAction(owner, conversationId, { kind: "lead_value", id: leadId, value: 300 });
     await pool.query("UPDATE leads SET value='400' WHERE id=$1", [leadId]);
     await assert.rejects(confirmAction(owner, stale.id), { status: 409 });
@@ -90,6 +129,7 @@ test("real storage: private history, scoped reads, explicit confirmations, stale
     await confirmAction(owner, editPrice.id);
     assert.equal((await pool.query("SELECT price_options FROM call_guides WHERE id=$1", [guideId])).rows[0].price_options[0].amount, 150);
     assert.equal((await pool.query("SELECT snapshot FROM call_sessions WHERE id=$1", [callId])).rows[0].snapshot.priceOptions[0].amount, 100);
+    assert.equal((await listContactCalls(contactUser, contactId))[0].snapshot.priceOptions[0].amount, 100);
     await collectNotifications(owner, true); await collectNotifications(owner, true);
     assert.equal((await pool.query("SELECT count(*)::int AS n FROM assistant_notifications WHERE user_id=$1 AND event_key=$2", [owner.id, `lead-created:${leadId}`])).rows[0].n, 1);
     const notice = await proposeAction(owner, conversationId, { kind: "notification", title: "TEST self alert", body: "Only my own email." });
@@ -109,6 +149,7 @@ test("real storage: private history, scoped reads, explicit confirmations, stale
     await pool.query("DELETE FROM assistant_notifications WHERE event_key=ANY($1::text[]) OR event_key LIKE $2", [eventKeys, `guide:${guideId}:%`]);
     await pool.query("DELETE FROM lead_activities WHERE lead_id=$1", [leadId]);
     await pool.query("DELETE FROM call_sessions WHERE id=$1", [callId]);
+    await pool.query("DELETE FROM contacts WHERE id=$1", [contactId]);
     await pool.query("DELETE FROM call_guides WHERE id=$1", [guideId]);
     await pool.query("DELETE FROM leads WHERE id=$1", [leadId]);
     await pool.query("DELETE FROM admin_audit_logs WHERE actor_id=ANY($1::text[])", [[owner.id, agent.id]]);

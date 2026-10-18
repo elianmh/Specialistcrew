@@ -8,6 +8,234 @@
 import * as zod from 'zod';
 
 
+export const searchCallTargetsQueryQMax = 200;
+
+
+
+export const SearchCallTargetsQueryParams = zod.object({
+  "kind": zod.enum(['lead', 'contact']),
+  "q": zod.coerce.string().max(searchCallTargetsQueryQMax).optional()
+})
+
+export const SearchCallTargetsResponseItem = zod.object({
+  "id": zod.string(),
+  "kind": zod.enum(['lead', 'contact']),
+  "name": zod.string(),
+  "company": zod.string().nullable(),
+  "phone": zod.string().nullable(),
+  "email": zod.string().nullable(),
+  "opportunityName": zod.string().nullable()
+})
+export const SearchCallTargetsResponse = zod.array(SearchCallTargetsResponseItem)
+
+
+export const ListContactCallsParams = zod.object({
+  "contactId": zod.coerce.string()
+})
+
+export const listContactCallsResponseSnapshotOnePriceOptionsItemAmountMin = 0;
+
+
+
+export const ListContactCallsResponseItem = zod.object({
+  "id": zod.string(),
+  "contactId": zod.string(),
+  "guideId": zod.string(),
+  "snapshot": zod.object({
+  "title": zod.string(),
+  "service": zod.string(),
+  "description": zod.string(),
+  "archived": zod.boolean(),
+  "steps": zod.array(zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "instructions": zod.string(),
+  "questions": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string(),
+  "type": zod.enum(['text', 'textarea', 'select']),
+  "required": zod.boolean(),
+  "options": zod.array(zod.string())
+}))
+})),
+  "priceOptions": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string(),
+  "amount": zod.number().min(listContactCallsResponseSnapshotOnePriceOptionsItemAmountMin),
+  "currency": zod.enum(['USD']),
+  "cadence": zod.enum(['one_time', 'monthly', 'yearly']),
+  "notes": zod.string()
+}))
+}).and(zod.object({
+  "id": zod.string(),
+  "revision": zod.number(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})),
+  "data": zod.object({
+  "answers": zod.record(zod.string(), zod.string()),
+  "stepNotes": zod.record(zod.string(), zod.string()),
+  "selectedPriceIds": zod.array(zod.string()),
+  "completedStepIds": zod.array(zod.string()),
+  "currentStepId": zod.string().nullable(),
+  "notes": zod.string(),
+  "outcome": zod.enum(['pending', 'no_answer', 'interested', 'follow_up', 'not_interested', 'won']),
+  "nextFollowUp": zod.string().nullable()
+}),
+  "status": zod.enum(['DRAFT', 'COMPLETED']),
+  "revision": zod.number(),
+  "actorId": zod.string().nullable(),
+  "actorName": zod.string().nullable(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+export const ListContactCallsResponse = zod.array(ListContactCallsResponseItem)
+
+
+export const StartContactCallParams = zod.object({
+  "contactId": zod.coerce.string()
+})
+
+export const StartContactCallBody = zod.object({
+  "guideId": zod.string()
+})
+
+export const startContactCallResponseSnapshotOnePriceOptionsItemAmountMin = 0;
+
+
+
+export const StartContactCallResponse = zod.object({
+  "id": zod.string(),
+  "contactId": zod.string(),
+  "guideId": zod.string(),
+  "snapshot": zod.object({
+  "title": zod.string(),
+  "service": zod.string(),
+  "description": zod.string(),
+  "archived": zod.boolean(),
+  "steps": zod.array(zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "instructions": zod.string(),
+  "questions": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string(),
+  "type": zod.enum(['text', 'textarea', 'select']),
+  "required": zod.boolean(),
+  "options": zod.array(zod.string())
+}))
+})),
+  "priceOptions": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string(),
+  "amount": zod.number().min(startContactCallResponseSnapshotOnePriceOptionsItemAmountMin),
+  "currency": zod.enum(['USD']),
+  "cadence": zod.enum(['one_time', 'monthly', 'yearly']),
+  "notes": zod.string()
+}))
+}).and(zod.object({
+  "id": zod.string(),
+  "revision": zod.number(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})),
+  "data": zod.object({
+  "answers": zod.record(zod.string(), zod.string()),
+  "stepNotes": zod.record(zod.string(), zod.string()),
+  "selectedPriceIds": zod.array(zod.string()),
+  "completedStepIds": zod.array(zod.string()),
+  "currentStepId": zod.string().nullable(),
+  "notes": zod.string(),
+  "outcome": zod.enum(['pending', 'no_answer', 'interested', 'follow_up', 'not_interested', 'won']),
+  "nextFollowUp": zod.string().nullable()
+}),
+  "status": zod.enum(['DRAFT', 'COMPLETED']),
+  "revision": zod.number(),
+  "actorId": zod.string().nullable(),
+  "actorName": zod.string().nullable(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+
+
+export const SaveContactCallParams = zod.object({
+  "contactId": zod.coerce.string(),
+  "id": zod.coerce.string()
+})
+
+export const SaveContactCallBody = zod.object({
+  "revision": zod.number(),
+  "status": zod.enum(['DRAFT', 'COMPLETED']),
+  "data": zod.object({
+  "answers": zod.record(zod.string(), zod.string()),
+  "stepNotes": zod.record(zod.string(), zod.string()),
+  "selectedPriceIds": zod.array(zod.string()),
+  "completedStepIds": zod.array(zod.string()),
+  "currentStepId": zod.string().nullable(),
+  "notes": zod.string(),
+  "outcome": zod.enum(['pending', 'no_answer', 'interested', 'follow_up', 'not_interested', 'won']),
+  "nextFollowUp": zod.string().nullable()
+})
+})
+
+export const saveContactCallResponseSnapshotOnePriceOptionsItemAmountMin = 0;
+
+
+
+export const SaveContactCallResponse = zod.object({
+  "id": zod.string(),
+  "contactId": zod.string(),
+  "guideId": zod.string(),
+  "snapshot": zod.object({
+  "title": zod.string(),
+  "service": zod.string(),
+  "description": zod.string(),
+  "archived": zod.boolean(),
+  "steps": zod.array(zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "instructions": zod.string(),
+  "questions": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string(),
+  "type": zod.enum(['text', 'textarea', 'select']),
+  "required": zod.boolean(),
+  "options": zod.array(zod.string())
+}))
+})),
+  "priceOptions": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string(),
+  "amount": zod.number().min(saveContactCallResponseSnapshotOnePriceOptionsItemAmountMin),
+  "currency": zod.enum(['USD']),
+  "cadence": zod.enum(['one_time', 'monthly', 'yearly']),
+  "notes": zod.string()
+}))
+}).and(zod.object({
+  "id": zod.string(),
+  "revision": zod.number(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})),
+  "data": zod.object({
+  "answers": zod.record(zod.string(), zod.string()),
+  "stepNotes": zod.record(zod.string(), zod.string()),
+  "selectedPriceIds": zod.array(zod.string()),
+  "completedStepIds": zod.array(zod.string()),
+  "currentStepId": zod.string().nullable(),
+  "notes": zod.string(),
+  "outcome": zod.enum(['pending', 'no_answer', 'interested', 'follow_up', 'not_interested', 'won']),
+  "nextFollowUp": zod.string().nullable()
+}),
+  "status": zod.enum(['DRAFT', 'COMPLETED']),
+  "revision": zod.number(),
+  "actorId": zod.string().nullable(),
+  "actorName": zod.string().nullable(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+
+
 export const ListAssistantGuidesResponseItem = zod.object({
   "id": zod.string(),
   "title": zod.string(),
@@ -39,10 +267,20 @@ export const AnchorAssistantOpportunityParams = zod.object({
 })
 
 export const AnchorAssistantOpportunityBody = zod.object({
-  "leadId": zod.string().nullable()
+  "leadId": zod.string().nullish(),
+  "contactId": zod.string().nullish()
 })
 
 export const AnchorAssistantOpportunityResponse = zod.object({
+  "contact": zod.union([zod.object({
+  "id": zod.string(),
+  "kind": zod.enum(['lead', 'contact']),
+  "name": zod.string(),
+  "company": zod.string().nullable(),
+  "phone": zod.string().nullable(),
+  "email": zod.string().nullable(),
+  "opportunityName": zod.string().nullable()
+}),zod.null()]),
   "opportunity": zod.union([zod.object({
   "id": zod.string(),
   "name": zod.string(),
@@ -51,7 +289,9 @@ export const AnchorAssistantOpportunityResponse = zod.object({
 }),zod.null()]),
   "callNotes": zod.array(zod.object({
   "id": zod.string(),
-  "leadId": zod.string(),
+  "leadId": zod.string().nullable(),
+  "contactId": zod.string().nullable(),
+  "targetName": zod.string().nullable(),
   "text": zod.string(),
   "actorName": zod.string().nullable(),
   "createdAt": zod.string()
@@ -101,14 +341,17 @@ export const saveAssistantCallNoteBodyTextMax = 8000;
 
 
 export const SaveAssistantCallNoteBody = zod.object({
-  "leadId": zod.string(),
+  "leadId": zod.string().nullish(),
+  "contactId": zod.string().nullish(),
   "text": zod.string().min(1).max(saveAssistantCallNoteBodyTextMax),
   "requestId": zod.string()
 })
 
 export const SaveAssistantCallNoteResponse = zod.object({
   "id": zod.string(),
-  "leadId": zod.string(),
+  "leadId": zod.string().nullable(),
+  "contactId": zod.string().nullable(),
+  "targetName": zod.string().nullable(),
   "text": zod.string(),
   "actorName": zod.string().nullable(),
   "createdAt": zod.string()
@@ -159,6 +402,15 @@ export const GetAssistantConversationParams = zod.object({
 })
 
 export const GetAssistantConversationResponse = zod.object({
+  "contact": zod.union([zod.object({
+  "id": zod.string(),
+  "kind": zod.enum(['lead', 'contact']),
+  "name": zod.string(),
+  "company": zod.string().nullable(),
+  "phone": zod.string().nullable(),
+  "email": zod.string().nullable(),
+  "opportunityName": zod.string().nullable()
+}),zod.null()]),
   "opportunity": zod.union([zod.object({
   "id": zod.string(),
   "name": zod.string(),
@@ -167,7 +419,9 @@ export const GetAssistantConversationResponse = zod.object({
 }),zod.null()]),
   "callNotes": zod.array(zod.object({
   "id": zod.string(),
-  "leadId": zod.string(),
+  "leadId": zod.string().nullable(),
+  "contactId": zod.string().nullable(),
+  "targetName": zod.string().nullable(),
   "text": zod.string(),
   "actorName": zod.string().nullable(),
   "createdAt": zod.string()
@@ -235,6 +489,15 @@ export const SendAssistantMessageBody = zod.object({
 })
 
 export const SendAssistantMessageResponse = zod.object({
+  "contact": zod.union([zod.object({
+  "id": zod.string(),
+  "kind": zod.enum(['lead', 'contact']),
+  "name": zod.string(),
+  "company": zod.string().nullable(),
+  "phone": zod.string().nullable(),
+  "email": zod.string().nullable(),
+  "opportunityName": zod.string().nullable()
+}),zod.null()]),
   "opportunity": zod.union([zod.object({
   "id": zod.string(),
   "name": zod.string(),
@@ -243,7 +506,9 @@ export const SendAssistantMessageResponse = zod.object({
 }),zod.null()]),
   "callNotes": zod.array(zod.object({
   "id": zod.string(),
-  "leadId": zod.string(),
+  "leadId": zod.string().nullable(),
+  "contactId": zod.string().nullable(),
+  "targetName": zod.string().nullable(),
   "text": zod.string(),
   "actorName": zod.string().nullable(),
   "createdAt": zod.string()
@@ -404,7 +669,9 @@ export const ListCallGuidesResponse = zod.object({
   "createdAt": zod.string(),
   "updatedAt": zod.string()
 }))),
-  "canManage": zod.boolean()
+  "canManage": zod.boolean(),
+  "canCallLeads": zod.boolean(),
+  "canCallContacts": zod.boolean()
 })
 
 

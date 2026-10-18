@@ -1,12 +1,13 @@
 import { pgTable, text, timestamp, jsonb, boolean, integer, uniqueIndex, index } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
-import { usersTable, leadsTable } from "./users";
+import { usersTable, leadsTable, contactsTable } from "./users";
 
 export const assistantConversationsTable = pgTable("assistant_conversations", {
   id: text("id").primaryKey(),
   userId: text("user_id").notNull().references(() => usersTable.id, { onDelete: "cascade" }),
   title: text("title").notNull(),
   leadId: text("lead_id").references(() => leadsTable.id, { onDelete: "set null" }),
+  contactId: text("contact_id").references(() => contactsTable.id, { onDelete: "set null" }),
   archived: boolean("archived").notNull().default(false),
   busyUntil: timestamp("busy_until", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -68,7 +69,8 @@ export const assistantCallNotesTable = pgTable("assistant_call_notes", {
   id: text("id").primaryKey(),
   conversationId: text("conversation_id").notNull().references(() => assistantConversationsTable.id, { onDelete: "cascade" }),
   userId: text("user_id").notNull().references(() => usersTable.id, { onDelete: "cascade" }),
-  leadId: text("lead_id").notNull().references(() => leadsTable.id, { onDelete: "cascade" }),
+  leadId: text("lead_id").references(() => leadsTable.id, { onDelete: "cascade" }),
+  contactId: text("contact_id").references(() => contactsTable.id, { onDelete: "cascade" }),
   requestId: text("request_id").notNull(),
   body: text("body").notNull(),
   actorName: text("actor_name"),

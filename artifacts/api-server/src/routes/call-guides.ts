@@ -5,9 +5,16 @@ import { db, callGuidesTable, callSessionsTable, leadsTable, leadActivitiesTable
 import { requireAuth, requireAdmin, requirePermission } from "../middleware/auth";
 import { ensureCallStore } from "../lib/call-guide-store";
 import { guideInput, guideUpdate, callStart, sessionUpdate, progressError, type GuideInput } from "../lib/call-guide-validation";
+import contactCallsRouter from "./contact-calls";
 
 const router = Router();
 const guards = [requireAuth, requireAdmin, requirePermission("leads")];
+router.use(contactCallsRouter);
+const canUse = (req: Request, res: Response, next: NextFunction) => {
+  const p = req.authedUser!.permissions;
+  if (!p.length || p.includes("leads") || p.includes("contacts")) { next(); return; }
+  res.status(403).json({ error: "Necesitas acceso a oportunidades o contactos para usar las guías." });
+};
 const manage = (req: Request, res: Response, next: NextFunction) => {
   // Same owner definition as the existing team-management screen.
   if (req.authedUser?.permissions.length === 0) { next(); return; }
@@ -22,13 +29,16 @@ const guideDto = (g: typeof callGuidesTable.$inferSelect) => ({
 });
 const conflict = (res: Response) => res.status(409).json({ error: "Otro usuario guardó cambios. Conserva tus notas y vuelve a cargar la versión actual antes de continuar." });
 
-router.get("/call-guides", ...guards, storage, async (req, res) => {
+router.get("/call-guides", requireAuth, requireAdmin, canUse, storage, async (req, res) => {
   try {
     const canManage = req.authedUser!.permissions.length === 0;
     const guides = await db.select().from(callGuidesTable)
       .where(canManage ? undefined : eq(callGuidesTable.archived, false))
       .orderBy(desc(callGuidesTable.updatedAt));
-    res.json({ guides: guides.map(guideDto), canManage });
+    const permissions = req.authedUser!.permissions;
+    res.json({ guides: guides.map(guideDto), canManage,
+      canCallLeads: canManage || permissions.includes("leads"),
+      canCallContacts: canManage || permissions.includes("contacts") });
   } catch (err) { req.log.error({ err }, "list call guides"); res.status(500).json({ error: "No se pudieron cargar las guías." }); }
 });
 

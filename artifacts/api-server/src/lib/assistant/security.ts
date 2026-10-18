@@ -5,7 +5,8 @@ export class AssistantError extends Error {
   constructor(public status: number, message: string) { super(message); }
 }
 export const permits = (user: AssistantUser, permission: string) =>
-  user.role === "ADMIN" && user.active && (permission === "self" || permission === "public" || user.permissions.length === 0 || user.permissions.includes(permission));
+  user.role === "ADMIN" && user.active && (permission === "self" || permission === "public" || user.permissions.length === 0 || user.permissions.includes(permission) ||
+    (permission === "call_guides" && (user.permissions.includes("leads") || user.permissions.includes("contacts"))));
 export const owner = (user: AssistantUser) => user.role === "ADMIN" && user.active && user.permissions.length === 0;
 export function need(user: AssistantUser, permission: string) {
   if (!permits(user, permission)) throw new AssistantError(403, "No tienes permiso para consultar o modificar esa sección.");

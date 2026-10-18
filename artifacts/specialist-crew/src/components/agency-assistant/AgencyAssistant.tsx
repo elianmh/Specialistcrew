@@ -90,7 +90,8 @@ function AssistantForUser({ info, onDirtyChange, onOpenView }: Props & { info: A
   const [ctxDirty, setCtxDirty] = useState(false);
   const [ctxBusy, setCtxBusy] = useState(false);
   const canLeads = info.capabilities.some(c => c.key === "leads");
-  const canGuides = info.capabilities.some(c => c.key === "call_guides");
+  const canContacts = info.capabilities.some(c => c.key === "contacts");
+  const canGuides = info.capabilities.some(c => c.key === "guides");
   const [elapsed, setElapsed] = useState(0);
   const feedEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -331,7 +332,8 @@ function AssistantForUser({ info, onDirtyChange, onOpenView }: Props & { info: A
               <button className={`${s.btn} ${s.danger} ${s.sm}`} disabled={mutating} onClick={archive} aria-label="Archivar conversación" title="Archivar conversación" data-testid="button-archive-conversation"><Archive size={13} /> <span className={s.hideNarrow}>Archivar</span></button>
             </div>
 
-            {canLeads && <OpportunityContext key={selectedId} conversationId={selectedId} thread={thread} locked={sendM.isPending || mutating}
+            {(canLeads || canContacts) && <OpportunityContext key={selectedId} conversationId={selectedId} thread={thread} locked={sendM.isPending || mutating}
+              canLeads={canLeads} canContacts={canContacts}
               onDirty={setCtxDirty} onBusy={setCtxBusy} />}
 
             <div className={s.feed}>
@@ -371,7 +373,7 @@ function AssistantForUser({ info, onDirtyChange, onOpenView }: Props & { info: A
 
             <div className={s.composer}>
               {err && <div className={`${s.alert} ${s.alertError}`} data-testid="text-send-error">No se obtuvo respuesta: {err}. Tu mensaje sigue aquí; puedes reintentar.</div>}
-              {canLeads && <GuideCatalog disabled={busy} draft={draft}
+              {(canLeads || canContacts) && <GuideCatalog disabled={busy} draft={draft}
                 onApply={t => { setDrafts(d => ({ ...d, [selectedId]: t })); setTimeout(() => inputRef.current?.focus(), 30); }}
                 onManage={canGuides ? () => onOpenView("call_guides") : undefined} />}
               <textarea

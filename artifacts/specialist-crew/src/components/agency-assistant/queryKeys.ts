@@ -6,6 +6,7 @@ import {
   getGetAssistantNotificationsQueryKey,
   getListAssistantGuidesQueryKey,
   getSearchAssistantOpportunitiesQueryKey,
+  getSearchCallTargetsQueryKey,
 } from "@workspace/api-client-react";
 
 // Identity here partitions local caches only. Server authorization and displayed
@@ -21,5 +22,7 @@ export function useAssistantKeys() {
     getListAssistantGuidesQueryKey: () => scoped(getListAssistantGuidesQueryKey()),
     getSearchAssistantOpportunitiesQueryKey: (conversationId: string, q: string) =>
       [...scoped(getSearchAssistantOpportunitiesQueryKey({ q })), "conversation", conversationId],
+    getSearchCallTargetsQueryKey: (conversationId: string, kind: "lead" | "contact", q: string) =>
+      [...scoped(getSearchCallTargetsQueryKey({ kind, q })), "kind", kind, "conversation", conversationId],
   };
 }

@@ -10,4 +10,6 @@ import type { CallGuide } from './callGuide';
 export interface CallGuideList {
   guides: CallGuide[];
   canManage: boolean;
+  canCallLeads: boolean;
+  canCallContacts: boolean;
 }

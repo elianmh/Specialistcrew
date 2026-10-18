@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { useUser } from "@clerk/react";
 import {
   useListCallGuides,
   useCreateCallGuide,
@@ -41,7 +42,8 @@ function move<T>(arr: T[], i: number, d: -1 | 1): T[] {
 
 export default function GuideManager({ embedded, onClose, onDirtyChange }: Props) {
   const qc = useQueryClient();
-  const guidesQ = useListCallGuides();
+  const { user } = useUser();
+  const guidesQ = useListCallGuides({ query: { queryKey: [...getListCallGuidesQueryKey(), "user", user?.id ?? "signed-out"], refetchOnMount: "always" } });
   const createM = useCreateCallGuide();
   const updateM = useUpdateCallGuide();
 

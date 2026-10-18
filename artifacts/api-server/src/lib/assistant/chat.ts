@@ -5,7 +5,7 @@ import { pool } from "@workspace/db";
 import { actionDto, proposeAction } from "./actions";
 import { capabilities, overview, RESOURCES, searchRecords, websiteContent, type Source } from "./resources";
 import { AssistantError, messageInput, permits, boundedResult, type AssistantUser } from "./security";
-import { opportunityDto, callNoteDto } from "./opportunities";
+import { opportunityDto, contactTargetDto, callNoteDto } from "./opportunities";
 
 export const conversationDto = (r: Record<string, any>) => ({
   id: r.id, title: r.title, archived: r.archived,
@@ -22,9 +22,16 @@ export async function getThread(user: AssistantUser, id: string) {
   const canReadLeads = permits(user, "leads");
   const linked = canReadLeads && conversation.lead_id
     ? (await pool.query("SELECT id,name,company,opportunity_name FROM leads WHERE id=$1", [conversation.lead_id])).rows[0] : null;
-  const notes = canReadLeads ? (await pool.query("SELECT * FROM assistant_call_notes WHERE conversation_id=$1 AND user_id=$2 ORDER BY created_at DESC", [id, user.id])).rows : [];
+  const canReadContacts = permits(user, "contacts");
+  const contact = canReadContacts && conversation.contact_id
+    ? (await pool.query("SELECT id,name,company,phone,email FROM contacts WHERE id=$1", [conversation.contact_id])).rows[0] : null;
+  const notes = (await pool.query(`SELECT n.*,coalesce(l.name,c.name) AS target_name FROM assistant_call_notes n
+    LEFT JOIN leads l ON l.id=n.lead_id LEFT JOIN contacts c ON c.id=n.contact_id
+    WHERE n.conversation_id=$1 AND n.user_id=$2 AND ((n.lead_id IS NOT NULL AND $3::boolean) OR (n.contact_id IS NOT NULL AND $4::boolean))
+    ORDER BY n.created_at DESC`, [id, user.id, canReadLeads, canReadContacts])).rows;
   return {
     opportunity: linked ? opportunityDto(linked) : null,
+    contact: contact ? contactTargetDto(contact) : null,
     callNotes: notes.map(callNoteDto),
     conversation: conversationDto(conversation),
     messages: rows.map(r => {
@@ -98,13 +105,18 @@ export async function sendMessage(user: AssistantUser, id: string, raw: unknown)
       `SELECT l.id,l.name,l.company,l.opportunity_name FROM assistant_conversations c
        JOIN leads l ON l.id=c.lead_id WHERE c.id=$1 AND c.user_id=$2`, [id, user.id])).rows[0] : null;
     const anchoredOpportunity = anchoredRow ? opportunityDto(anchoredRow) : null;
+    const contactRow = permits(user, "contacts") ? (await pool.query(
+      `SELECT t.id,t.name,t.company,t.phone,t.email FROM assistant_conversations c
+       JOIN contacts t ON t.id=c.contact_id WHERE c.id=$1 AND c.user_id=$2`, [id, user.id])).rows[0] : null;
+    const anchoredContact = contactRow ? contactTargetDto(contactRow) : null;
     const required = new Set<string>();
     if (anchoredOpportunity) required.add("leads");
+    if (anchoredContact) required.add("contacts");
     const messages: ChatCompletionMessageParam[] = [
       { role: "system", content: SYSTEM },
       { role: "system", content: JSON.stringify({ serverUser: { name: user.name, email: user.email, role: user.role }, capabilities: capabilities(user), now: new Date().toISOString() }) },
-      { role: "system", content: JSON.stringify({ anchoredOpportunity,
-        instruction: "Si hay una oportunidad anclada, es el contexto de esta conversación. Consulta el registro real por su ID. Si cambió de oportunidad, no atribuyas los mensajes anteriores a la nueva. Solo el botón de guardar nota registra un resumen revisado; anclar o hablar no modifica notas del CRM." }) },
+      { role: "system", content: JSON.stringify({ anchoredOpportunity, anchoredContact,
+        instruction: "El registro vinculado (oportunidad O contacto) es el contexto de la guía de llamada. Consulta su registro real por ID. Para su historial usa search_records: resource=calls y query=ID de oportunidad, o resource=contact_calls y query=ID del contacto; comprueba el lead_id/contact_id devuelto. Nunca atribuyas información de mensajes sobre otro registro al destino actual. No crees oportunidades para contactos ni copies notas a una oportunidad relacionada sin autorización. Solo el botón de guardar nota registra el resumen revisado en el destino elegido; vincular o hablar no modifica sus notas." }) },
     ];
     for (const m of oldMessages) {
       if (m.metadata.error || !visible(user, m.metadata)) continue;

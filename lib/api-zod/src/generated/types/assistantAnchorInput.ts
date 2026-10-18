@@ -8,5 +8,7 @@
 
 export interface AssistantAnchorInput {
   /** @nullable */
-  leadId: string | null;
+  leadId?: string | null;
+  /** @nullable */
+  contactId?: string | null;
 }

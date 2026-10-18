@@ -46,7 +46,7 @@ router.get("/conversations", route(async (req, res) => {
   res.json(rows.map(conversationDto));
 }));
 router.get("/guides", route(async (req, res) => {
-  need(user(req), "leads");
+  need(user(req), "call_guides");
   const rows = (await pool.query("SELECT id,title,service,description,steps FROM call_guides WHERE archived=false ORDER BY created_at,id LIMIT 100")).rows;
   res.json(rows.map(g => ({ id: g.id, title: g.title, service: g.service, prompt: promptForGuide(g as any) })));
 }));

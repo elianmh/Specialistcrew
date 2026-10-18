@@ -1,11 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { useUser } from "@clerk/react";
 import {
   useListCallGuides,
   useListLeadCalls,
   useStartLeadCall,
   useSaveLeadCall,
   getListLeadCallsQueryKey,
+  getListCallGuidesQueryKey,
+  useListContactCalls,
+  useStartContactCall,
+  useSaveContactCall,
+  getListContactCallsQueryKey,
+  type ContactCallSession,
+  type CallSessionUpdate,
   type CallProgress,
   type CallProgressOutcome,
   type CallSession,
@@ -21,26 +29,57 @@ import {
   localInputToIso, summarizePrices,
 } from "./utils";
 
-type Props = {
-  leadId: string;
-  leadName: string;
+type Common = {
   phone?: string | null;
   onDirtyChange?: (dirty: boolean) => void;
   onSaved?: () => void;
 };
+type LeadTarget = { leadId: string; leadName: string; contactId?: undefined; contactName?: undefined };
+type ContactTarget = { contactId: string; contactName: string; leadId?: undefined; leadName?: undefined };
+type Props = Common & (LeadTarget | ContactTarget);
+type Session = CallSession | ContactCallSession;
+type MutCb = { onSuccess: (c: Session) => void; onError: (e: unknown) => void };
 
 const DISCARD = "Hay cambios de la llamada sin guardar. ¿Descartarlos?";
 
-export default function CallWorkspace({ leadId, leadName, phone, onDirtyChange, onSaved }: Props) {
+export default function CallWorkspace(props: Props) {
+  const { phone, onDirtyChange, onSaved } = props;
+  const kind: "lead" | "contact" = props.contactId ? "contact" : "lead";
+  const targetId = (props.contactId ?? props.leadId ?? "").trim();
+  const leadName = (kind === "contact" ? props.contactName : props.leadName) || "Contacto";
+  const { user } = useUser();
+  const uid = user?.id ?? "signed-out";
   const qc = useQueryClient();
-  const callsQ = useListLeadCalls(leadId);
-  const guidesQ = useListCallGuides();
-  const startM = useStartLeadCall();
-  const saveM = useSaveLeadCall();
+  const leadCallsQ = useListLeadCalls(kind === "lead" ? targetId : "", {
+    query: { enabled: kind === "lead" && !!targetId, queryKey: [...getListLeadCallsQueryKey(targetId), "user", uid, "lead"] },
+  });
+  const contactCallsQ = useListContactCalls(kind === "contact" ? targetId : "", {
+    query: { enabled: kind === "contact" && !!targetId, queryKey: [...getListContactCallsQueryKey(targetId), "user", uid, "contact"] },
+  });
+  const callsQ = kind === "lead" ? leadCallsQ : contactCallsQ;
+  const callsData: Session[] | undefined = kind === "lead" ? leadCallsQ.data : contactCallsQ.data;
+  const refetchCalls = async (): Promise<Session[] | undefined> =>
+    kind === "lead" ? (await leadCallsQ.refetch()).data : (await contactCallsQ.refetch()).data;
+  const listKey = kind === "lead" ? getListLeadCallsQueryKey(targetId) : getListContactCallsQueryKey(targetId);
+  const guidesQ = useListCallGuides({ query: { queryKey: [...getListCallGuidesQueryKey(), "user", uid], refetchOnMount: "always" } });
+  const startLeadM = useStartLeadCall();
+  const saveLeadM = useSaveLeadCall();
+  const startContactM = useStartContactCall();
+  const saveContactM = useSaveContactCall();
+  const startM = { isPending: startLeadM.isPending || startContactM.isPending };
+  const saveM = { isPending: saveLeadM.isPending || saveContactM.isPending };
+  const doStart = (guideId: string, cb: MutCb) => {
+    if (kind === "lead") startLeadM.mutate({ leadId: targetId, data: { guideId } }, cb);
+    else startContactM.mutate({ contactId: targetId, data: { guideId } }, cb);
+  };
+  const doSave = (id: string, data: CallSessionUpdate, cb: MutCb) => {
+    if (kind === "lead") saveLeadM.mutate({ leadId: targetId, id, data }, cb);
+    else saveContactM.mutate({ contactId: targetId, id, data }, cb);
+  };
 
   const [mode, setMode] = useState<"call" | "manage">("call");
   const [managerDirty, setManagerDirty] = useState(false);
-  const [active, setActive] = useState<CallSession | null>(null);
+  const [active, setActive] = useState<Session | null>(null);
   const [draft, setDraft] = useState<CallProgress | null>(null);
   const [baseline, setBaseline] = useState("");
   const [viewStepId, setViewStepId] = useState<string | null>(null);
@@ -67,15 +106,15 @@ export default function CallWorkspace({ leadId, leadName, phone, onDirtyChange, 
   }, [callDirty]);
 
   const calls = useMemo(
-    () => [...(callsQ.data ?? [])].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
-    [callsQ.data],
+    () => [...(callsData ?? [])].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+    [callsData],
   );
   const activeGuides = useMemo(() => (guidesQ.data?.guides ?? []).filter(g => !g.archived), [guidesQ.data]);
   const canManage = guidesQ.data?.canManage ?? false;
 
   const focusTop = () => setTimeout(() => topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 30);
 
-  const open = (c: CallSession) => {
+  const open = (c: Session) => {
     setActive(c);
     setDraft(c.data);
     setBaseline(JSON.stringify(c.data));
@@ -84,7 +123,7 @@ export default function CallWorkspace({ leadId, leadName, phone, onDirtyChange, 
     setErr(""); setConflict(false);
   };
 
-  const pick = (c: CallSession) => {
+  const pick = (c: Session) => {
     if (active?.id === c.id) return;
     if (callDirty && !window.confirm(DISCARD)) return;
     setNotice("");
@@ -94,9 +133,9 @@ export default function CallWorkspace({ leadId, leadName, phone, onDirtyChange, 
 
   const refresh = async () => {
     if (callDirty && !window.confirm("Actualizar descartará los cambios no guardados de la llamada abierta. ¿Continuar?")) return;
-    const [res] = await Promise.all([callsQ.refetch(), guidesQ.refetch()]);
+    const [list] = await Promise.all([refetchCalls(), guidesQ.refetch()]);
     if (active) {
-      const fresh = res.data?.find(c => c.id === active.id);
+      const fresh = list?.find(c => c.id === active.id);
       if (fresh) open(fresh);
     }
   };
@@ -105,11 +144,12 @@ export default function CallWorkspace({ leadId, leadName, phone, onDirtyChange, 
     if (!guideChoice) return;
     if (callDirty && !window.confirm(DISCARD)) return;
     setErr(""); setNotice("");
-    startM.mutate({ leadId, data: { guideId: guideChoice } }, {
+    if (!targetId) return;
+    doStart(guideChoice, {
       onSuccess: c => {
         open(c);
         setNotice("Llamada iniciada y registrada. Guarda tu avance en cada paso.");
-        void qc.invalidateQueries({ queryKey: getListLeadCallsQueryKey(leadId) });
+        void qc.invalidateQueries({ queryKey: listKey });
         onSavedRef.current?.();
         focusTop();
       },
@@ -120,11 +160,11 @@ export default function CallWorkspace({ leadId, leadName, phone, onDirtyChange, 
   const persist = (data: CallProgress, status: CallSessionUpdateStatus, msg: string) => {
     if (!active) return;
     setErr(""); setConflict(false); setNotice("");
-    saveM.mutate({ leadId, id: active.id, data: { revision: active.revision, status, data } }, {
+    doSave(active.id, { revision: active.revision, status, data }, {
       onSuccess: c => {
         open(c);
         setNotice(msg);
-        void qc.invalidateQueries({ queryKey: getListLeadCallsQueryKey(leadId) });
+        void qc.invalidateQueries({ queryKey: listKey });
         onSavedRef.current?.();
         focusTop();
       },
@@ -183,10 +223,10 @@ export default function CallWorkspace({ leadId, leadName, phone, onDirtyChange, 
   };
 
   return (
-    <div className={s.embedded} data-testid="call-workspace">
+    <div className={s.embedded} data-testid="call-workspace" data-target-kind={kind}>
       <div className={s.head}>
         <div style={{ minWidth: 0 }}>
-          <div className={s.eyebrow}>Guía de llamada</div>
+          <div className={s.eyebrow}>Guía de llamada · {kind === "contact" ? "Contacto" : "Oportunidad"}</div>
           <div className={s.title}>{leadName}</div>
           {phone && <a className={s.telLink} href={`tel:${phone}`} data-testid="link-call-phone"><Phone size={13} /> {phone}</a>}
         </div>
@@ -239,7 +279,7 @@ export default function CallWorkspace({ leadId, leadName, phone, onDirtyChange, 
               </div>
             </div>
           )}
-          {!callsQ.isLoading && !callsQ.isError && calls.length === 0 && <div className={s.muted}>Sin llamadas registradas para este contacto.</div>}
+          {!callsQ.isLoading && !callsQ.isError && calls.length === 0 && <div className={s.muted}>Sin llamadas registradas para este registro.</div>}
           {calls.map(c => (
             <button key={c.id} className={`${s.listItem} ${active?.id === c.id ? s.listItemActive : ""}`} onClick={() => pick(c)} data-testid={`card-call-${c.id}`}>
               <span className={s.listTitle}>{c.snapshot.title}</span>

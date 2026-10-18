@@ -43,6 +43,17 @@ CREATE TABLE IF NOT EXISTS assistant_call_notes (
  body text NOT NULL, actor_name text, created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE UNIQUE INDEX IF NOT EXISTS assistant_call_notes_request_idx ON assistant_call_notes(conversation_id,request_id);
+ALTER TABLE assistant_conversations ADD COLUMN IF NOT EXISTS contact_id text REFERENCES contacts(id) ON DELETE SET NULL;
+ALTER TABLE assistant_call_notes ADD COLUMN IF NOT EXISTS contact_id text REFERENCES contacts(id) ON DELETE CASCADE;
+ALTER TABLE assistant_call_notes ALTER COLUMN lead_id DROP NOT NULL;
+DO $$ BEGIN
+ IF NOT EXISTS(SELECT 1 FROM pg_constraint WHERE conrelid='assistant_conversations'::regclass AND conname='assistant_single_target') THEN
+  ALTER TABLE assistant_conversations ADD CONSTRAINT assistant_single_target CHECK (num_nonnulls(lead_id,contact_id)<=1);
+ END IF;
+ IF NOT EXISTS(SELECT 1 FROM pg_constraint WHERE conrelid='assistant_call_notes'::regclass AND conname='assistant_note_single_target') THEN
+  ALTER TABLE assistant_call_notes ADD CONSTRAINT assistant_note_single_target CHECK (num_nonnulls(lead_id,contact_id)=1);
+ END IF;
+END $$;
 `;
 let ready: Promise<void> | undefined;
 export function ensureAssistantStore(): Promise<void> {
