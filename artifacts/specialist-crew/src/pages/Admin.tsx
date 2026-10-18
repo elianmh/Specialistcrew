@@ -18,6 +18,7 @@ import {
   PanelLeftClose,
   PanelRightClose,
   PanelRightOpen,
+  PhoneCall,
   Receipt,
   RefreshCw,
   UserCog,
@@ -4535,7 +4536,7 @@ function ContactsView({ toast, navigate }: {
 }
 
 /* ── Admin Dashboard (main) ─────────────────────── */
-type View = "analytics" | "leads" | "contacts" | "portfolio" | "clients" | "forms" | "requests" | "invoices" | "faq" | "meta_ads" | "card" | "notifications" | "team";
+type View = "analytics" | "leads" | "call_guides" | "contacts" | "portfolio" | "clients" | "forms" | "requests" | "invoices" | "faq" | "meta_ads" | "card" | "notifications" | "team";
 
 const NAV: { view: View; label: string; section: string }[] = [
   { view: "analytics", label: "Analytics",        section: "Dashboard" },
@@ -4545,6 +4546,7 @@ const NAV: { view: View; label: string; section: string }[] = [
   { view: "forms",    label: "Formularios",      section: "CRM" },
   { view: "requests",  label: "Project Requests", section: "CRM" },
   { view: "faq",       label: "FAQ Questions",    section: "CRM" },
+  { view: "call_guides", label: "Flujo de llamadas", section: "CRM" },
   { view: "invoices",  label: "Invoices",         section: "Billing" },
   { view: "portfolio", label: "Portfolio",        section: "Content" },
   { view: "card",      label: "Mi Tarjeta",       section: "Content" },
@@ -4555,6 +4557,7 @@ const NAV: { view: View; label: string; section: string }[] = [
 const NAV_ICONS = {
   analytics: BarChart3,
   leads: FolderKanban,
+  call_guides: PhoneCall,
   contacts: Contact,
   clients: BriefcaseBusiness,
   forms: FileText,
@@ -5248,6 +5251,7 @@ function NotificationsView({ toast }: { toast: (m: string) => void }) {
 const TAB_TITLES: Record<View, string> = {
   analytics:     "Analytics",
   leads:         "Leads CRM",
+  call_guides:   "Flujo de llamadas",
   contacts:      "Contacts",
   clients:       "Clients",
   forms:         "Formularios",
@@ -5261,11 +5265,12 @@ const TAB_TITLES: Record<View, string> = {
   team:          "Users & Activity",
 };
 
-const VALID_VIEWS: View[] = ["analytics", "leads", "contacts", "clients", "forms", "requests", "faq", "invoices", "portfolio", "meta_ads", "card", "notifications", "team"];
+const VALID_VIEWS: View[] = ["analytics", "leads", "call_guides", "contacts", "clients", "forms", "requests", "faq", "invoices", "portfolio", "meta_ads", "card", "notifications", "team"];
 
 const VIEW_TO_PERMISSION: Record<View, string> = {
   analytics: "analytics",
   leads: "leads",
+  call_guides: "leads",
   contacts: "contacts",
   clients: "clients",
   forms: "clients",
@@ -5658,6 +5663,7 @@ export default function AdminDashboard() {
 
   // Tracks whether the Meta Ads form currently has unsaved changes
   const metaAdsDirtyRef = useRef(false);
+  const callGuidesDirtyRef = useRef(false);
 
   const navigate = useCallback((v: View) => {
     setView(v);
@@ -5666,6 +5672,10 @@ export default function AdminDashboard() {
 
   // Guard sidebar navigation: prompt the admin when Meta Ads form has unsaved changes
   const guardedNavigate = useCallback((v: View) => {
+    if (callGuidesDirtyRef.current && view !== v) {
+      if (!window.confirm("Hay cambios sin guardar en el flujo de llamadas. ¿Salir sin guardarlos?")) return;
+      callGuidesDirtyRef.current = false;
+    }
     if (metaAdsDirtyRef.current && view !== v) {
       if (!window.confirm("You have unsaved Meta Ads changes. Leave without saving?")) return;
       // User confirmed leaving — clear dirty flag so guard doesn't re-trigger
@@ -5721,6 +5731,10 @@ export default function AdminDashboard() {
   }, [roleStatus, adminProfile, view, isAllowed, guardedNavigate]);
 
   const handleSignOut = async () => {
+    if (callGuidesDirtyRef.current) {
+      if (!window.confirm("Hay cambios sin guardar en el flujo de llamadas. ¿Cerrar sesión sin guardarlos?")) return;
+      callGuidesDirtyRef.current = false;
+    }
     if (metaAdsDirtyRef.current) {
       if (!window.confirm("You have unsaved Meta Ads changes. Sign out without saving?")) return;
       metaAdsDirtyRef.current = false;
@@ -5867,6 +5881,9 @@ export default function AdminDashboard() {
         <div className={styles.content}>
           {view === "analytics" && <AnalyticsView />}
           {view === "leads"     && <LeadsView toast={showToast} />}
+          {view === "call_guides" && isAllowed("call_guides") && (
+            <GuideManager embedded onClose={() => navigate("leads")} onDirtyChange={dirty => { callGuidesDirtyRef.current = dirty; }} />
+          )}
           {view === "contacts"  && <ContactsView toast={showToast} navigate={navigate} />}
           {view === "portfolio" && <PortfolioView toast={showToast} onDirtyChange={d => { metaAdsDirtyRef.current = d; }} />}
           {view === "meta_ads"  && <MetaAdsView toast={showToast} onDirtyChange={d => { metaAdsDirtyRef.current = d; }} />}
