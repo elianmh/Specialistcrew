@@ -15,6 +15,97 @@ tags:
   - name: Storage
     description: Object storage upload and serving endpoints.
 paths:
+  /admin/call-guides:
+    get:
+      operationId: listCallGuides
+      responses:
+        '200':
+          description: Active guides; owners also see archived guides and can manage templates
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CallGuideList'
+    post:
+      operationId: createCallGuide
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CallGuideInput'
+      responses:
+        '201':
+          description: Created guide
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CallGuide'
+  /admin/call-guides/{id}:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: string}}
+    put:
+      operationId: updateCallGuide
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CallGuideUpdate'
+      responses:
+        '200':
+          description: Updated guide, revision-checked
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CallGuide'
+  /admin/leads/{leadId}/calls:
+    parameters:
+      - {name: leadId, in: path, required: true, schema: {type: string}}
+    get:
+      operationId: listLeadCalls
+      responses:
+        '200':
+          description: Persisted calls, most recent first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CallSession'
+    post:
+      operationId: startLeadCall
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CallStartInput'
+      responses:
+        '201':
+          description: New draft with immutable guide and price snapshot
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CallSession'
+  /admin/leads/{leadId}/calls/{id}:
+    parameters:
+      - {name: leadId, in: path, required: true, schema: {type: string}}
+      - {name: id, in: path, required: true, schema: {type: string}}
+    put:
+      operationId: saveLeadCall
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CallSessionUpdate'
+      responses:
+        '200':
+          description: Saved progress or completed call
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CallSession'
   /client-onboarding/forms:
     get:
       operationId: listClientForms
@@ -344,6 +435,113 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
 components:
   schemas:
+    CallQuestion:
+      type: object
+      required: [id, label, type, required, options]
+      properties:
+        id: {type: string}
+        label: {type: string}
+        type: {type: string, enum: [text, textarea, select]}
+        required: {type: boolean}
+        options: {type: array, items: {type: string}}
+    CallStep:
+      type: object
+      required: [id, title, instructions, questions]
+      properties:
+        id: {type: string}
+        title: {type: string}
+        instructions: {type: string}
+        questions:
+          type: array
+          items: {$ref: '#/components/schemas/CallQuestion'}
+    CallPrice:
+      type: object
+      required: [id, label, amount, currency, cadence, notes]
+      properties:
+        id: {type: string}
+        label: {type: string}
+        amount: {type: number, minimum: 0}
+        currency: {type: string, enum: [USD]}
+        cadence: {type: string, enum: [one_time, monthly, yearly]}
+        notes: {type: string}
+    CallGuideInput:
+      type: object
+      required: [title, service, description, steps, priceOptions, archived]
+      properties:
+        title: {type: string}
+        service: {type: string}
+        description: {type: string}
+        archived: {type: boolean}
+        steps:
+          type: array
+          items: {$ref: '#/components/schemas/CallStep'}
+        priceOptions:
+          type: array
+          items: {$ref: '#/components/schemas/CallPrice'}
+    CallGuideUpdate:
+      allOf:
+        - {$ref: '#/components/schemas/CallGuideInput'}
+        - type: object
+          required: [revision]
+          properties:
+            revision: {type: integer}
+    CallGuide:
+      allOf:
+        - {$ref: '#/components/schemas/CallGuideInput'}
+        - type: object
+          required: [id, revision, createdAt, updatedAt]
+          properties:
+            id: {type: string}
+            revision: {type: integer}
+            createdAt: {type: string}
+            updatedAt: {type: string}
+    CallGuideList:
+      type: object
+      required: [guides, canManage]
+      properties:
+        guides:
+          type: array
+          items: {$ref: '#/components/schemas/CallGuide'}
+        canManage: {type: boolean}
+    CallStartInput:
+      type: object
+      required: [guideId]
+      properties:
+        guideId: {type: string}
+    CallProgress:
+      type: object
+      required: [answers, stepNotes, selectedPriceIds, completedStepIds, currentStepId, notes, outcome, nextFollowUp]
+      properties:
+        answers: {type: object, additionalProperties: {type: string}}
+        stepNotes: {type: object, additionalProperties: {type: string}}
+        selectedPriceIds: {type: array, items: {type: string}}
+        completedStepIds: {type: array, items: {type: string}}
+        currentStepId: {type: [string, 'null']}
+        notes: {type: string}
+        outcome: {type: string, enum: [pending, no_answer, interested, follow_up, not_interested, won]}
+        nextFollowUp: {type: [string, 'null']}
+    CallSessionUpdate:
+      type: object
+      required: [revision, status, data]
+      properties:
+        revision: {type: integer}
+        status: {type: string, enum: [DRAFT, COMPLETED]}
+        data: {$ref: '#/components/schemas/CallProgress'}
+    CallSession:
+      type: object
+      required: [id, leadId, guideId, snapshot, data, status, revision, actorId, actorName, createdAt, updatedAt]
+      properties:
+        id: {type: string}
+        leadId: {type: string}
+        guideId: {type: string}
+        snapshot: {$ref: '#/components/schemas/CallGuide'}
+        data: {$ref: '#/components/schemas/CallProgress'}
+        status: {type: string, enum: [DRAFT, COMPLETED]}
+        revision: {type: integer}
+        actorId: {type: [string, 'null']}
+        actorName: {type: [string, 'null']}
+        createdAt: {type: string}
+        updatedAt: {type: string}
     ClientCoreField:
       type: object
       required: [key, label, enabled, required]

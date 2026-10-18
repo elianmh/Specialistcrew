@@ -7,6 +7,7 @@ import {
   Activity,
   BarChart3,
   BriefcaseBusiness,
+  BookOpen,
   CircleHelp,
   Contact,
   CreditCard,
@@ -23,6 +24,9 @@ import {
 } from "lucide-react";
 import styles from "../styles/admin.module.css";
 import FormsAdminView from "../components/onboarding/FormsAdminView";
+import CallWorkspace from "../components/call-guides/CallWorkspace";
+import GuideManager from "../components/call-guides/GuideManager";
+import cgStyles from "../components/call-guides/callGuides.module.css";
 
 /* ── Types ─────────────────────────────────────── */
 type Task = { id: string; title: string; completed: boolean };
@@ -565,6 +569,18 @@ function LeadModal({
   stages?: PipelineStage[];
   initialTab?: "details" | "activity";
 }) {
+  const [callDirty, setCallDirty] = useState(false);
+  const [actTick, setActTick] = useState(0);
+  const guardedClose = () => {
+    if (callDirty && !window.confirm("Hay cambios de la llamada sin guardar. ¿Cerrar de todos modos?")) return;
+    onClose();
+  };
+  const switchTab = (t: "details" | "activity" | "calls") => {
+    if (modalTab === "calls" && t !== "calls" && callDirty && !window.confirm("Hay cambios de la llamada sin guardar. ¿Descartarlos?")) return;
+    if (t !== "calls") setCallDirty(false);
+    setModalTab(t);
+  };
+
   const isNew = !lead?.id;
   const [form, setForm] = useState({
     name:            lead?.name            || "",
@@ -584,7 +600,7 @@ function LeadModal({
   });
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState("");
-  const [modalTab, setModalTab] = useState<"details" | "activity">(initialTab ?? "details");
+  const [modalTab, setModalTab] = useState<"details" | "activity" | "calls">(initialTab ?? "details");
   const [activities, setActivities] = useState<LeadActivity[]>([]);
   const [actLoading, setActLoading] = useState(false);
 
@@ -595,7 +611,7 @@ function LeadModal({
       .then(r => r.json())
       .then(d => { setActivities(d.activities || []); setActLoading(false); })
       .catch(() => setActLoading(false));
-  }, [lead?.id]);
+  }, [lead?.id, actTick]);
 
   const set = (k: string, v: unknown) => setForm(f => ({ ...f, [k]: v }));
   const addCF = () => set("cf", [...form.cf, { key: "", value: "" }]);
@@ -631,11 +647,11 @@ function LeadModal({
   );
 
   return (
-    <div className={styles.modalOverlay} onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className={styles.modalBox}>
+    <div className={styles.modalOverlay} onClick={e => { if (e.target === e.currentTarget) guardedClose(); }}>
+      <div className={styles.modalBox} style={modalTab === "calls" ? { maxWidth: 1120 } : undefined}>
         <div className={styles.modalHeader}>
           <span className={styles.modalTitle}>{isNew ? "New Opportunity" : "Edit Opportunity"}</span>
-          <button className={styles.modalClose} onClick={onClose}>✕</button>
+          <button className={styles.modalClose} onClick={guardedClose}>✕</button>
         </div>
 
         {/* Tab row — only for existing leads */}
@@ -643,14 +659,19 @@ function LeadModal({
           <div className={styles.modalTabs}>
             <button
               className={`${styles.modalTab} ${modalTab === "details" ? styles.modalTabActive : ""}`}
-              onClick={() => setModalTab("details")}
+              onClick={() => switchTab("details")}
             >Details</button>
             <button
               className={`${styles.modalTab} ${modalTab === "activity" ? styles.modalTabActive : ""}`}
-              onClick={() => setModalTab("activity")}
+              onClick={() => switchTab("activity")}
             >
               Activity{activities.length > 0 ? ` (${activities.length})` : ""}
             </button>
+            <button
+              className={`${styles.modalTab} ${modalTab === "calls" ? styles.modalTabActive : ""}`}
+              onClick={() => switchTab("calls")}
+              data-testid="tab-call-guide"
+            >Guía de llamada</button>
           </div>
         )}
 
@@ -736,6 +757,16 @@ function LeadModal({
             </>
           )}
 
+          {modalTab === "calls" && lead?.id && (
+            <CallWorkspace
+              leadId={lead.id}
+              leadName={lead.name || "Contacto"}
+              phone={lead.phone}
+              onDirtyChange={setCallDirty}
+              onSaved={() => setActTick(n => n + 1)}
+            />
+          )}
+
           {modalTab === "activity" && (
             <div className={styles.activityFeed}>
               {actLoading && (
@@ -780,7 +811,7 @@ function LeadModal({
             </button>
           )}
           <div style={{ flex: 1 }} />
-          <button className={`${styles.btn} ${styles.btnSecondary}`} onClick={onClose} disabled={saving}>Cancel</button>
+          <button className={`${styles.btn} ${styles.btnSecondary}`} onClick={guardedClose} disabled={saving}>Cancel</button>
           {modalTab === "details" && (
             <button className={`${styles.btn} ${styles.btnPrimary}`} onClick={save} disabled={saving}>
               {saving ? "Saving…" : isNew ? "Create" : "Save Changes"}
@@ -1306,6 +1337,7 @@ function LeadsView({ toast }: { toast: (m: string) => void }) {
   const [modalInitialTab, setModalInitialTab] = useState<"details" | "activity">("details");
   const [showCustomize, setShowCustomize] = useState(false);
   const [showManage, setShowManage] = useState(false);
+  const [showCallGuides, setShowCallGuides] = useState(false);
   const [cardPrefs, setCardPrefs] = useState<CardPrefs>(loadCardPrefs);
   const [stages, setStages] = useState<PipelineStage[]>(loadPipelineStages);
   const dragging = useRef<string | null>(null);
@@ -1439,6 +1471,14 @@ function LeadsView({ toast }: { toast: (m: string) => void }) {
           title="Add, rename, reorder, or recolor pipeline stages"
         >
           ☰ Edit columns
+        </button>
+        <button
+          className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`}
+          onClick={() => setShowCallGuides(true)}
+          title="Guías de llamada"
+          data-testid="button-call-guides"
+        >
+          <BookOpen size={14} /> <span className={cgStyles.toolbarBtnLabel}>Guías de llamada</span>
         </button>
         <button
           className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`}
@@ -1705,6 +1745,8 @@ function LeadsView({ toast }: { toast: (m: string) => void }) {
           onClose={() => setShowCustomize(false)}
         />
       )}
+
+      {showCallGuides && <GuideManager onClose={() => setShowCallGuides(false)} />}
 
       {/* Lead modal */}
       {modal !== null && (

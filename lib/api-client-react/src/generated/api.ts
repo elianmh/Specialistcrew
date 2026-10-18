@@ -20,6 +20,13 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  CallGuide,
+  CallGuideInput,
+  CallGuideList,
+  CallGuideUpdate,
+  CallSession,
+  CallSessionUpdate,
+  CallStartInput,
   ClientCompanyProfile,
   ClientCompanyProfileResponse,
   ClientEstimateAccess,
@@ -69,6 +76,409 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getListCallGuidesUrl = () => {
+
+
+
+
+  return `/api/admin/call-guides`
+}
+
+export const listCallGuides = async ( options?: RequestInit): Promise<CallGuideList> => {
+
+  return customFetch<CallGuideList>(getListCallGuidesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListCallGuidesQueryKey = () => {
+    return [
+    `/api/admin/call-guides`
+    ] as const;
+    }
+
+
+export const getListCallGuidesQueryOptions = <TData = Awaited<ReturnType<typeof listCallGuides>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listCallGuides>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListCallGuidesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listCallGuides>>> = ({ signal }) => listCallGuides({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listCallGuides>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListCallGuidesQueryResult = NonNullable<Awaited<ReturnType<typeof listCallGuides>>>
+export type ListCallGuidesQueryError = ErrorType<unknown>
+
+
+
+export function useListCallGuides<TData = Awaited<ReturnType<typeof listCallGuides>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listCallGuides>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListCallGuidesQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateCallGuideUrl = () => {
+
+
+
+
+  return `/api/admin/call-guides`
+}
+
+export const createCallGuide = async (callGuideInput: CallGuideInput, options?: RequestInit): Promise<CallGuide> => {
+
+  return customFetch<CallGuide>(getCreateCallGuideUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(callGuideInput)
+  }
+);}
+
+
+
+
+export const getCreateCallGuideMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createCallGuide>>, TError,{data: BodyType<CallGuideInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createCallGuide>>, TError,{data: BodyType<CallGuideInput>}, TContext> => {
+
+const mutationKey = ['createCallGuide'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createCallGuide>>, {data: BodyType<CallGuideInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createCallGuide(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateCallGuideMutationResult = NonNullable<Awaited<ReturnType<typeof createCallGuide>>>
+    export type CreateCallGuideMutationBody = BodyType<CallGuideInput>
+    export type CreateCallGuideMutationError = ErrorType<unknown>
+
+    export const useCreateCallGuide = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createCallGuide>>, TError,{data: BodyType<CallGuideInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createCallGuide>>,
+        TError,
+        {data: BodyType<CallGuideInput>},
+        TContext
+      > => {
+      return useMutation(getCreateCallGuideMutationOptions(options));
+    }
+
+export const getUpdateCallGuideUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/call-guides/${id}`
+}
+
+export const updateCallGuide = async (id: string,
+    callGuideUpdate: CallGuideUpdate, options?: RequestInit): Promise<CallGuide> => {
+
+  return customFetch<CallGuide>(getUpdateCallGuideUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(callGuideUpdate)
+  }
+);}
+
+
+
+
+export const getUpdateCallGuideMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateCallGuide>>, TError,{id: string;data: BodyType<CallGuideUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateCallGuide>>, TError,{id: string;data: BodyType<CallGuideUpdate>}, TContext> => {
+
+const mutationKey = ['updateCallGuide'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateCallGuide>>, {id: string;data: BodyType<CallGuideUpdate>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateCallGuide(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateCallGuideMutationResult = NonNullable<Awaited<ReturnType<typeof updateCallGuide>>>
+    export type UpdateCallGuideMutationBody = BodyType<CallGuideUpdate>
+    export type UpdateCallGuideMutationError = ErrorType<unknown>
+
+    export const useUpdateCallGuide = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateCallGuide>>, TError,{id: string;data: BodyType<CallGuideUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateCallGuide>>,
+        TError,
+        {id: string;data: BodyType<CallGuideUpdate>},
+        TContext
+      > => {
+      return useMutation(getUpdateCallGuideMutationOptions(options));
+    }
+
+export const getListLeadCallsUrl = (leadId: string,) => {
+
+
+
+
+  return `/api/admin/leads/${leadId}/calls`
+}
+
+export const listLeadCalls = async (leadId: string, options?: RequestInit): Promise<CallSession[]> => {
+
+  return customFetch<CallSession[]>(getListLeadCallsUrl(leadId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListLeadCallsQueryKey = (leadId: string,) => {
+    return [
+    `/api/admin/leads/${leadId}/calls`
+    ] as const;
+    }
+
+
+export const getListLeadCallsQueryOptions = <TData = Awaited<ReturnType<typeof listLeadCalls>>, TError = ErrorType<unknown>>(leadId: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listLeadCalls>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListLeadCallsQueryKey(leadId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listLeadCalls>>> = ({ signal }) => listLeadCalls(leadId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: leadId !== null && leadId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listLeadCalls>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListLeadCallsQueryResult = NonNullable<Awaited<ReturnType<typeof listLeadCalls>>>
+export type ListLeadCallsQueryError = ErrorType<unknown>
+
+
+
+export function useListLeadCalls<TData = Awaited<ReturnType<typeof listLeadCalls>>, TError = ErrorType<unknown>>(
+ leadId: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listLeadCalls>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListLeadCallsQueryOptions(leadId,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getStartLeadCallUrl = (leadId: string,) => {
+
+
+
+
+  return `/api/admin/leads/${leadId}/calls`
+}
+
+export const startLeadCall = async (leadId: string,
+    callStartInput: CallStartInput, options?: RequestInit): Promise<CallSession> => {
+
+  return customFetch<CallSession>(getStartLeadCallUrl(leadId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(callStartInput)
+  }
+);}
+
+
+
+
+export const getStartLeadCallMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startLeadCall>>, TError,{leadId: string;data: BodyType<CallStartInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof startLeadCall>>, TError,{leadId: string;data: BodyType<CallStartInput>}, TContext> => {
+
+const mutationKey = ['startLeadCall'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof startLeadCall>>, {leadId: string;data: BodyType<CallStartInput>}> = (props) => {
+          const {leadId,data} = props ?? {};
+
+          return  startLeadCall(leadId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type StartLeadCallMutationResult = NonNullable<Awaited<ReturnType<typeof startLeadCall>>>
+    export type StartLeadCallMutationBody = BodyType<CallStartInput>
+    export type StartLeadCallMutationError = ErrorType<unknown>
+
+    export const useStartLeadCall = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startLeadCall>>, TError,{leadId: string;data: BodyType<CallStartInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof startLeadCall>>,
+        TError,
+        {leadId: string;data: BodyType<CallStartInput>},
+        TContext
+      > => {
+      return useMutation(getStartLeadCallMutationOptions(options));
+    }
+
+export const getSaveLeadCallUrl = (leadId: string,
+    id: string,) => {
+
+
+
+
+  return `/api/admin/leads/${leadId}/calls/${id}`
+}
+
+export const saveLeadCall = async (leadId: string,
+    id: string,
+    callSessionUpdate: CallSessionUpdate, options?: RequestInit): Promise<CallSession> => {
+
+  return customFetch<CallSession>(getSaveLeadCallUrl(leadId,id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(callSessionUpdate)
+  }
+);}
+
+
+
+
+export const getSaveLeadCallMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveLeadCall>>, TError,{leadId: string;id: string;data: BodyType<CallSessionUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof saveLeadCall>>, TError,{leadId: string;id: string;data: BodyType<CallSessionUpdate>}, TContext> => {
+
+const mutationKey = ['saveLeadCall'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof saveLeadCall>>, {leadId: string;id: string;data: BodyType<CallSessionUpdate>}> = (props) => {
+          const {leadId,id,data} = props ?? {};
+
+          return  saveLeadCall(leadId,id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SaveLeadCallMutationResult = NonNullable<Awaited<ReturnType<typeof saveLeadCall>>>
+    export type SaveLeadCallMutationBody = BodyType<CallSessionUpdate>
+    export type SaveLeadCallMutationError = ErrorType<unknown>
+
+    export const useSaveLeadCall = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveLeadCall>>, TError,{leadId: string;id: string;data: BodyType<CallSessionUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof saveLeadCall>>,
+        TError,
+        {leadId: string;id: string;data: BodyType<CallSessionUpdate>},
+        TContext
+      > => {
+      return useMutation(getSaveLeadCallMutationOptions(options));
+    }
 
 export const getListClientFormsUrl = () => {
 

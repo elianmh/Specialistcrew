@@ -6,6 +6,25 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './callGuide';
+export * from './callGuideInput';
+export * from './callGuideList';
+export * from './callGuideUpdate';
+export * from './callPrice';
+export * from './callPriceCadence';
+export * from './callPriceCurrency';
+export * from './callProgress';
+export * from './callProgressAnswers';
+export * from './callProgressOutcome';
+export * from './callProgressStepNotes';
+export * from './callQuestion';
+export * from './callQuestionType';
+export * from './callSession';
+export * from './callSessionStatus';
+export * from './callSessionUpdate';
+export * from './callSessionUpdateStatus';
+export * from './callStartInput';
+export * from './callStep';
 export * from './clientCompanyInformation';
 export * from './clientCompanyInformationAdvertisingPlatformsItem';
 export * from './clientCompanyInformationCurrentNetworksItem';

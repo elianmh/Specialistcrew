@@ -8,6 +8,395 @@
 import * as zod from 'zod';
 
 
+export const listCallGuidesResponseGuidesItemOnePriceOptionsItemAmountMin = 0;
+
+
+
+export const ListCallGuidesResponse = zod.object({
+  "guides": zod.array(zod.object({
+  "title": zod.string(),
+  "service": zod.string(),
+  "description": zod.string(),
+  "archived": zod.boolean(),
+  "steps": zod.array(zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "instructions": zod.string(),
+  "questions": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string(),
+  "type": zod.enum(['text', 'textarea', 'select']),
+  "required": zod.boolean(),
+  "options": zod.array(zod.string())
+}))
+})),
+  "priceOptions": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string(),
+  "amount": zod.number().min(listCallGuidesResponseGuidesItemOnePriceOptionsItemAmountMin),
+  "currency": zod.enum(['USD']),
+  "cadence": zod.enum(['one_time', 'monthly', 'yearly']),
+  "notes": zod.string()
+}))
+}).and(zod.object({
+  "id": zod.string(),
+  "revision": zod.number(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+}))),
+  "canManage": zod.boolean()
+})
+
+
+export const createCallGuideBodyPriceOptionsItemAmountMin = 0;
+
+
+
+export const CreateCallGuideBody = zod.object({
+  "title": zod.string(),
+  "service": zod.string(),
+  "description": zod.string(),
+  "archived": zod.boolean(),
+  "steps": zod.array(zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "instructions": zod.string(),
+  "questions": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string(),
+  "type": zod.enum(['text', 'textarea', 'select']),
+  "required": zod.boolean(),
+  "options": zod.array(zod.string())
+}))
+})),
+  "priceOptions": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string(),
+  "amount": zod.number().min(createCallGuideBodyPriceOptionsItemAmountMin),
+  "currency": zod.enum(['USD']),
+  "cadence": zod.enum(['one_time', 'monthly', 'yearly']),
+  "notes": zod.string()
+}))
+})
+
+export const createCallGuideResponseOnePriceOptionsItemAmountMin = 0;
+
+
+
+export const CreateCallGuideResponse = zod.object({
+  "title": zod.string(),
+  "service": zod.string(),
+  "description": zod.string(),
+  "archived": zod.boolean(),
+  "steps": zod.array(zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "instructions": zod.string(),
+  "questions": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string(),
+  "type": zod.enum(['text', 'textarea', 'select']),
+  "required": zod.boolean(),
+  "options": zod.array(zod.string())
+}))
+})),
+  "priceOptions": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string(),
+  "amount": zod.number().min(createCallGuideResponseOnePriceOptionsItemAmountMin),
+  "currency": zod.enum(['USD']),
+  "cadence": zod.enum(['one_time', 'monthly', 'yearly']),
+  "notes": zod.string()
+}))
+}).and(zod.object({
+  "id": zod.string(),
+  "revision": zod.number(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+}))
+
+
+export const UpdateCallGuideParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const updateCallGuideBodyOnePriceOptionsItemAmountMin = 0;
+
+
+
+export const UpdateCallGuideBody = zod.object({
+  "title": zod.string(),
+  "service": zod.string(),
+  "description": zod.string(),
+  "archived": zod.boolean(),
+  "steps": zod.array(zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "instructions": zod.string(),
+  "questions": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string(),
+  "type": zod.enum(['text', 'textarea', 'select']),
+  "required": zod.boolean(),
+  "options": zod.array(zod.string())
+}))
+})),
+  "priceOptions": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string(),
+  "amount": zod.number().min(updateCallGuideBodyOnePriceOptionsItemAmountMin),
+  "currency": zod.enum(['USD']),
+  "cadence": zod.enum(['one_time', 'monthly', 'yearly']),
+  "notes": zod.string()
+}))
+}).and(zod.object({
+  "revision": zod.number()
+}))
+
+export const updateCallGuideResponseOnePriceOptionsItemAmountMin = 0;
+
+
+
+export const UpdateCallGuideResponse = zod.object({
+  "title": zod.string(),
+  "service": zod.string(),
+  "description": zod.string(),
+  "archived": zod.boolean(),
+  "steps": zod.array(zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "instructions": zod.string(),
+  "questions": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string(),
+  "type": zod.enum(['text', 'textarea', 'select']),
+  "required": zod.boolean(),
+  "options": zod.array(zod.string())
+}))
+})),
+  "priceOptions": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string(),
+  "amount": zod.number().min(updateCallGuideResponseOnePriceOptionsItemAmountMin),
+  "currency": zod.enum(['USD']),
+  "cadence": zod.enum(['one_time', 'monthly', 'yearly']),
+  "notes": zod.string()
+}))
+}).and(zod.object({
+  "id": zod.string(),
+  "revision": zod.number(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+}))
+
+
+export const ListLeadCallsParams = zod.object({
+  "leadId": zod.coerce.string()
+})
+
+export const listLeadCallsResponseSnapshotOnePriceOptionsItemAmountMin = 0;
+
+
+
+export const ListLeadCallsResponseItem = zod.object({
+  "id": zod.string(),
+  "leadId": zod.string(),
+  "guideId": zod.string(),
+  "snapshot": zod.object({
+  "title": zod.string(),
+  "service": zod.string(),
+  "description": zod.string(),
+  "archived": zod.boolean(),
+  "steps": zod.array(zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "instructions": zod.string(),
+  "questions": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string(),
+  "type": zod.enum(['text', 'textarea', 'select']),
+  "required": zod.boolean(),
+  "options": zod.array(zod.string())
+}))
+})),
+  "priceOptions": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string(),
+  "amount": zod.number().min(listLeadCallsResponseSnapshotOnePriceOptionsItemAmountMin),
+  "currency": zod.enum(['USD']),
+  "cadence": zod.enum(['one_time', 'monthly', 'yearly']),
+  "notes": zod.string()
+}))
+}).and(zod.object({
+  "id": zod.string(),
+  "revision": zod.number(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})),
+  "data": zod.object({
+  "answers": zod.record(zod.string(), zod.string()),
+  "stepNotes": zod.record(zod.string(), zod.string()),
+  "selectedPriceIds": zod.array(zod.string()),
+  "completedStepIds": zod.array(zod.string()),
+  "currentStepId": zod.string().nullable(),
+  "notes": zod.string(),
+  "outcome": zod.enum(['pending', 'no_answer', 'interested', 'follow_up', 'not_interested', 'won']),
+  "nextFollowUp": zod.string().nullable()
+}),
+  "status": zod.enum(['DRAFT', 'COMPLETED']),
+  "revision": zod.number(),
+  "actorId": zod.string().nullable(),
+  "actorName": zod.string().nullable(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+export const ListLeadCallsResponse = zod.array(ListLeadCallsResponseItem)
+
+
+export const StartLeadCallParams = zod.object({
+  "leadId": zod.coerce.string()
+})
+
+export const StartLeadCallBody = zod.object({
+  "guideId": zod.string()
+})
+
+export const startLeadCallResponseSnapshotOnePriceOptionsItemAmountMin = 0;
+
+
+
+export const StartLeadCallResponse = zod.object({
+  "id": zod.string(),
+  "leadId": zod.string(),
+  "guideId": zod.string(),
+  "snapshot": zod.object({
+  "title": zod.string(),
+  "service": zod.string(),
+  "description": zod.string(),
+  "archived": zod.boolean(),
+  "steps": zod.array(zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "instructions": zod.string(),
+  "questions": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string(),
+  "type": zod.enum(['text', 'textarea', 'select']),
+  "required": zod.boolean(),
+  "options": zod.array(zod.string())
+}))
+})),
+  "priceOptions": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string(),
+  "amount": zod.number().min(startLeadCallResponseSnapshotOnePriceOptionsItemAmountMin),
+  "currency": zod.enum(['USD']),
+  "cadence": zod.enum(['one_time', 'monthly', 'yearly']),
+  "notes": zod.string()
+}))
+}).and(zod.object({
+  "id": zod.string(),
+  "revision": zod.number(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})),
+  "data": zod.object({
+  "answers": zod.record(zod.string(), zod.string()),
+  "stepNotes": zod.record(zod.string(), zod.string()),
+  "selectedPriceIds": zod.array(zod.string()),
+  "completedStepIds": zod.array(zod.string()),
+  "currentStepId": zod.string().nullable(),
+  "notes": zod.string(),
+  "outcome": zod.enum(['pending', 'no_answer', 'interested', 'follow_up', 'not_interested', 'won']),
+  "nextFollowUp": zod.string().nullable()
+}),
+  "status": zod.enum(['DRAFT', 'COMPLETED']),
+  "revision": zod.number(),
+  "actorId": zod.string().nullable(),
+  "actorName": zod.string().nullable(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+
+
+export const SaveLeadCallParams = zod.object({
+  "leadId": zod.coerce.string(),
+  "id": zod.coerce.string()
+})
+
+export const SaveLeadCallBody = zod.object({
+  "revision": zod.number(),
+  "status": zod.enum(['DRAFT', 'COMPLETED']),
+  "data": zod.object({
+  "answers": zod.record(zod.string(), zod.string()),
+  "stepNotes": zod.record(zod.string(), zod.string()),
+  "selectedPriceIds": zod.array(zod.string()),
+  "completedStepIds": zod.array(zod.string()),
+  "currentStepId": zod.string().nullable(),
+  "notes": zod.string(),
+  "outcome": zod.enum(['pending', 'no_answer', 'interested', 'follow_up', 'not_interested', 'won']),
+  "nextFollowUp": zod.string().nullable()
+})
+})
+
+export const saveLeadCallResponseSnapshotOnePriceOptionsItemAmountMin = 0;
+
+
+
+export const SaveLeadCallResponse = zod.object({
+  "id": zod.string(),
+  "leadId": zod.string(),
+  "guideId": zod.string(),
+  "snapshot": zod.object({
+  "title": zod.string(),
+  "service": zod.string(),
+  "description": zod.string(),
+  "archived": zod.boolean(),
+  "steps": zod.array(zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "instructions": zod.string(),
+  "questions": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string(),
+  "type": zod.enum(['text', 'textarea', 'select']),
+  "required": zod.boolean(),
+  "options": zod.array(zod.string())
+}))
+})),
+  "priceOptions": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string(),
+  "amount": zod.number().min(saveLeadCallResponseSnapshotOnePriceOptionsItemAmountMin),
+  "currency": zod.enum(['USD']),
+  "cadence": zod.enum(['one_time', 'monthly', 'yearly']),
+  "notes": zod.string()
+}))
+}).and(zod.object({
+  "id": zod.string(),
+  "revision": zod.number(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})),
+  "data": zod.object({
+  "answers": zod.record(zod.string(), zod.string()),
+  "stepNotes": zod.record(zod.string(), zod.string()),
+  "selectedPriceIds": zod.array(zod.string()),
+  "completedStepIds": zod.array(zod.string()),
+  "currentStepId": zod.string().nullable(),
+  "notes": zod.string(),
+  "outcome": zod.enum(['pending', 'no_answer', 'interested', 'follow_up', 'not_interested', 'won']),
+  "nextFollowUp": zod.string().nullable()
+}),
+  "status": zod.enum(['DRAFT', 'COMPLETED']),
+  "revision": zod.number(),
+  "actorId": zod.string().nullable(),
+  "actorName": zod.string().nullable(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+
+
 export const listClientFormsResponseFormsItemDefinitionKindDefault = `intake`;
 export const listClientFormsResponseFormsItemDefinitionContentSectionsItemTitleMax = 200;
 

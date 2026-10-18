@@ -5,6 +5,152 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+export type CallQuestionType = typeof CallQuestionType[keyof typeof CallQuestionType];
+
+
+export const CallQuestionType = {
+  text: 'text',
+  textarea: 'textarea',
+  select: 'select',
+} as const;
+
+export interface CallQuestion {
+  id: string;
+  label: string;
+  type: CallQuestionType;
+  required: boolean;
+  options: string[];
+}
+
+export interface CallStep {
+  id: string;
+  title: string;
+  instructions: string;
+  questions: CallQuestion[];
+}
+
+export type CallPriceCurrency = typeof CallPriceCurrency[keyof typeof CallPriceCurrency];
+
+
+export const CallPriceCurrency = {
+  USD: 'USD',
+} as const;
+
+export type CallPriceCadence = typeof CallPriceCadence[keyof typeof CallPriceCadence];
+
+
+export const CallPriceCadence = {
+  one_time: 'one_time',
+  monthly: 'monthly',
+  yearly: 'yearly',
+} as const;
+
+export interface CallPrice {
+  id: string;
+  label: string;
+  /** @minimum 0 */
+  amount: number;
+  currency: CallPriceCurrency;
+  cadence: CallPriceCadence;
+  notes: string;
+}
+
+export interface CallGuideInput {
+  title: string;
+  service: string;
+  description: string;
+  archived: boolean;
+  steps: CallStep[];
+  priceOptions: CallPrice[];
+}
+
+export type CallGuideUpdate = CallGuideInput & {
+  revision: number;
+};
+
+export type CallGuide = CallGuideInput & {
+  id: string;
+  revision: number;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export interface CallGuideList {
+  guides: CallGuide[];
+  canManage: boolean;
+}
+
+export interface CallStartInput {
+  guideId: string;
+}
+
+export type CallProgressAnswers = {[key: string]: string};
+
+export type CallProgressStepNotes = {[key: string]: string};
+
+export type CallProgressOutcome = typeof CallProgressOutcome[keyof typeof CallProgressOutcome];
+
+
+export const CallProgressOutcome = {
+  pending: 'pending',
+  no_answer: 'no_answer',
+  interested: 'interested',
+  follow_up: 'follow_up',
+  not_interested: 'not_interested',
+  won: 'won',
+} as const;
+
+export interface CallProgress {
+  answers: CallProgressAnswers;
+  stepNotes: CallProgressStepNotes;
+  selectedPriceIds: string[];
+  completedStepIds: string[];
+  /** @nullable */
+  currentStepId: string | null;
+  notes: string;
+  outcome: CallProgressOutcome;
+  /** @nullable */
+  nextFollowUp: string | null;
+}
+
+export type CallSessionUpdateStatus = typeof CallSessionUpdateStatus[keyof typeof CallSessionUpdateStatus];
+
+
+export const CallSessionUpdateStatus = {
+  DRAFT: 'DRAFT',
+  COMPLETED: 'COMPLETED',
+} as const;
+
+export interface CallSessionUpdate {
+  revision: number;
+  status: CallSessionUpdateStatus;
+  data: CallProgress;
+}
+
+export type CallSessionStatus = typeof CallSessionStatus[keyof typeof CallSessionStatus];
+
+
+export const CallSessionStatus = {
+  DRAFT: 'DRAFT',
+  COMPLETED: 'COMPLETED',
+} as const;
+
+export interface CallSession {
+  id: string;
+  leadId: string;
+  guideId: string;
+  snapshot: CallGuide;
+  data: CallProgress;
+  status: CallSessionStatus;
+  revision: number;
+  /** @nullable */
+  actorId: string | null;
+  /** @nullable */
+  actorName: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export type ClientCoreFieldKey = typeof ClientCoreFieldKey[keyof typeof ClientCoreFieldKey];
 
 

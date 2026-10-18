@@ -7,3 +7,4 @@
 - [Client intake scope](client-intake-scope.md) — onboarding, questions, and estimates share templates; links bind to their first verified account; notify both parties on submission.
 - [Orval request references](orval-request-references.md) — use named request schema references to avoid duplicate exports when generating both API types and Zod.
 - [Form action feedback](form-action-feedback.md) — use in-page confirmations and bring opened editors/previews into view; embedded previews need visible action feedback.
+- [CRM call guides](call-guides.md) — owner-controlled service guides; callers save partial progress; historical scripts and prices must survive template edits.
