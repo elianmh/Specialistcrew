@@ -3,11 +3,18 @@ import { useUpload } from "@workspace/object-storage-web";
 import { CardPreview, type CardPreviewData } from "../components/CardPreview";
 import { useLocation } from "wouter";
 import { useUser, useClerk } from "@clerk/react";
+import { ResizeHandle, usePaneWidth } from "@/components/admin-layout/ResizeHandle";
+
+const NAV_W_DEFAULT = 190;
+const NAV_W_MIN = 64;
+const NAV_W_MAX = 320;
+const NAV_ICON_ONLY_BELOW = 132;
 import {
   Activity,
   BarChart3,
   BriefcaseBusiness,
   BookOpen,
+  Bot,
   CircleHelp,
   Contact,
   CreditCard,
@@ -27,6 +34,8 @@ import styles from "../styles/admin.module.css";
 import FormsAdminView from "../components/onboarding/FormsAdminView";
 import CallWorkspace from "../components/call-guides/CallWorkspace";
 import GuideManager from "../components/call-guides/GuideManager";
+import AgencyAssistant from "../components/agency-assistant/AgencyAssistant";
+import { AssistantUnreadBadge } from "../components/agency-assistant/parts";
 import cgStyles from "../components/call-guides/callGuides.module.css";
 
 /* ── Types ─────────────────────────────────────── */
@@ -4536,7 +4545,7 @@ function ContactsView({ toast, navigate }: {
 }
 
 /* ── Admin Dashboard (main) ─────────────────────── */
-type View = "analytics" | "leads" | "call_guides" | "contacts" | "portfolio" | "clients" | "forms" | "requests" | "invoices" | "faq" | "meta_ads" | "card" | "notifications" | "team";
+type View = "analytics" | "leads" | "call_guides" | "assistant" | "contacts" | "portfolio" | "clients" | "forms" | "requests" | "invoices" | "faq" | "meta_ads" | "card" | "notifications" | "team";
 
 const NAV: { view: View; label: string; section: string }[] = [
   { view: "analytics", label: "Analytics",        section: "Dashboard" },
@@ -4547,6 +4556,7 @@ const NAV: { view: View; label: string; section: string }[] = [
   { view: "requests",  label: "Project Requests", section: "CRM" },
   { view: "faq",       label: "FAQ Questions",    section: "CRM" },
   { view: "call_guides", label: "Flujo de llamadas", section: "CRM" },
+  { view: "assistant", label: "Asistente de la agencia", section: "CRM" },
   { view: "invoices",  label: "Invoices",         section: "Billing" },
   { view: "portfolio", label: "Portfolio",        section: "Content" },
   { view: "card",      label: "Mi Tarjeta",       section: "Content" },
@@ -4558,6 +4568,7 @@ const NAV_ICONS = {
   analytics: BarChart3,
   leads: FolderKanban,
   call_guides: PhoneCall,
+  assistant: Bot,
   contacts: Contact,
   clients: BriefcaseBusiness,
   forms: FileText,
@@ -5252,6 +5263,7 @@ const TAB_TITLES: Record<View, string> = {
   analytics:     "Analytics",
   leads:         "Leads CRM",
   call_guides:   "Flujo de llamadas",
+  assistant:     "Asistente de la agencia",
   contacts:      "Contacts",
   clients:       "Clients",
   forms:         "Formularios",
@@ -5265,12 +5277,13 @@ const TAB_TITLES: Record<View, string> = {
   team:          "Users & Activity",
 };
 
-const VALID_VIEWS: View[] = ["analytics", "leads", "call_guides", "contacts", "clients", "forms", "requests", "faq", "invoices", "portfolio", "meta_ads", "card", "notifications", "team"];
+const VALID_VIEWS: View[] = ["analytics", "leads", "call_guides", "assistant", "contacts", "clients", "forms", "requests", "faq", "invoices", "portfolio", "meta_ads", "card", "notifications", "team"];
 
 const VIEW_TO_PERMISSION: Record<View, string> = {
   analytics: "analytics",
   leads: "leads",
   call_guides: "leads",
+  assistant: "",
   contacts: "contacts",
   clients: "clients",
   forms: "clients",
@@ -5664,6 +5677,7 @@ export default function AdminDashboard() {
   // Tracks whether the Meta Ads form currently has unsaved changes
   const metaAdsDirtyRef = useRef(false);
   const callGuidesDirtyRef = useRef(false);
+  const assistantDirtyRef = useRef(false);
 
   const navigate = useCallback((v: View) => {
     setView(v);
@@ -5672,6 +5686,10 @@ export default function AdminDashboard() {
 
   // Guard sidebar navigation: prompt the admin when Meta Ads form has unsaved changes
   const guardedNavigate = useCallback((v: View) => {
+    if (assistantDirtyRef.current && view !== v) {
+      if (!window.confirm("Hay texto sin enviar, ajustes sin guardar o una respuesta en curso en el asistente. ¿Salir de todos modos?")) return;
+      assistantDirtyRef.current = false;
+    }
     if (callGuidesDirtyRef.current && view !== v) {
       if (!window.confirm("Hay cambios sin guardar en el flujo de llamadas. ¿Salir sin guardarlos?")) return;
       callGuidesDirtyRef.current = false;
@@ -5703,9 +5721,25 @@ export default function AdminDashboard() {
 
   useEffect(() => {
     try {
-      setSidebarCollapsed(localStorage.getItem("sc_admin_sidebar_collapsed") === "true");
+      const stored = localStorage.getItem("sc_admin_sidebar_collapsed");
+      if (stored === "true" || stored === "false") setSidebarCollapsed(stored === "true");
+      else setSidebarCollapsed(window.innerWidth <= 768);
     } catch {}
   }, []);
+
+  const [winW, setWinW] = useState(() => typeof window !== "undefined" ? window.innerWidth : 1280);
+  useEffect(() => {
+    const h = () => setWinW(window.innerWidth);
+    window.addEventListener("resize", h);
+    window.addEventListener("orientationchange", h);
+    return () => { window.removeEventListener("resize", h); window.removeEventListener("orientationchange", h); };
+  }, []);
+  const navPref = usePaneWidth(user?.id ? `sc_admin_nav_width:${user.id}` : null, NAV_W_DEFAULT, NAV_W_MIN, NAV_W_MAX);
+  const isMobileNav = winW <= 768;
+  // Keep at least ~360px for the main area; nav shrinks to icons before main is squeezed.
+  const navMaxFit = Math.max(NAV_W_MIN, Math.min(NAV_W_MAX, winW - 56 - 360));
+  const navWidth = Math.min(navPref.width, navMaxFit);
+  const navIconOnly = !isMobileNav && navWidth < NAV_ICON_ONLY_BELOW;
 
   const toggleSidebar = () => {
     setSidebarCollapsed(prev => {
@@ -5717,6 +5751,7 @@ export default function AdminDashboard() {
 
   const isAllowed = useCallback((v: View) => {
     if (!adminProfile) return false;
+    if (v === "assistant") return true;
     if (!adminProfile.permissions || adminProfile.permissions.length === 0) return true;
     return adminProfile.permissions.includes(VIEW_TO_PERMISSION[v]);
   }, [adminProfile]);
@@ -5731,6 +5766,10 @@ export default function AdminDashboard() {
   }, [roleStatus, adminProfile, view, isAllowed, guardedNavigate]);
 
   const handleSignOut = async () => {
+    if (assistantDirtyRef.current) {
+      if (!window.confirm("Hay cambios sin enviar o guardar en el asistente. ¿Cerrar sesión de todos modos?")) return;
+      assistantDirtyRef.current = false;
+    }
     if (callGuidesDirtyRef.current) {
       if (!window.confirm("Hay cambios sin guardar en el flujo de llamadas. ¿Cerrar sesión sin guardarlos?")) return;
       callGuidesDirtyRef.current = false;
@@ -5836,8 +5875,12 @@ export default function AdminDashboard() {
         </div>
 
         {/* Secondary Navigation Pane */}
-        <div className={styles.sidebarSecondary}>
-          <div className={styles.secondaryHeader}>{activeSection}</div>
+        <div
+          className={`${styles.sidebarSecondary} ${navIconOnly ? styles.secondaryIconOnly : ""}`}
+          style={!isMobileNav && !sidebarCollapsed ? { width: navWidth } : undefined}
+          data-testid="nav-admin-secondary"
+        >
+          <div className={styles.secondaryHeader} title={activeSection}>{navIconOnly ? activeSection.slice(0, 3) : activeSection}</div>
           <div className={styles.secondaryNav}>
             {allowedNav.filter(n => n.section === activeSection).map(n => (
               <button
@@ -5845,6 +5888,8 @@ export default function AdminDashboard() {
                 className={`${styles.navItem} ${view === n.view ? styles.active : ""}`}
                 onClick={() => handleNavClick(n.view)}
                 title={n.label}
+                aria-label={n.label}
+                aria-current={view === n.view ? "page" : undefined}
                 data-testid={`button-admin-view-${n.view}`}
               >
                 {(() => {
@@ -5852,19 +5897,32 @@ export default function AdminDashboard() {
                   return <Icon className={styles.navIco} size={15} strokeWidth={1.8} />;
                 })()}
                 <span className={styles.navLabel}>{n.label}</span>
+                {n.view === "assistant" && <AssistantUnreadBadge />}
               </button>
             ))}
           </div>
 
           <div className={styles.secondaryFooter}>
-            <div className={styles.sidebarUser}>{user.fullName || user.firstName || user.emailAddresses[0]?.emailAddress}</div>
+            <div className={styles.sidebarUser} title={user.fullName || user.firstName || user.emailAddresses[0]?.emailAddress || ""}>{user.fullName || user.firstName || user.emailAddresses[0]?.emailAddress}</div>
             <div className={styles.sidebarRole}>Administrator</div>
-            <button className={styles.btnLogout} onClick={handleSignOut}>
+            <button className={styles.btnLogout} onClick={handleSignOut} aria-label="Sign Out" title="Sign Out">
               <LogOut size={15} />
               <span>Sign Out</span>
             </button>
           </div>
         </div>
+        {!isMobileNav && !sidebarCollapsed && (
+          <ResizeHandle
+            className={styles.navResizer}
+            value={navWidth}
+            min={NAV_W_MIN}
+            max={navMaxFit}
+            onChange={navPref.setWidth}
+            onReset={navPref.reset}
+            label="Ajustar ancho del menú"
+            testId="separator-admin-nav"
+          />
+        )}
       </aside>
 
       {/* ── Main ── */}
@@ -5883,6 +5941,12 @@ export default function AdminDashboard() {
           {view === "leads"     && <LeadsView toast={showToast} />}
           {view === "call_guides" && isAllowed("call_guides") && (
             <GuideManager embedded onClose={() => navigate("leads")} onDirtyChange={dirty => { callGuidesDirtyRef.current = dirty; }} />
+          )}
+          {view === "assistant" && (
+            <AgencyAssistant
+              onDirtyChange={d => { assistantDirtyRef.current = d; }}
+              onOpenView={v => { if (VALID_VIEWS.includes(v as View)) guardedNavigate(v as View); }}
+            />
           )}
           {view === "contacts"  && <ContactsView toast={showToast} navigate={navigate} />}
           {view === "portfolio" && <PortfolioView toast={showToast} onDirtyChange={d => { metaAdsDirtyRef.current = d; }} />}

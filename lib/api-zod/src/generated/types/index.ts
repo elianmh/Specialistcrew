@@ -6,6 +6,28 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './agencyAssistantInfo';
+export * from './agencyAssistantInfoCapabilitiesItem';
+export * from './agencyAssistantInfoEmailDelivery';
+export * from './agencyAssistantInfoUser';
+export * from './assistantAction';
+export * from './assistantActionStatus';
+export * from './assistantAnchorInput';
+export * from './assistantCallNote';
+export * from './assistantCallNoteInput';
+export * from './assistantChange';
+export * from './assistantConversation';
+export * from './assistantMessage';
+export * from './assistantMessageInput';
+export * from './assistantMessageRole';
+export * from './assistantNotification';
+export * from './assistantNotificationEmailStatus';
+export * from './assistantNotificationList';
+export * from './assistantOpportunity';
+export * from './assistantPreferenceInput';
+export * from './assistantPreferenceInputEventsItem';
+export * from './assistantSource';
+export * from './assistantThread';
 export * from './callGuide';
 export * from './callGuideInput';
 export * from './callGuideList';
@@ -64,10 +86,12 @@ export * from './clientOnboardingInput';
 export * from './clientProfileUpdate';
 export * from './errorResponse';
 export * from './healthStatus';
+export * from './listAssistantGuides200Item';
 export * from './portalChat';
 export * from './portalData';
 export * from './portalProject';
 export * from './portalTask';
+export * from './searchAssistantOpportunitiesParams';
 export * from './startClientOnboarding200';
 export * from './uploadUrlRequest';
 export * from './uploadUrlResponse';

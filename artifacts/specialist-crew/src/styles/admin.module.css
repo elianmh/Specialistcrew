@@ -2102,3 +2102,46 @@ tbody tr:hover {
   .formRow { grid-template-columns: 1fr; }
   .activitySidebar { display: none; }
 }
+
+/* ── Resizable / adaptive secondary nav ── */
+.sidebar { position: relative; max-width: 100vw; }
+.sidebarSecondary { min-width: 0; }
+.navItem { align-items: flex-start; line-height: 1.3; }
+.navItem .navIco { margin-top: 1px; }
+.navLabel { white-space: normal; overflow-wrap: break-word; word-break: normal; hyphens: manual; min-width: 0; flex: 1 1 auto; }
+.secondaryHeader { overflow-wrap: break-word; }
+.sidebarUser { white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.navResizer {
+  position: absolute; top: 0; right: -4px; bottom: 0; width: 8px; z-index: 60;
+  cursor: col-resize; touch-action: none; background: transparent; outline: none;
+}
+.navResizer::after {
+  content: ""; position: absolute; top: 0; bottom: 0; left: 3px; width: 2px;
+  background: transparent; transition: background 0.15s;
+}
+.navResizer:hover::after, .navResizer[data-dragging="true"]::after { background: rgba(248,65,37,0.6); }
+.navResizer:focus-visible::after { background: var(--orange, #f84125); width: 3px; }
+.sidebar:has(.navResizer[data-dragging="true"]) .sidebarSecondary { transition: none; }
+
+.secondaryIconOnly .secondaryHeader { padding: 20px 4px 12px; text-align: center; font-size: 0.62rem; letter-spacing: 0.06em; }
+.secondaryIconOnly .secondaryNav { padding: 0 6px; }
+.secondaryIconOnly .navItem { justify-content: center; padding: 12px 0; position: relative; }
+.secondaryIconOnly .navItem.active { padding-left: 0; }
+.secondaryIconOnly .navLabel {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
+.secondaryIconOnly .navItem > :last-child:not(.navLabel):not(.navIco) { position: absolute; top: 4px; right: 2px; margin: 0; }
+.secondaryIconOnly .secondaryFooter { padding: 12px 6px; }
+.secondaryIconOnly .sidebarUser, .secondaryIconOnly .sidebarRole { display: none; }
+.secondaryIconOnly .btnLogout span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.secondaryIconOnly .btnLogout { position: relative; }
+
+/* Consistent content spacing: ~20px desktop, 12px mobile */
+.content { padding: 20px calc(20px + env(safe-area-inset-right)) 20px 20px; }
+.topbar { padding: 12px calc(20px + env(safe-area-inset-right)) 12px 20px; gap: 10px; flex-wrap: wrap; }
+.topbarTitle { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 768px) {
+  .content { padding: 12px calc(12px + env(safe-area-inset-right)) 12px 12px; }
+  .topbar { padding: 10px calc(12px + env(safe-area-inset-right)) 10px 12px; }
+  .sidebarSecondary { max-width: calc(100vw - 56px - env(safe-area-inset-left)); }
+}

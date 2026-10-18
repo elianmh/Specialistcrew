@@ -1,6 +1,7 @@
 import app from "./app";
 import { logger } from "./lib/logger";
 import { startClientFormEmailWorker } from "./lib/client-form-emails";
+import { startAssistantNotificationWorker } from "./lib/assistant/notifications";
 
 const rawPort = process.env["PORT"];
 
@@ -24,4 +25,5 @@ app.listen(port, (err) => {
 
   logger.info({ port }, "Server listening");
   startClientFormEmailWorker();
+  startAssistantNotificationWorker();
 });

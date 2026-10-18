@@ -44,7 +44,9 @@ export function auditAdminAction(req: Request, res: Response, next: NextFunction
       action: `${ACTION_LABELS[req.method]} ${section}`,
       method: req.method,
       path,
-      details: safeDetails(req.body),
+      details: req.originalUrl.split("?")[0].startsWith("/api/admin/assistant")
+        ? JSON.stringify({ assistant: true, privateConversationBodyOmitted: true })
+        : safeDetails(req.body),
     }).catch((err) => req.log.error({ err }, "admin audit log error"));
   });
 

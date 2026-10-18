@@ -15,6 +15,188 @@ tags:
   - name: Storage
     description: Object storage upload and serving endpoints.
 paths:
+  /admin/assistant/guides:
+    get:
+      operationId: listAssistantGuides
+      responses:
+        '200':
+          description: Reusable structured service guides
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [id, title, service, prompt]
+                  properties:
+                    id: {type: string}
+                    title: {type: string}
+                    service: {type: string}
+                    prompt: {type: string}
+  /admin/assistant/opportunities:
+    get:
+      operationId: searchAssistantOpportunities
+      parameters:
+        - {name: q, in: query, schema: {type: string, maxLength: 200}}
+      responses:
+        '200':
+          description: Up to 30 matching CRM opportunities, requires leads permission
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/AssistantOpportunity'}
+  /admin/assistant/conversations/{id}/opportunity:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: string}}
+    put:
+      operationId: anchorAssistantOpportunity
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AssistantAnchorInput'}
+      responses:
+        '200':
+          description: Conversation anchored or unlinked; no lead notes changed
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AssistantThread'}
+  /admin/assistant/conversations/{id}/call-notes:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: string}}
+    post:
+      operationId: saveAssistantCallNote
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AssistantCallNoteInput'}
+      responses:
+        '201':
+          description: Reviewed note appended to anchored opportunity and its activity exactly once
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AssistantCallNote'}
+  /admin/assistant:
+    get:
+      operationId: getAgencyAssistant
+      responses:
+        '200':
+          description: Signed-in identity, capabilities and notification preferences
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AgencyAssistantInfo'}
+  /admin/assistant/conversations:
+    get:
+      operationId: listAssistantConversations
+      responses:
+        '200':
+          description: Current user's conversations only
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/AssistantConversation'}
+    post:
+      operationId: createAssistantConversation
+      responses:
+        '201':
+          description: Empty private conversation
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AssistantConversation'}
+  /admin/assistant/conversations/{id}:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: string}}
+    get:
+      operationId: getAssistantConversation
+      responses:
+        '200':
+          description: Permission-filtered conversation, messages and action confirmations
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AssistantThread'}
+    delete:
+      operationId: archiveAssistantConversation
+      responses:
+        '200':
+          description: Conversation archived
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AssistantConversation'}
+  /admin/assistant/conversations/{id}/messages:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: string}}
+    post:
+      operationId: sendAssistantMessage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AssistantMessageInput'}
+      responses:
+        '200':
+          description: Persisted assistant reply with sources and pending actions; changes require separate confirmation
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AssistantThread'}
+  /admin/assistant/actions/{id}/confirm:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: string}}
+    post:
+      operationId: confirmAssistantAction
+      responses:
+        '200':
+          description: Atomically confirmed action, permission and previous-value checked
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AssistantAction'}
+  /admin/assistant/actions/{id}/cancel:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: string}}
+    post:
+      operationId: cancelAssistantAction
+      responses:
+        '200':
+          description: Pending action cancelled without side effects
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AssistantAction'}
+  /admin/assistant/notifications:
+    get:
+      operationId: getAssistantNotifications
+      responses:
+        '200':
+          description: Current user's authorized alerts only
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AssistantNotificationList'}
+  /admin/assistant/notifications/{id}/read:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: string}}
+    post:
+      operationId: readAssistantNotification
+      responses:
+        '200':
+          description: Mark owned alert as read
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AssistantNotification'}
+  /admin/assistant/preferences:
+    put:
+      operationId: updateAssistantPreferences
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AssistantPreferenceInput'}
+      responses:
+        '200':
+          description: Saved preferences for the signed-in user, never an arbitrary email recipient
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AssistantPreferenceInput'}
   /admin/call-guides:
     get:
       operationId: listCallGuides
@@ -435,6 +617,158 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
 components:
   schemas:
+    AssistantOpportunity:
+      type: object
+      required: [id, name, company, opportunityName]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        company: {type: [string, 'null']}
+        opportunityName: {type: [string, 'null']}
+    AssistantAnchorInput:
+      type: object
+      required: [leadId]
+      properties:
+        leadId: {type: [string, 'null']}
+    AssistantCallNoteInput:
+      type: object
+      required: [leadId, text, requestId]
+      properties:
+        leadId: {type: string}
+        text: {type: string, minLength: 1, maxLength: 8000}
+        requestId: {type: string}
+    AssistantCallNote:
+      type: object
+      required: [id, leadId, text, actorName, createdAt]
+      properties:
+        id: {type: string}
+        leadId: {type: string}
+        text: {type: string}
+        actorName: {type: [string, 'null']}
+        createdAt: {type: string}
+    AssistantPreferenceInput:
+      type: object
+      required: [inApp, email, events]
+      properties:
+        inApp: {type: boolean}
+        email: {type: boolean}
+        events:
+          type: array
+          items: {type: string, enum: [new_lead, lead_change, guide_change, form_submission]}
+    AgencyAssistantInfo:
+      type: object
+      required: [user, capabilities, preferences, aiReady, emailDelivery]
+      properties:
+        user:
+          type: object
+          required: [id, name, email]
+          properties:
+            id: {type: string}
+            name: {type: [string, 'null']}
+            email: {type: string}
+        capabilities:
+          type: array
+          items:
+            type: object
+            required: [key, label]
+            properties:
+              key: {type: string}
+              label: {type: string}
+        preferences: {$ref: '#/components/schemas/AssistantPreferenceInput'}
+        aiReady: {type: boolean}
+        emailDelivery: {type: string, enum: [development_queue, smtp_ready, not_configured]}
+    AssistantConversation:
+      type: object
+      required: [id, title, archived, createdAt, updatedAt]
+      properties:
+        id: {type: string}
+        title: {type: string}
+        archived: {type: boolean}
+        createdAt: {type: string}
+        updatedAt: {type: string}
+    AssistantSource:
+      type: object
+      required: [label, url]
+      properties:
+        label: {type: string}
+        url: {type: string}
+    AssistantMessage:
+      type: object
+      required: [id, role, body, sources, error, createdAt]
+      properties:
+        id: {type: string}
+        role: {type: string, enum: [user, assistant]}
+        body: {type: string}
+        sources:
+          type: array
+          items: {$ref: '#/components/schemas/AssistantSource'}
+        error: {type: boolean}
+        createdAt: {type: string}
+    AssistantChange:
+      type: object
+      required: [field, before, after]
+      properties:
+        field: {type: string}
+        before: {type: string}
+        after: {type: string}
+    AssistantAction:
+      type: object
+      required: [id, kind, label, description, changes, status, expiresAt, result, createdAt]
+      properties:
+        id: {type: string}
+        kind: {type: string}
+        label: {type: string}
+        description: {type: string}
+        changes:
+          type: array
+          items: {$ref: '#/components/schemas/AssistantChange'}
+        status: {type: string, enum: [PENDING, APPLIED, CANCELLED, EXPIRED, FAILED]}
+        expiresAt: {type: string}
+        result: {type: [string, 'null']}
+        createdAt: {type: string}
+    AssistantThread:
+      type: object
+      required: [conversation, messages, actions, opportunity, callNotes]
+      properties:
+        opportunity:
+          oneOf:
+            - {$ref: '#/components/schemas/AssistantOpportunity'}
+            - {type: 'null'}
+        callNotes:
+          type: array
+          items: {$ref: '#/components/schemas/AssistantCallNote'}
+        conversation: {$ref: '#/components/schemas/AssistantConversation'}
+        messages:
+          type: array
+          items: {$ref: '#/components/schemas/AssistantMessage'}
+        actions:
+          type: array
+          items: {$ref: '#/components/schemas/AssistantAction'}
+    AssistantMessageInput:
+      type: object
+      required: [text, requestId]
+      properties:
+        text: {type: string, minLength: 1, maxLength: 8000}
+        requestId: {type: string}
+    AssistantNotification:
+      type: object
+      required: [id, title, body, url, readAt, createdAt, emailStatus]
+      properties:
+        id: {type: string}
+        title: {type: string}
+        body: {type: string}
+        url: {type: string}
+        readAt: {type: [string, 'null']}
+        createdAt: {type: string}
+        emailStatus: {type: string, enum: [DISABLED, PENDING, SENT, FAILED, SKIPPED]}
+    AssistantNotificationList:
+      type: object
+      required: [notifications, unreadCount]
+      properties:
+        notifications:
+          type: array
+          items: {$ref: '#/components/schemas/AssistantNotification'}
+        unreadCount: {type: integer}
     CallQuestion:
       type: object
       required: [id, label, type, required, options]

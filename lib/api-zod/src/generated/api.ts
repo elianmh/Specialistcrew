@@ -8,6 +8,366 @@
 import * as zod from 'zod';
 
 
+export const ListAssistantGuidesResponseItem = zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "service": zod.string(),
+  "prompt": zod.string()
+})
+export const ListAssistantGuidesResponse = zod.array(ListAssistantGuidesResponseItem)
+
+
+export const searchAssistantOpportunitiesQueryQMax = 200;
+
+
+
+export const SearchAssistantOpportunitiesQueryParams = zod.object({
+  "q": zod.coerce.string().max(searchAssistantOpportunitiesQueryQMax).optional()
+})
+
+export const SearchAssistantOpportunitiesResponseItem = zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "company": zod.string().nullable(),
+  "opportunityName": zod.string().nullable()
+})
+export const SearchAssistantOpportunitiesResponse = zod.array(SearchAssistantOpportunitiesResponseItem)
+
+
+export const AnchorAssistantOpportunityParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const AnchorAssistantOpportunityBody = zod.object({
+  "leadId": zod.string().nullable()
+})
+
+export const AnchorAssistantOpportunityResponse = zod.object({
+  "opportunity": zod.union([zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "company": zod.string().nullable(),
+  "opportunityName": zod.string().nullable()
+}),zod.null()]),
+  "callNotes": zod.array(zod.object({
+  "id": zod.string(),
+  "leadId": zod.string(),
+  "text": zod.string(),
+  "actorName": zod.string().nullable(),
+  "createdAt": zod.string()
+})),
+  "conversation": zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "archived": zod.boolean(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+}),
+  "messages": zod.array(zod.object({
+  "id": zod.string(),
+  "role": zod.enum(['user', 'assistant']),
+  "body": zod.string(),
+  "sources": zod.array(zod.object({
+  "label": zod.string(),
+  "url": zod.string()
+})),
+  "error": zod.boolean(),
+  "createdAt": zod.string()
+})),
+  "actions": zod.array(zod.object({
+  "id": zod.string(),
+  "kind": zod.string(),
+  "label": zod.string(),
+  "description": zod.string(),
+  "changes": zod.array(zod.object({
+  "field": zod.string(),
+  "before": zod.string(),
+  "after": zod.string()
+})),
+  "status": zod.enum(['PENDING', 'APPLIED', 'CANCELLED', 'EXPIRED', 'FAILED']),
+  "expiresAt": zod.string(),
+  "result": zod.string().nullable(),
+  "createdAt": zod.string()
+}))
+})
+
+
+export const SaveAssistantCallNoteParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const saveAssistantCallNoteBodyTextMax = 8000;
+
+
+
+export const SaveAssistantCallNoteBody = zod.object({
+  "leadId": zod.string(),
+  "text": zod.string().min(1).max(saveAssistantCallNoteBodyTextMax),
+  "requestId": zod.string()
+})
+
+export const SaveAssistantCallNoteResponse = zod.object({
+  "id": zod.string(),
+  "leadId": zod.string(),
+  "text": zod.string(),
+  "actorName": zod.string().nullable(),
+  "createdAt": zod.string()
+})
+
+
+export const GetAgencyAssistantResponse = zod.object({
+  "user": zod.object({
+  "id": zod.string(),
+  "name": zod.string().nullable(),
+  "email": zod.string()
+}),
+  "capabilities": zod.array(zod.object({
+  "key": zod.string(),
+  "label": zod.string()
+})),
+  "preferences": zod.object({
+  "inApp": zod.boolean(),
+  "email": zod.boolean(),
+  "events": zod.array(zod.enum(['new_lead', 'lead_change', 'guide_change', 'form_submission']))
+}),
+  "aiReady": zod.boolean(),
+  "emailDelivery": zod.enum(['development_queue', 'smtp_ready', 'not_configured'])
+})
+
+
+export const ListAssistantConversationsResponseItem = zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "archived": zod.boolean(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+export const ListAssistantConversationsResponse = zod.array(ListAssistantConversationsResponseItem)
+
+
+export const CreateAssistantConversationResponse = zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "archived": zod.boolean(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+
+
+export const GetAssistantConversationParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const GetAssistantConversationResponse = zod.object({
+  "opportunity": zod.union([zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "company": zod.string().nullable(),
+  "opportunityName": zod.string().nullable()
+}),zod.null()]),
+  "callNotes": zod.array(zod.object({
+  "id": zod.string(),
+  "leadId": zod.string(),
+  "text": zod.string(),
+  "actorName": zod.string().nullable(),
+  "createdAt": zod.string()
+})),
+  "conversation": zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "archived": zod.boolean(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+}),
+  "messages": zod.array(zod.object({
+  "id": zod.string(),
+  "role": zod.enum(['user', 'assistant']),
+  "body": zod.string(),
+  "sources": zod.array(zod.object({
+  "label": zod.string(),
+  "url": zod.string()
+})),
+  "error": zod.boolean(),
+  "createdAt": zod.string()
+})),
+  "actions": zod.array(zod.object({
+  "id": zod.string(),
+  "kind": zod.string(),
+  "label": zod.string(),
+  "description": zod.string(),
+  "changes": zod.array(zod.object({
+  "field": zod.string(),
+  "before": zod.string(),
+  "after": zod.string()
+})),
+  "status": zod.enum(['PENDING', 'APPLIED', 'CANCELLED', 'EXPIRED', 'FAILED']),
+  "expiresAt": zod.string(),
+  "result": zod.string().nullable(),
+  "createdAt": zod.string()
+}))
+})
+
+
+export const ArchiveAssistantConversationParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const ArchiveAssistantConversationResponse = zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "archived": zod.boolean(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+
+
+export const SendAssistantMessageParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const sendAssistantMessageBodyTextMax = 8000;
+
+
+
+export const SendAssistantMessageBody = zod.object({
+  "text": zod.string().min(1).max(sendAssistantMessageBodyTextMax),
+  "requestId": zod.string()
+})
+
+export const SendAssistantMessageResponse = zod.object({
+  "opportunity": zod.union([zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "company": zod.string().nullable(),
+  "opportunityName": zod.string().nullable()
+}),zod.null()]),
+  "callNotes": zod.array(zod.object({
+  "id": zod.string(),
+  "leadId": zod.string(),
+  "text": zod.string(),
+  "actorName": zod.string().nullable(),
+  "createdAt": zod.string()
+})),
+  "conversation": zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "archived": zod.boolean(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+}),
+  "messages": zod.array(zod.object({
+  "id": zod.string(),
+  "role": zod.enum(['user', 'assistant']),
+  "body": zod.string(),
+  "sources": zod.array(zod.object({
+  "label": zod.string(),
+  "url": zod.string()
+})),
+  "error": zod.boolean(),
+  "createdAt": zod.string()
+})),
+  "actions": zod.array(zod.object({
+  "id": zod.string(),
+  "kind": zod.string(),
+  "label": zod.string(),
+  "description": zod.string(),
+  "changes": zod.array(zod.object({
+  "field": zod.string(),
+  "before": zod.string(),
+  "after": zod.string()
+})),
+  "status": zod.enum(['PENDING', 'APPLIED', 'CANCELLED', 'EXPIRED', 'FAILED']),
+  "expiresAt": zod.string(),
+  "result": zod.string().nullable(),
+  "createdAt": zod.string()
+}))
+})
+
+
+export const ConfirmAssistantActionParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const ConfirmAssistantActionResponse = zod.object({
+  "id": zod.string(),
+  "kind": zod.string(),
+  "label": zod.string(),
+  "description": zod.string(),
+  "changes": zod.array(zod.object({
+  "field": zod.string(),
+  "before": zod.string(),
+  "after": zod.string()
+})),
+  "status": zod.enum(['PENDING', 'APPLIED', 'CANCELLED', 'EXPIRED', 'FAILED']),
+  "expiresAt": zod.string(),
+  "result": zod.string().nullable(),
+  "createdAt": zod.string()
+})
+
+
+export const CancelAssistantActionParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const CancelAssistantActionResponse = zod.object({
+  "id": zod.string(),
+  "kind": zod.string(),
+  "label": zod.string(),
+  "description": zod.string(),
+  "changes": zod.array(zod.object({
+  "field": zod.string(),
+  "before": zod.string(),
+  "after": zod.string()
+})),
+  "status": zod.enum(['PENDING', 'APPLIED', 'CANCELLED', 'EXPIRED', 'FAILED']),
+  "expiresAt": zod.string(),
+  "result": zod.string().nullable(),
+  "createdAt": zod.string()
+})
+
+
+export const GetAssistantNotificationsResponse = zod.object({
+  "notifications": zod.array(zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "body": zod.string(),
+  "url": zod.string(),
+  "readAt": zod.string().nullable(),
+  "createdAt": zod.string(),
+  "emailStatus": zod.enum(['DISABLED', 'PENDING', 'SENT', 'FAILED', 'SKIPPED'])
+})),
+  "unreadCount": zod.number()
+})
+
+
+export const ReadAssistantNotificationParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const ReadAssistantNotificationResponse = zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "body": zod.string(),
+  "url": zod.string(),
+  "readAt": zod.string().nullable(),
+  "createdAt": zod.string(),
+  "emailStatus": zod.enum(['DISABLED', 'PENDING', 'SENT', 'FAILED', 'SKIPPED'])
+})
+
+
+export const UpdateAssistantPreferencesBody = zod.object({
+  "inApp": zod.boolean(),
+  "email": zod.boolean(),
+  "events": zod.array(zod.enum(['new_lead', 'lead_change', 'guide_change', 'form_submission']))
+})
+
+export const UpdateAssistantPreferencesResponse = zod.object({
+  "inApp": zod.boolean(),
+  "email": zod.boolean(),
+  "events": zod.array(zod.enum(['new_lead', 'lead_change', 'guide_change', 'form_submission']))
+})
+
+
 export const listCallGuidesResponseGuidesItemOnePriceOptionsItemAmountMin = 0;
 
 

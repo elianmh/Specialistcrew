@@ -5,6 +5,188 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+export interface AssistantOpportunity {
+  id: string;
+  name: string;
+  /** @nullable */
+  company: string | null;
+  /** @nullable */
+  opportunityName: string | null;
+}
+
+export interface AssistantAnchorInput {
+  /** @nullable */
+  leadId: string | null;
+}
+
+export interface AssistantCallNoteInput {
+  leadId: string;
+  /**
+     * @minLength 1
+     * @maxLength 8000
+     */
+  text: string;
+  requestId: string;
+}
+
+export interface AssistantCallNote {
+  id: string;
+  leadId: string;
+  text: string;
+  /** @nullable */
+  actorName: string | null;
+  createdAt: string;
+}
+
+export type AssistantPreferenceInputEventsItem = typeof AssistantPreferenceInputEventsItem[keyof typeof AssistantPreferenceInputEventsItem];
+
+
+export const AssistantPreferenceInputEventsItem = {
+  new_lead: 'new_lead',
+  lead_change: 'lead_change',
+  guide_change: 'guide_change',
+  form_submission: 'form_submission',
+} as const;
+
+export interface AssistantPreferenceInput {
+  inApp: boolean;
+  email: boolean;
+  events: AssistantPreferenceInputEventsItem[];
+}
+
+export type AgencyAssistantInfoUser = {
+  id: string;
+  /** @nullable */
+  name: string | null;
+  email: string;
+};
+
+export type AgencyAssistantInfoCapabilitiesItem = {
+  key: string;
+  label: string;
+};
+
+export type AgencyAssistantInfoEmailDelivery = typeof AgencyAssistantInfoEmailDelivery[keyof typeof AgencyAssistantInfoEmailDelivery];
+
+
+export const AgencyAssistantInfoEmailDelivery = {
+  development_queue: 'development_queue',
+  smtp_ready: 'smtp_ready',
+  not_configured: 'not_configured',
+} as const;
+
+export interface AgencyAssistantInfo {
+  user: AgencyAssistantInfoUser;
+  capabilities: AgencyAssistantInfoCapabilitiesItem[];
+  preferences: AssistantPreferenceInput;
+  aiReady: boolean;
+  emailDelivery: AgencyAssistantInfoEmailDelivery;
+}
+
+export interface AssistantConversation {
+  id: string;
+  title: string;
+  archived: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AssistantSource {
+  label: string;
+  url: string;
+}
+
+export type AssistantMessageRole = typeof AssistantMessageRole[keyof typeof AssistantMessageRole];
+
+
+export const AssistantMessageRole = {
+  user: 'user',
+  assistant: 'assistant',
+} as const;
+
+export interface AssistantMessage {
+  id: string;
+  role: AssistantMessageRole;
+  body: string;
+  sources: AssistantSource[];
+  error: boolean;
+  createdAt: string;
+}
+
+export interface AssistantChange {
+  field: string;
+  before: string;
+  after: string;
+}
+
+export type AssistantActionStatus = typeof AssistantActionStatus[keyof typeof AssistantActionStatus];
+
+
+export const AssistantActionStatus = {
+  PENDING: 'PENDING',
+  APPLIED: 'APPLIED',
+  CANCELLED: 'CANCELLED',
+  EXPIRED: 'EXPIRED',
+  FAILED: 'FAILED',
+} as const;
+
+export interface AssistantAction {
+  id: string;
+  kind: string;
+  label: string;
+  description: string;
+  changes: AssistantChange[];
+  status: AssistantActionStatus;
+  expiresAt: string;
+  /** @nullable */
+  result: string | null;
+  createdAt: string;
+}
+
+export interface AssistantThread {
+  opportunity: AssistantOpportunity | null;
+  callNotes: AssistantCallNote[];
+  conversation: AssistantConversation;
+  messages: AssistantMessage[];
+  actions: AssistantAction[];
+}
+
+export interface AssistantMessageInput {
+  /**
+     * @minLength 1
+     * @maxLength 8000
+     */
+  text: string;
+  requestId: string;
+}
+
+export type AssistantNotificationEmailStatus = typeof AssistantNotificationEmailStatus[keyof typeof AssistantNotificationEmailStatus];
+
+
+export const AssistantNotificationEmailStatus = {
+  DISABLED: 'DISABLED',
+  PENDING: 'PENDING',
+  SENT: 'SENT',
+  FAILED: 'FAILED',
+  SKIPPED: 'SKIPPED',
+} as const;
+
+export interface AssistantNotification {
+  id: string;
+  title: string;
+  body: string;
+  url: string;
+  /** @nullable */
+  readAt: string | null;
+  createdAt: string;
+  emailStatus: AssistantNotificationEmailStatus;
+}
+
+export interface AssistantNotificationList {
+  notifications: AssistantNotification[];
+  unreadCount: number;
+}
+
 export type CallQuestionType = typeof CallQuestionType[keyof typeof CallQuestionType];
 
 
@@ -610,6 +792,20 @@ export interface UploadUrlResponse {
   objectPath: string;
   metadata?: UploadUrlRequest;
 }
+
+export type ListAssistantGuides200Item = {
+  id: string;
+  title: string;
+  service: string;
+  prompt: string;
+};
+
+export type SearchAssistantOpportunitiesParams = {
+/**
+ * @maxLength 200
+ */
+q?: string;
+};
 
 export type StartClientOnboarding200 = {
   form: ClientFormDefinition;
