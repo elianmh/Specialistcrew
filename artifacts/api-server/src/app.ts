@@ -10,6 +10,7 @@ import {
   getClerkProxyHost,
 } from "./middlewares/clerkProxyMiddleware";
 import router from "./routes";
+import agentCardRouter from "./routes/agent-card";
 import { sitemapHandler } from "./routes/sitemap";
 import { logger } from "./lib/logger";
 
@@ -39,6 +40,10 @@ app.use(cors({ origin: true, credentials: true }));
 app.use(cookieParser());
 app.use(express.json({ limit: "20mb" }));
 app.use(express.urlencoded({ extended: true, limit: "20mb" }));
+
+// These narrowly scoped external credentials are not Clerk session JWTs.
+// Management and every other administrator endpoint still use Clerk below.
+app.use("/api/agent", agentCardRouter);
 
 app.use(
   clerkMiddleware((req) => ({

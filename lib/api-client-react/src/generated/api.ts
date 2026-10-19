@@ -21,6 +21,12 @@ import type {
 
 import type {
   AgencyAssistantInfo,
+  AgentAccessOverview,
+  AgentCard,
+  AgentCardUpdate,
+  AgentCredential,
+  AgentCredentialCreate,
+  AgentCredentialCreated,
   AssistantAction,
   AssistantAnchorInput,
   AssistantCallNote,
@@ -93,6 +99,405 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getGetAgentAccessUrl = () => {
+
+
+
+
+  return `/api/admin/agent-access`
+}
+
+export const getAgentAccess = async ( options?: RequestInit): Promise<AgentAccessOverview> => {
+
+  return customFetch<AgentAccessOverview>(getGetAgentAccessUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAgentAccessQueryKey = () => {
+    return [
+    `/api/admin/agent-access`
+    ] as const;
+    }
+
+
+export const getGetAgentAccessQueryOptions = <TData = Awaited<ReturnType<typeof getAgentAccess>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAgentAccess>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAgentAccessQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAgentAccess>>> = ({ signal }) => getAgentAccess({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAgentAccess>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetAgentAccessQueryResult = NonNullable<Awaited<ReturnType<typeof getAgentAccess>>>
+export type GetAgentAccessQueryError = ErrorType<unknown>
+
+
+
+export function useGetAgentAccess<TData = Awaited<ReturnType<typeof getAgentAccess>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAgentAccess>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetAgentAccessQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateAgentCredentialUrl = () => {
+
+
+
+
+  return `/api/admin/agent-access`
+}
+
+export const createAgentCredential = async (agentCredentialCreate: AgentCredentialCreate, options?: RequestInit): Promise<AgentCredentialCreated> => {
+
+  return customFetch<AgentCredentialCreated>(getCreateAgentCredentialUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(agentCredentialCreate)
+  }
+);}
+
+
+
+
+export const getCreateAgentCredentialMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAgentCredential>>, TError,{data: BodyType<AgentCredentialCreate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createAgentCredential>>, TError,{data: BodyType<AgentCredentialCreate>}, TContext> => {
+
+const mutationKey = ['createAgentCredential'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createAgentCredential>>, {data: BodyType<AgentCredentialCreate>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createAgentCredential(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateAgentCredentialMutationResult = NonNullable<Awaited<ReturnType<typeof createAgentCredential>>>
+    export type CreateAgentCredentialMutationBody = BodyType<AgentCredentialCreate>
+    export type CreateAgentCredentialMutationError = ErrorType<unknown>
+
+    export const useCreateAgentCredential = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAgentCredential>>, TError,{data: BodyType<AgentCredentialCreate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createAgentCredential>>,
+        TError,
+        {data: BodyType<AgentCredentialCreate>},
+        TContext
+      > => {
+      return useMutation(getCreateAgentCredentialMutationOptions(options));
+    }
+
+export const getRevokeAgentCredentialUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/agent-access/${id}/revoke`
+}
+
+export const revokeAgentCredential = async (id: string, options?: RequestInit): Promise<AgentCredential> => {
+
+  return customFetch<AgentCredential>(getRevokeAgentCredentialUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getRevokeAgentCredentialMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof revokeAgentCredential>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof revokeAgentCredential>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['revokeAgentCredential'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof revokeAgentCredential>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  revokeAgentCredential(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RevokeAgentCredentialMutationResult = NonNullable<Awaited<ReturnType<typeof revokeAgentCredential>>>
+
+    export type RevokeAgentCredentialMutationError = ErrorType<unknown>
+
+    export const useRevokeAgentCredential = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof revokeAgentCredential>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof revokeAgentCredential>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      return useMutation(getRevokeAgentCredentialMutationOptions(options));
+    }
+
+export const getGetAgentCardUrl = () => {
+
+
+
+
+  return `/api/agent/card`
+}
+
+export const getAgentCard = async ( options?: RequestInit): Promise<AgentCard> => {
+
+  return customFetch<AgentCard>(getGetAgentCardUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAgentCardQueryKey = () => {
+    return [
+    `/api/agent/card`
+    ] as const;
+    }
+
+
+export const getGetAgentCardQueryOptions = <TData = Awaited<ReturnType<typeof getAgentCard>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAgentCard>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAgentCardQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAgentCard>>> = ({ signal }) => getAgentCard({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAgentCard>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetAgentCardQueryResult = NonNullable<Awaited<ReturnType<typeof getAgentCard>>>
+export type GetAgentCardQueryError = ErrorType<unknown>
+
+
+
+export function useGetAgentCard<TData = Awaited<ReturnType<typeof getAgentCard>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAgentCard>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetAgentCardQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateAgentCardUrl = () => {
+
+
+
+
+  return `/api/agent/card`
+}
+
+export const updateAgentCard = async (agentCardUpdate: AgentCardUpdate, options?: RequestInit): Promise<AgentCard> => {
+
+  return customFetch<AgentCard>(getUpdateAgentCardUrl(),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(agentCardUpdate)
+  }
+);}
+
+
+
+
+export const getUpdateAgentCardMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAgentCard>>, TError,{data: BodyType<AgentCardUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateAgentCard>>, TError,{data: BodyType<AgentCardUpdate>}, TContext> => {
+
+const mutationKey = ['updateAgentCard'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateAgentCard>>, {data: BodyType<AgentCardUpdate>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  updateAgentCard(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateAgentCardMutationResult = NonNullable<Awaited<ReturnType<typeof updateAgentCard>>>
+    export type UpdateAgentCardMutationBody = BodyType<AgentCardUpdate>
+    export type UpdateAgentCardMutationError = ErrorType<unknown>
+
+    export const useUpdateAgentCard = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAgentCard>>, TError,{data: BodyType<AgentCardUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateAgentCard>>,
+        TError,
+        {data: BodyType<AgentCardUpdate>},
+        TContext
+      > => {
+      return useMutation(getUpdateAgentCardMutationOptions(options));
+    }
+
+export const getUploadAgentCardImageUrl = (kind: 'profile' | 'banner',) => {
+
+
+
+
+  return `/api/agent/card/image/${kind}`
+}
+
+export const uploadAgentCardImage = async (kind: 'profile' | 'banner',
+    uploadAgentCardImageBody: Blob, options?: RequestInit): Promise<AgentCard> => {
+
+  return customFetch<AgentCard>(getUploadAgentCardImageUrl(kind),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'image/jpeg', ...options?.headers },
+    body: uploadAgentCardImageBody
+  }
+);}
+
+
+
+
+export const getUploadAgentCardImageMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof uploadAgentCardImage>>, TError,{kind: 'profile' | 'banner';data: BodyType<Blob>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof uploadAgentCardImage>>, TError,{kind: 'profile' | 'banner';data: BodyType<Blob>}, TContext> => {
+
+const mutationKey = ['uploadAgentCardImage'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof uploadAgentCardImage>>, {kind: 'profile' | 'banner';data: BodyType<Blob>}> = (props) => {
+          const {kind,data} = props ?? {};
+
+          return  uploadAgentCardImage(kind,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UploadAgentCardImageMutationResult = NonNullable<Awaited<ReturnType<typeof uploadAgentCardImage>>>
+    export type UploadAgentCardImageMutationBody = BodyType<Blob>
+    export type UploadAgentCardImageMutationError = ErrorType<unknown>
+
+    export const useUploadAgentCardImage = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof uploadAgentCardImage>>, TError,{kind: 'profile' | 'banner';data: BodyType<Blob>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof uploadAgentCardImage>>,
+        TError,
+        {kind: 'profile' | 'banner';data: BodyType<Blob>},
+        TContext
+      > => {
+      return useMutation(getUploadAgentCardImageMutationOptions(options));
+    }
 
 export const getSearchCallTargetsUrl = (params: SearchCallTargetsParams,) => {
   const normalizedParams = new URLSearchParams();

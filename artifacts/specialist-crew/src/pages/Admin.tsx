@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback, useRef, useMemo } from "react";
 import { useUpload } from "@workspace/object-storage-web";
 import { CardPreview, type CardPreviewData } from "../components/CardPreview";
+import AgentAccessManager from "../components/agent-access/AgentAccessManager";
 import { useLocation } from "wouter";
 import { useUser, useClerk } from "@clerk/react";
 import { ResizeHandle, usePaneWidth } from "@/components/admin-layout/ResizeHandle";
@@ -4738,7 +4739,28 @@ function resizeImage(file: File, maxW: number, maxH: number): Promise<string> {
 function CardEditorView({ toast }: { toast: (m: string) => void }) {
   const [loading, setLoading] = useState(true);
   const [saving,  setSaving]  = useState(false);
-  const [tab,     setTab]     = useState<"profile" | "links" | "appearance">("profile");
+  const [expectedUpdatedAt, setExpectedUpdatedAt] = useState<string | null>(null);
+  const [saveConflict, setSaveConflict] = useState<string | null>(null);
+  const [saveErr, setSaveErr] = useState<string | null>(null);
+  const [tab,     setTab]     = useState<"profile" | "links" | "appearance" | "agents">("profile");
+  const layoutRef = useRef<HTMLDivElement>(null);
+  const cardMeasureRef = useRef<HTMLDivElement>(null);
+  const [layoutW, setLayoutW] = useState(1200);
+  const [cardH, setCardH] = useState(900);
+  useEffect(() => {
+    const el = layoutRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(entries => { const w = entries[0]?.contentRect.width; if (w) setLayoutW(w); });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [loading]);
+  useEffect(() => {
+    const el = cardMeasureRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(entries => { const h = entries[0]?.contentRect.height; if (h) setCardH(h); });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [tab, loading]);
   const [copied,  setCopied]  = useState(false);
 
   /* profile */
@@ -4792,6 +4814,7 @@ function CardEditorView({ toast }: { toast: (m: string) => void }) {
         setBannerPositionX(c.bannerPositionX ?? 50);
         setBannerPositionY(c.bannerPositionY ?? 50);
         setLinks(c.links || []);
+        setExpectedUpdatedAt(c.updatedAt ?? null);
         setLoading(false);
       })
       .catch(() => setLoading(false));
@@ -4812,7 +4835,12 @@ function CardEditorView({ toast }: { toast: (m: string) => void }) {
   };
 
   const handleSave = async () => {
+    if (!expectedUpdatedAt) {
+      const message = "No se cargó la versión actual de la tarjeta. Recarga la página antes de guardar para no sobrescribir datos.";
+      setSaveErr(message); toast(message); return;
+    }
     setSaving(true);
+    setSaveConflict(null); setSaveErr(null);
     const res = await fetch("/api/card/config", {
       method: "PUT", headers: { "Content-Type": "application/json" }, credentials: "include",
       body: JSON.stringify({
@@ -4820,16 +4848,22 @@ function CardEditorView({ toast }: { toast: (m: string) => void }) {
         tags: tagsInput.split(",").map((t: string) => t.trim()).filter(Boolean),
         profileImage: profileImage || null, bannerImage: bannerImage || null,
          bannerColor, accentColor, slug, links, profilePhotoSize, bannerBgColor, bannerPositionX, bannerPositionY,
+        ...(expectedUpdatedAt ? { expectedUpdatedAt } : {}),
       }),
     });
     const data = await res.json().catch(() => ({}));
     setSaving(false);
     if (res.ok) {
+      if (data.card?.updatedAt) setExpectedUpdatedAt(data.card.updatedAt);
       if (data.card?.slug) setSlug(data.card.slug);
        if (data.isOwner !== undefined) setIsOwnerCard(Boolean(data.isOwner) || data.card?.id === "default" || data.card?.slug === "me");
       toast("Tarjeta actualizada ✓");
+    } else if (res.status === 409) {
+      setSaveConflict(data.error || "La tarjeta cambió desde otra sesión o agente. Tus cambios se conservan aquí sin guardar.");
     } else {
-      toast(data.error || "Error al guardar");
+      const msg = data.error || "Error al guardar";
+      setSaveErr(msg);
+      toast(msg);
     }
   };
 
@@ -4870,8 +4904,10 @@ function CardEditorView({ toast }: { toast: (m: string) => void }) {
     bannerColor, accentColor, links, profilePhotoSize,
   };
 
-  const PREVIEW_W = 310;
   const CARD_W    = 460;
+  // Stack by the editor's actual available width (admin nav is resizable), not the window.
+  const stacked   = layoutW < 680;
+  const PREVIEW_W = stacked ? Math.max(1, Math.min(layoutW, 380)) : 310;
   const scale     = PREVIEW_W / CARD_W;
 
   if (loading) return <div className={styles.empty}>Cargando tarjeta...</div>;
@@ -4879,7 +4915,7 @@ function CardEditorView({ toast }: { toast: (m: string) => void }) {
   return (
     <>
       {/* URL strip */}
-      <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "12px 14px", background: "rgba(255,255,255,0.04)", borderRadius: 10, marginBottom: 20, border: "1px solid #2a2a2a" }}>
+      <div className={styles.cardEditorShare} style={{ display: "flex", alignItems: "center", gap: 10, padding: "12px 14px", background: "rgba(255,255,255,0.04)", borderRadius: 10, marginBottom: 20, border: "1px solid #2a2a2a" }}>
         <span style={{ fontSize: "0.82rem", color: "#9ca3af" }}>Tu tarjeta:</span>
         <a href={cardPath} target="_blank" rel="noopener noreferrer" style={{ flex: 1, fontSize: "0.85rem", color: "#93c5fd", textDecoration: "none", fontFamily: "monospace", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
           {cardUrl}
@@ -4893,14 +4929,15 @@ function CardEditorView({ toast }: { toast: (m: string) => void }) {
       </div>
 
       {/* Two-column layout */}
-      <div style={{ display: "flex", gap: 28, alignItems: "flex-start" }}>
+      <div ref={layoutRef} className={styles.cardEditorLayout} data-testid="card-editor-layout" style={{ display: "flex", flexDirection: stacked ? "column" : "row", gap: stacked ? 20 : 28, alignItems: stacked ? "stretch" : "flex-start", maxWidth: "100%" }}>
 
         {/* ── Editor ── */}
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ display: "flex", gap: 6, marginBottom: 20 }}>
+        <div className={styles.cardEditorForm} style={{ flex: 1, minWidth: 0 }}>
+          <div className={styles.cardEditorTabs} style={{ display: "flex", gap: 6, marginBottom: 20 }}>
             <button className={btnTab("profile")} onClick={() => setTab("profile")}>Perfil</button>
             <button className={btnTab("links")} onClick={() => setTab("links")}>Links ({links.length})</button>
             <button className={btnTab("appearance")} onClick={() => setTab("appearance")}>Apariencia</button>
+            <button className={btnTab("agents")} onClick={() => setTab("agents")} data-testid="card-tab-agents">API y agentes</button>
           </div>
 
           {/* hidden file inputs */}
@@ -5163,31 +5200,47 @@ function CardEditorView({ toast }: { toast: (m: string) => void }) {
             </div>
           )}
 
+          {tab === "agents" && <AgentAccessManager />}
+
           {/* Save */}
-          <div style={{ marginTop: 24, display: "flex", gap: 10 }}>
+          {tab !== "agents" && saveConflict && (
+            <div role="alert" data-testid="card-save-conflict" style={{ marginTop: 20, padding: "12px 14px", borderRadius: 10, border: "1px solid #b45309", background: "rgba(180,83,9,0.15)", color: "#fde68a", fontSize: "0.82rem", lineHeight: 1.5 }}>
+              <div style={{ marginBottom: 8 }}>{saveConflict}</div>
+              <button type="button" className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`} data-testid="card-conflict-reload"
+                onClick={() => { if (window.confirm("Recargar descartará tus cambios sin guardar en la tarjeta. ¿Continuar?")) window.location.reload(); }}>
+                Recargar tarjeta
+              </button>
+            </div>
+          )}
+          {tab !== "agents" && saveErr && !saveConflict && (
+            <div role="alert" data-testid="card-save-error" style={{ marginTop: 20, padding: "10px 14px", borderRadius: 10, border: "1px solid #7f1d1d", background: "rgba(127,29,29,0.2)", color: "#fecaca", fontSize: "0.82rem" }}>{saveErr}</div>
+          )}
+          {tab !== "agents" && <div style={{ marginTop: 24, display: "flex", gap: 10, flexWrap: "wrap" }}>
             <button className={`${styles.btn} ${styles.btnPrimary}`} onClick={handleSave} disabled={saving}>
               {saving ? "Guardando…" : "Guardar tarjeta"}
             </button>
             <a href={cardPath} target="_blank" rel="noopener noreferrer" className={`${styles.btn} ${styles.btnSecondary}`} style={{ textDecoration: "none" }}>
               Ver tarjeta →
             </a>
-          </div>
+          </div>}
         </div>
 
         {/* ── Live preview ── */}
-        <div style={{ width: PREVIEW_W, flexShrink: 0, position: "sticky", top: 24, alignSelf: "flex-start" }}>
+        {tab !== "agents" && <div className={styles.cardEditorPreview} data-testid="card-live-preview" style={{ width: PREVIEW_W, maxWidth: "100%", flexShrink: 0, position: stacked ? "static" : "sticky", top: 24, alignSelf: stacked ? "center" : "flex-start" }}>
           <div style={{ fontSize: "0.73rem", color: "#6b7280", marginBottom: 8, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.07em", textAlign: "center" }}>
             Vista Previa en Vivo
           </div>
-          <div style={{ width: PREVIEW_W, height: 640, overflow: "hidden", borderRadius: 16, boxShadow: "0 8px 40px rgba(0,0,0,0.5)", border: "1px solid #2a2a2a" }}>
-            <div style={{ width: CARD_W, transform: `scale(${scale})`, transformOrigin: "top left" }}>
-              <CardPreview data={previewData} />
+          <div style={{ width: PREVIEW_W, maxHeight: stacked ? "none" : 640, overflowX: "hidden", overflowY: "auto", borderRadius: 16, boxShadow: "0 8px 40px rgba(0,0,0,0.5)", border: "1px solid #2a2a2a", background: "#fff" }}>
+            <div style={{ width: PREVIEW_W, height: Math.ceil(cardH * scale), overflow: "hidden" }}>
+              <div ref={cardMeasureRef} style={{ width: CARD_W, transform: `scale(${scale})`, transformOrigin: "top left" }}>
+                <CardPreview data={previewData} />
+              </div>
             </div>
           </div>
           <div style={{ marginTop: 6, fontSize: "0.66rem", color: "#4b5563", textAlign: "center" }}>
             Los cambios se reflejan en tiempo real
           </div>
-        </div>
+        </div>}
 
       </div>
     </>

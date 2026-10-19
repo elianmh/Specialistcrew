@@ -15,6 +15,94 @@ tags:
   - name: Storage
     description: Object storage upload and serving endpoints.
 paths:
+  /admin/agent-access:
+    get:
+      operationId: getAgentAccess
+      tags: [admin]
+      responses:
+        "200":
+          description: Card agent credentials manageable by the current administrator
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgentAccessOverview"
+    post:
+      operationId: createAgentCredential
+      tags: [admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AgentCredentialCreate"
+      responses:
+        "201":
+          description: Secret is returned once only
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgentCredentialCreated"
+  /admin/agent-access/{id}/revoke:
+    post:
+      operationId: revokeAgentCredential
+      tags: [admin]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string}}
+      responses:
+        "200":
+          description: Credential revoked
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgentCredential"
+  /agent/card:
+    get:
+      operationId: getAgentCard
+      tags: [agent-card]
+      security: [{AgentCardBearer: []}]
+      responses:
+        "200":
+          description: Only the card bound to this credential
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/AgentCard"}
+    patch:
+      operationId: updateAgentCard
+      tags: [agent-card]
+      security: [{AgentCardBearer: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/AgentCardUpdate"}
+      responses:
+        "200":
+          description: Updated bound card
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/AgentCard"}
+  /agent/card/image/{kind}:
+    post:
+      operationId: uploadAgentCardImage
+      tags: [agent-card]
+      security: [{AgentCardBearer: []}]
+      parameters:
+        - {name: kind, in: path, required: true, schema: {type: string, enum: [profile, banner]}}
+      requestBody:
+        required: true
+        content:
+          image/jpeg:
+            schema: {type: string, format: binary}
+          image/png:
+            schema: {type: string, format: binary}
+          image/webp:
+            schema: {type: string, format: binary}
+      responses:
+        "200":
+          description: Validated image stored and attached only to the bound card, maximum 5 MB
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/AgentCard"}
   /admin/call-targets:
     get:
       operationId: searchCallTargets
@@ -669,7 +757,132 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 components:
+  securitySchemes:
+    AgentCardBearer:
+      type: http
+      scheme: bearer
   schemas:
+    AgentCardScope:
+      type: string
+      enum: ["card:read", "card:write", "card:upload"]
+    AgentEmployee:
+      type: object
+      required: [id, name, email]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        email: {type: string}
+    AgentCredential:
+      type: object
+      required: [id, label, targetUserId, targetName, creatorName, scopes, prefix, createdAt, expiresAt, revokedAt, lastUsedAt]
+      properties:
+        id: {type: string}
+        label: {type: string}
+        targetUserId: {type: string}
+        targetName: {type: string}
+        creatorName: {type: string}
+        scopes:
+          type: array
+          items: {$ref: "#/components/schemas/AgentCardScope"}
+        prefix: {type: string}
+        createdAt: {type: string, format: date-time}
+        expiresAt: {type: string, format: date-time}
+        revokedAt: {type: [string, "null"], format: date-time}
+        lastUsedAt: {type: [string, "null"], format: date-time}
+    AgentCredentialCreate:
+      type: object
+      additionalProperties: false
+      required: [targetUserId, label, scopes, expiresInDays, acknowledgeDirectEdits]
+      properties:
+        targetUserId: {type: string, minLength: 1, maxLength: 128}
+        label: {type: string, minLength: 1, maxLength: 100}
+        scopes:
+          type: array
+          minItems: 1
+          maxItems: 3
+          uniqueItems: true
+          items: {$ref: "#/components/schemas/AgentCardScope"}
+        expiresInDays: {type: integer, minimum: 1, maximum: 90}
+        acknowledgeDirectEdits: {type: boolean}
+    AgentCredentialCreated:
+      type: object
+      required: [credential, token]
+      properties:
+        credential: {$ref: "#/components/schemas/AgentCredential"}
+        token: {type: string}
+    AgentCardEvent:
+      type: object
+      required: [id, targetName, credentialLabel, action, fields, createdAt]
+      properties:
+        id: {type: string}
+        targetName: {type: string}
+        credentialLabel: {type: string}
+        action: {type: string}
+        fields: {type: array, items: {type: string}}
+        createdAt: {type: string, format: date-time}
+    AgentAccessOverview:
+      type: object
+      required: [canChooseEmployee, employees, credentials, events]
+      properties:
+        canChooseEmployee: {type: boolean}
+        employees:
+          type: array
+          items: {$ref: "#/components/schemas/AgentEmployee"}
+        credentials:
+          type: array
+          items: {$ref: "#/components/schemas/AgentCredential"}
+        events:
+          type: array
+          items: {$ref: "#/components/schemas/AgentCardEvent"}
+    AgentCardLink:
+      type: object
+      additionalProperties: false
+      required: [id, type, label, value]
+      properties:
+        id: {type: string, minLength: 1, maxLength: 80}
+        type:
+          type: string
+          enum: [phone, email, url, instagram, tiktok, whatsapp, cashapp, location, linkedin, twitter, custom]
+        label: {type: string, maxLength: 120}
+        value: {type: string, minLength: 1, maxLength: 2000}
+    AgentCardUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        name: {type: string, maxLength: 120}
+        title: {type: string, maxLength: 150}
+        company: {type: string, maxLength: 150}
+        tagline: {type: string, maxLength: 1000}
+        slug: {type: string, minLength: 2, maxLength: 80, pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$"}
+        tags: {type: array, maxItems: 20, items: {type: string, maxLength: 60}}
+        links: {type: array, maxItems: 30, items: {$ref: "#/components/schemas/AgentCardLink"}}
+        bannerColor: {type: string, pattern: "^#[0-9a-fA-F]{6}$"}
+        accentColor: {type: string, pattern: "^#[0-9a-fA-F]{6}$"}
+        bannerBgColor: {type: string, pattern: "^#[0-9a-fA-F]{6}$"}
+        profilePhotoSize: {type: integer, minimum: 60, maximum: 140}
+        bannerPositionX: {type: integer, minimum: 0, maximum: 100}
+        bannerPositionY: {type: integer, minimum: 0, maximum: 100}
+    AgentCard:
+      type: object
+      required: [id, name, title, company, tagline, slug, tags, links, profileImage, bannerImage, updatedAt]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        title: {type: string}
+        company: {type: string}
+        tagline: {type: string}
+        slug: {type: string}
+        tags: {type: array, items: {type: string}}
+        links: {type: array, items: {$ref: "#/components/schemas/AgentCardLink"}}
+        profileImage: {type: [string, "null"]}
+        bannerImage: {type: [string, "null"]}
+        bannerColor: {type: string}
+        accentColor: {type: string}
+        bannerBgColor: {type: string}
+        profilePhotoSize: {type: integer}
+        bannerPositionX: {type: integer}
+        bannerPositionY: {type: integer}
+        updatedAt: {type: string, format: date-time}
     CallTarget:
       type: object
       required: [id, kind, name, company, phone, email, opportunityName]

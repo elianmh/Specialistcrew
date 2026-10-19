@@ -2145,3 +2145,16 @@ tbody tr:hover {
   .topbar { padding: 10px calc(12px + env(safe-area-inset-right)) 10px 12px; }
   .sidebarSecondary { max-width: calc(100vw - 56px - env(safe-area-inset-left)); }
 }
+
+/* ── Card editor (Mi Tarjeta Digital): layout stacking is width-driven in JS (ResizeObserver) ── */
+.cardEditorForm { width: 100%; max-width: 100%; }
+.cardEditorForm .field { min-width: 0; }
+.cardEditorForm .field > div { flex-wrap: wrap; min-width: 0; }
+.cardEditorForm .field > div > div { min-width: 0; }
+.cardEditorForm button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.cardEditorTabs { flex-wrap: wrap; }
+.cardEditorShare { flex-wrap: wrap; max-width: 100%; }
+.cardEditorShare > a:first-of-type { min-width: 0; }
+@media (max-width: 600px) {
+  .cardEditorShare > a:first-of-type { flex: 1 1 100% !important; }
+}

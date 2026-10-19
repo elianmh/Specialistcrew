@@ -9,6 +9,12 @@ The agency assistant is personal to the signed-in staff member and must respect 
 
 **How to apply:** Keep conversations private between accounts. Present the actual target and before/after values before execution; require a dedicated confirmation action, not a conversational “sí”. Recheck permissions and current values when confirming. Send email alerts only to the authenticated recipient's own account address. Clearly distinguish queued email from delivered email. Never fabricate missing historical prices or claim access to unconnected systems.
 
+Employee-owned external agents are a separate delegation boundary: access must remain limited to the assigned employee's business card, not general agency administration.
+
+**Why:** The user asked for hired employees to create their own cards, upload photos, and edit their information and links with their AI agents. Sharing the agency's global MCP credential would give them unrelated administrative access.
+
+**How to apply:** Keep employee credentials independently revocable and profile-scoped. Explicit consent when granting write access permits direct public-card edits; it does not remove the internal agency assistant's per-action confirmation requirement or authorize CRM changes.
+
 The user wants reusable service-call guides linked to an opportunity or contact so the reviewed final call summary becomes part of that record's CRM notes.
 
 **Why:** Their callers need structured guidance during a conversation and a durable outcome associated with the right opportunity or contact.

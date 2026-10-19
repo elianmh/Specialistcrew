@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { db, businessCardTable, usersTable } from "@workspace/db";
-import { and, eq, ne } from "drizzle-orm";
+import { and, eq, ne, sql } from "drizzle-orm";
 import { requireAuth, requireAdmin, requirePermission } from "../middleware/auth";
 import { randomUUID } from "crypto";
 
@@ -125,7 +125,7 @@ async function getDefaultCard(): Promise<CardRow> {
   return card!;
 }
 
-async function getOrCreateCard(userId?: string, isOwner = false): Promise<CardRow> {
+export async function getOrCreateCard(userId?: string, isOwner = false): Promise<CardRow> {
   if (!userId) return getDefaultCard();
 
   // /me belongs exclusively to the primary owner.
@@ -240,9 +240,21 @@ router.put("/config", requireAuth, requireAdmin, requirePermission("card"), asyn
     if (bannerBgColor    !== undefined) update.bannerBgColor    = bannerBgColor;
     if (bannerPositionX  !== undefined) update.bannerPositionX  = Number(bannerPositionX);
     if (bannerPositionY  !== undefined) update.bannerPositionY  = Number(bannerPositionY);
-    await db.update(businessCardTable).set(update).where(eq(businessCardTable.id, current.id));
-    const card = await getCardById(current.id);
-    res.json({ card: parseCard(card!), isOwner: isPrimaryOwnerCard });
+    const expected = req.body.expectedUpdatedAt;
+    if (expected !== undefined && (typeof expected !== "string" || expected.length > 40 || !Number.isFinite(Date.parse(expected)))) {
+      res.status(400).json({ error: "Versión de tarjeta no válida. Recarga la tarjeta antes de guardar." }); return;
+    }
+    // Monotonic, millisecond-resolution revisions prevent a stale open editor
+    // from silently overwriting a newer agent or teammate update.
+    update.updatedAt = sql`greatest(date_trunc('milliseconds', now()), date_trunc('milliseconds', ${businessCardTable.updatedAt}) + interval '1 millisecond')`;
+    const [card] = await db.update(businessCardTable).set(update).where(and(
+      eq(businessCardTable.id, current.id),
+      expected === undefined ? undefined : sql`date_trunc('milliseconds', ${businessCardTable.updatedAt}) = ${expected}::timestamptz`,
+    )).returning();
+    if (!card) {
+      res.status(409).json({ error: "La tarjeta cambió en otra sesión o mediante un agente. Tus cambios siguen en el formulario. Recarga la versión actual antes de guardar." }); return;
+    }
+    res.json({ card: parseCard(card), isOwner: isPrimaryOwnerCard });
   } catch (err) {
     req.log.error({ err }, "admin update card error");
     res.status(500).json({ error: "Server error" });

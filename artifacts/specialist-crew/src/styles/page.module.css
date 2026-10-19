@@ -720,7 +720,6 @@
   .footerIconBtn { width: 46px; height: 46px; }
 
   /* Menu overlay */
-  .menuOverlay { padding: 5rem 6vw; }
 }
 
 @media (max-width: 480px) {
@@ -783,7 +782,6 @@
   .footerContactLabel { font-size: 0.72rem; max-width: 100px; }
 
   /* Menu overlay on phone */
-  .menuNavLink { font-size: clamp(2rem, 10vw, 4rem); }
 }
 
 .chatSection {
@@ -1872,4 +1870,32 @@
   margin: 0 1.5rem 1.25rem;
   padding-top: 0.8rem;
   border-top: 1px solid rgba(0,0,0,0.05);
+}
+
+/* Menu overlay: mobile/short-viewport scrolling (placed after base rules so cascade wins) */
+@media (max-width: 768px), (max-height: 760px) {
+  .menuOverlayOpen { transform: none; }
+  .menuOverlay {
+    height: 100vh; height: 100dvh;
+    justify-content: flex-start;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    padding: calc(4.5rem + env(safe-area-inset-top)) calc(6vw + env(safe-area-inset-right)) calc(2rem + env(safe-area-inset-bottom)) calc(6vw + env(safe-area-inset-left));
+  }
+  .menuClose {
+    position: fixed;
+    top: calc(1rem + env(safe-area-inset-top));
+    right: calc(1rem + env(safe-area-inset-right));
+    z-index: 2;
+    background: var(--black);
+  }
+  .menuFooter {
+    position: static;
+    margin-top: 2.5rem;
+    flex-shrink: 0;
+  }
+  .menuNav { flex-shrink: 0; }
+  .menuNavLink { font-size: clamp(1.6rem, 7.5vw, 3rem); overflow-wrap: anywhere; }
+  .menuFooterCopy { white-space: normal; }
 }

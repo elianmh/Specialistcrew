@@ -5,6 +5,182 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+export type AgentCardScope = typeof AgentCardScope[keyof typeof AgentCardScope];
+
+
+export const AgentCardScope = {
+  'card:read': 'card:read',
+  'card:write': 'card:write',
+  'card:upload': 'card:upload',
+} as const;
+
+export interface AgentEmployee {
+  id: string;
+  name: string;
+  email: string;
+}
+
+export interface AgentCredential {
+  id: string;
+  label: string;
+  targetUserId: string;
+  targetName: string;
+  creatorName: string;
+  scopes: AgentCardScope[];
+  prefix: string;
+  createdAt: string;
+  expiresAt: string;
+  /** @nullable */
+  revokedAt: string | null;
+  /** @nullable */
+  lastUsedAt: string | null;
+}
+
+export interface AgentCredentialCreate {
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  targetUserId: string;
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  label: string;
+  /**
+     * @minItems 1
+     * @maxItems 3
+     */
+  scopes: AgentCardScope[];
+  /**
+     * @minimum 1
+     * @maximum 90
+     */
+  expiresInDays: number;
+  acknowledgeDirectEdits: boolean;
+}
+
+export interface AgentCredentialCreated {
+  credential: AgentCredential;
+  token: string;
+}
+
+export interface AgentCardEvent {
+  id: string;
+  targetName: string;
+  credentialLabel: string;
+  action: string;
+  fields: string[];
+  createdAt: string;
+}
+
+export interface AgentAccessOverview {
+  canChooseEmployee: boolean;
+  employees: AgentEmployee[];
+  credentials: AgentCredential[];
+  events: AgentCardEvent[];
+}
+
+export type AgentCardLinkType = typeof AgentCardLinkType[keyof typeof AgentCardLinkType];
+
+
+export const AgentCardLinkType = {
+  phone: 'phone',
+  email: 'email',
+  url: 'url',
+  instagram: 'instagram',
+  tiktok: 'tiktok',
+  whatsapp: 'whatsapp',
+  cashapp: 'cashapp',
+  location: 'location',
+  linkedin: 'linkedin',
+  twitter: 'twitter',
+  custom: 'custom',
+} as const;
+
+export interface AgentCardLink {
+  /**
+     * @minLength 1
+     * @maxLength 80
+     */
+  id: string;
+  type: AgentCardLinkType;
+  /** @maxLength 120 */
+  label: string;
+  /**
+     * @minLength 1
+     * @maxLength 2000
+     */
+  value: string;
+}
+
+export interface AgentCardUpdate {
+  /** @maxLength 120 */
+  name?: string;
+  /** @maxLength 150 */
+  title?: string;
+  /** @maxLength 150 */
+  company?: string;
+  /** @maxLength 1000 */
+  tagline?: string;
+  /**
+     * @minLength 2
+     * @maxLength 80
+     * @pattern ^[a-z0-9]+(?:-[a-z0-9]+)*$
+     */
+  slug?: string;
+  /**
+     * @maxItems 20
+     * @items.maxLength 60
+     */
+  tags?: string[];
+  /** @maxItems 30 */
+  links?: AgentCardLink[];
+  /** @pattern ^#[0-9a-fA-F]{6}$ */
+  bannerColor?: string;
+  /** @pattern ^#[0-9a-fA-F]{6}$ */
+  accentColor?: string;
+  /** @pattern ^#[0-9a-fA-F]{6}$ */
+  bannerBgColor?: string;
+  /**
+     * @minimum 60
+     * @maximum 140
+     */
+  profilePhotoSize?: number;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  bannerPositionX?: number;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  bannerPositionY?: number;
+}
+
+export interface AgentCard {
+  id: string;
+  name: string;
+  title: string;
+  company: string;
+  tagline: string;
+  slug: string;
+  tags: string[];
+  links: AgentCardLink[];
+  /** @nullable */
+  profileImage: string | null;
+  /** @nullable */
+  bannerImage: string | null;
+  bannerColor?: string;
+  accentColor?: string;
+  bannerBgColor?: string;
+  profilePhotoSize?: number;
+  bannerPositionX?: number;
+  bannerPositionY?: number;
+  updatedAt: string;
+}
+
 export type CallTargetKind = typeof CallTargetKind[keyof typeof CallTargetKind];
 
 

@@ -8,6 +8,258 @@
 import * as zod from 'zod';
 
 
+export const GetAgentAccessResponse = zod.object({
+  "canChooseEmployee": zod.boolean(),
+  "employees": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "email": zod.string()
+})),
+  "credentials": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string(),
+  "targetUserId": zod.string(),
+  "targetName": zod.string(),
+  "creatorName": zod.string(),
+  "scopes": zod.array(zod.enum(['card:read', 'card:write', 'card:upload'])),
+  "prefix": zod.string(),
+  "createdAt": zod.coerce.date(),
+  "expiresAt": zod.coerce.date(),
+  "revokedAt": zod.coerce.date().nullable(),
+  "lastUsedAt": zod.coerce.date().nullable()
+})),
+  "events": zod.array(zod.object({
+  "id": zod.string(),
+  "targetName": zod.string(),
+  "credentialLabel": zod.string(),
+  "action": zod.string(),
+  "fields": zod.array(zod.string()),
+  "createdAt": zod.coerce.date()
+}))
+})
+
+
+export const createAgentCredentialBodyTargetUserIdMax = 128;
+
+export const createAgentCredentialBodyLabelMax = 100;
+
+export const createAgentCredentialBodyScopesMax = 3;
+
+export const createAgentCredentialBodyExpiresInDaysMax = 90;
+
+
+
+export const CreateAgentCredentialBody = zod.object({
+  "targetUserId": zod.string().min(1).max(createAgentCredentialBodyTargetUserIdMax),
+  "label": zod.string().min(1).max(createAgentCredentialBodyLabelMax),
+  "scopes": zod.array(zod.enum(['card:read', 'card:write', 'card:upload'])).min(1).max(createAgentCredentialBodyScopesMax),
+  "expiresInDays": zod.number().min(1).max(createAgentCredentialBodyExpiresInDaysMax),
+  "acknowledgeDirectEdits": zod.boolean()
+})
+
+export const CreateAgentCredentialResponse = zod.object({
+  "credential": zod.object({
+  "id": zod.string(),
+  "label": zod.string(),
+  "targetUserId": zod.string(),
+  "targetName": zod.string(),
+  "creatorName": zod.string(),
+  "scopes": zod.array(zod.enum(['card:read', 'card:write', 'card:upload'])),
+  "prefix": zod.string(),
+  "createdAt": zod.coerce.date(),
+  "expiresAt": zod.coerce.date(),
+  "revokedAt": zod.coerce.date().nullable(),
+  "lastUsedAt": zod.coerce.date().nullable()
+}),
+  "token": zod.string()
+})
+
+
+export const RevokeAgentCredentialParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const RevokeAgentCredentialResponse = zod.object({
+  "id": zod.string(),
+  "label": zod.string(),
+  "targetUserId": zod.string(),
+  "targetName": zod.string(),
+  "creatorName": zod.string(),
+  "scopes": zod.array(zod.enum(['card:read', 'card:write', 'card:upload'])),
+  "prefix": zod.string(),
+  "createdAt": zod.coerce.date(),
+  "expiresAt": zod.coerce.date(),
+  "revokedAt": zod.coerce.date().nullable(),
+  "lastUsedAt": zod.coerce.date().nullable()
+})
+
+
+export const getAgentCardResponseLinksItemIdMax = 80;
+
+export const getAgentCardResponseLinksItemLabelMax = 120;
+
+export const getAgentCardResponseLinksItemValueMax = 2000;
+
+
+
+export const GetAgentCardResponse = zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "title": zod.string(),
+  "company": zod.string(),
+  "tagline": zod.string(),
+  "slug": zod.string(),
+  "tags": zod.array(zod.string()),
+  "links": zod.array(zod.object({
+  "id": zod.string().min(1).max(getAgentCardResponseLinksItemIdMax),
+  "type": zod.enum(['phone', 'email', 'url', 'instagram', 'tiktok', 'whatsapp', 'cashapp', 'location', 'linkedin', 'twitter', 'custom']),
+  "label": zod.string().max(getAgentCardResponseLinksItemLabelMax),
+  "value": zod.string().min(1).max(getAgentCardResponseLinksItemValueMax)
+})),
+  "profileImage": zod.string().nullable(),
+  "bannerImage": zod.string().nullable(),
+  "bannerColor": zod.string().optional(),
+  "accentColor": zod.string().optional(),
+  "bannerBgColor": zod.string().optional(),
+  "profilePhotoSize": zod.number().optional(),
+  "bannerPositionX": zod.number().optional(),
+  "bannerPositionY": zod.number().optional(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+export const updateAgentCardBodyNameMax = 120;
+
+export const updateAgentCardBodyTitleMax = 150;
+
+export const updateAgentCardBodyCompanyMax = 150;
+
+export const updateAgentCardBodyTaglineMax = 1000;
+
+export const updateAgentCardBodySlugMin = 2;
+export const updateAgentCardBodySlugMax = 80;
+
+
+export const updateAgentCardBodySlugRegExp = new RegExp('^[a-z0-9]+(?:-[a-z0-9]+)*$');
+export const updateAgentCardBodyTagsItemMax = 60;
+
+export const updateAgentCardBodyTagsMax = 20;
+
+export const updateAgentCardBodyLinksItemIdMax = 80;
+
+export const updateAgentCardBodyLinksItemLabelMax = 120;
+
+export const updateAgentCardBodyLinksItemValueMax = 2000;
+
+export const updateAgentCardBodyLinksMax = 30;
+
+export const updateAgentCardBodyBannerColorRegExp = new RegExp('^#[0-9a-fA-F]{6}$');
+export const updateAgentCardBodyAccentColorRegExp = new RegExp('^#[0-9a-fA-F]{6}$');
+export const updateAgentCardBodyBannerBgColorRegExp = new RegExp('^#[0-9a-fA-F]{6}$');
+export const updateAgentCardBodyProfilePhotoSizeMin = 60;
+export const updateAgentCardBodyProfilePhotoSizeMax = 140;
+
+export const updateAgentCardBodyBannerPositionXMin = 0;
+export const updateAgentCardBodyBannerPositionXMax = 100;
+
+export const updateAgentCardBodyBannerPositionYMin = 0;
+export const updateAgentCardBodyBannerPositionYMax = 100;
+
+
+
+export const UpdateAgentCardBody = zod.object({
+  "name": zod.string().max(updateAgentCardBodyNameMax).optional(),
+  "title": zod.string().max(updateAgentCardBodyTitleMax).optional(),
+  "company": zod.string().max(updateAgentCardBodyCompanyMax).optional(),
+  "tagline": zod.string().max(updateAgentCardBodyTaglineMax).optional(),
+  "slug": zod.string().min(updateAgentCardBodySlugMin).max(updateAgentCardBodySlugMax).regex(updateAgentCardBodySlugRegExp).optional(),
+  "tags": zod.array(zod.string().max(updateAgentCardBodyTagsItemMax)).max(updateAgentCardBodyTagsMax).optional(),
+  "links": zod.array(zod.object({
+  "id": zod.string().min(1).max(updateAgentCardBodyLinksItemIdMax),
+  "type": zod.enum(['phone', 'email', 'url', 'instagram', 'tiktok', 'whatsapp', 'cashapp', 'location', 'linkedin', 'twitter', 'custom']),
+  "label": zod.string().max(updateAgentCardBodyLinksItemLabelMax),
+  "value": zod.string().min(1).max(updateAgentCardBodyLinksItemValueMax)
+})).max(updateAgentCardBodyLinksMax).optional(),
+  "bannerColor": zod.string().regex(updateAgentCardBodyBannerColorRegExp).optional(),
+  "accentColor": zod.string().regex(updateAgentCardBodyAccentColorRegExp).optional(),
+  "bannerBgColor": zod.string().regex(updateAgentCardBodyBannerBgColorRegExp).optional(),
+  "profilePhotoSize": zod.number().min(updateAgentCardBodyProfilePhotoSizeMin).max(updateAgentCardBodyProfilePhotoSizeMax).optional(),
+  "bannerPositionX": zod.number().min(updateAgentCardBodyBannerPositionXMin).max(updateAgentCardBodyBannerPositionXMax).optional(),
+  "bannerPositionY": zod.number().min(updateAgentCardBodyBannerPositionYMin).max(updateAgentCardBodyBannerPositionYMax).optional()
+})
+
+export const updateAgentCardResponseLinksItemIdMax = 80;
+
+export const updateAgentCardResponseLinksItemLabelMax = 120;
+
+export const updateAgentCardResponseLinksItemValueMax = 2000;
+
+
+
+export const UpdateAgentCardResponse = zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "title": zod.string(),
+  "company": zod.string(),
+  "tagline": zod.string(),
+  "slug": zod.string(),
+  "tags": zod.array(zod.string()),
+  "links": zod.array(zod.object({
+  "id": zod.string().min(1).max(updateAgentCardResponseLinksItemIdMax),
+  "type": zod.enum(['phone', 'email', 'url', 'instagram', 'tiktok', 'whatsapp', 'cashapp', 'location', 'linkedin', 'twitter', 'custom']),
+  "label": zod.string().max(updateAgentCardResponseLinksItemLabelMax),
+  "value": zod.string().min(1).max(updateAgentCardResponseLinksItemValueMax)
+})),
+  "profileImage": zod.string().nullable(),
+  "bannerImage": zod.string().nullable(),
+  "bannerColor": zod.string().optional(),
+  "accentColor": zod.string().optional(),
+  "bannerBgColor": zod.string().optional(),
+  "profilePhotoSize": zod.number().optional(),
+  "bannerPositionX": zod.number().optional(),
+  "bannerPositionY": zod.number().optional(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+export const UploadAgentCardImageParams = zod.object({
+  "kind": zod.enum(['profile', 'banner'])
+})
+
+export const uploadAgentCardImageResponseLinksItemIdMax = 80;
+
+export const uploadAgentCardImageResponseLinksItemLabelMax = 120;
+
+export const uploadAgentCardImageResponseLinksItemValueMax = 2000;
+
+
+
+export const UploadAgentCardImageResponse = zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "title": zod.string(),
+  "company": zod.string(),
+  "tagline": zod.string(),
+  "slug": zod.string(),
+  "tags": zod.array(zod.string()),
+  "links": zod.array(zod.object({
+  "id": zod.string().min(1).max(uploadAgentCardImageResponseLinksItemIdMax),
+  "type": zod.enum(['phone', 'email', 'url', 'instagram', 'tiktok', 'whatsapp', 'cashapp', 'location', 'linkedin', 'twitter', 'custom']),
+  "label": zod.string().max(uploadAgentCardImageResponseLinksItemLabelMax),
+  "value": zod.string().min(1).max(uploadAgentCardImageResponseLinksItemValueMax)
+})),
+  "profileImage": zod.string().nullable(),
+  "bannerImage": zod.string().nullable(),
+  "bannerColor": zod.string().optional(),
+  "accentColor": zod.string().optional(),
+  "bannerBgColor": zod.string().optional(),
+  "profilePhotoSize": zod.number().optional(),
+  "bannerPositionX": zod.number().optional(),
+  "bannerPositionY": zod.number().optional(),
+  "updatedAt": zod.coerce.date()
+})
+
+
 export const searchCallTargetsQueryQMax = 200;
 
 
