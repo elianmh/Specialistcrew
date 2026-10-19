@@ -12,3 +12,4 @@
 - [Bundled backend checks](bundled-backend-checks.md) — keep Pino external in isolated test bundles so transport workers resolve from the installed package.
 - [Managed build context](managed-workflow-build-context.md) — standalone shell checks do not inherit the public port and base path supplied to managed artifact workflows.
 - [Zod schema conversion](zod-openapi-compatibility.md) — Orval's v3 schemas cannot go directly into the v4 JSON Schema converter; document serialized HTTP types.
+- [Agent API clients](agent-api-client-compatibility.md) — compare clients before blaming API auth; Python urllib's User-Agent can receive an upstream 403.
