@@ -14,3 +14,9 @@ The fixed public-route sitemap must remain independent of the database and authe
 **Why:** A disabled production database made the sitemap return 503 just to retrieve dates. Browser-style requests could also enter an authentication handshake instead of receiving XML.
 
 **How to apply:** Serve crawler XML before session middleware, retain only public canonical routes, and verify unauthenticated browser and crawler requests return XML directly without redirects. Future dynamic entries must not make the fixed route list unavailable during an outage.
+
+Cloudflare on the published domain can rewrite plaintext email addresses into `/cdn-cgi/l/email-protection` links even when that path does not exist in the application.
+
+**Why:** The published Contact HTML acquired a broken crawlable link that was absent from the source code; this was an edge transformation, not a missing application page.
+
+**How to apply:** Preserve Cloudflare's documented `<!--email_off-->…<!--/email_off-->` exclusions around crawler-visible content containing public email addresses. Diagnose the published HTML as well as the source; do not disguise these false URLs with SPA fallback or unrelated redirects.

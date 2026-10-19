@@ -33,7 +33,9 @@ function stripStructuredData(html) {
 
 function injectStaticContent(indexHtml, page) {
   indexHtml = stripStructuredData(indexHtml);
-  let html = indexHtml.replace(/<div id="root">[\s\S]*?<\/div>/, `<div id="root">${pageToHtml(page)}</div>`);
+  // Cloudflare otherwise turns public email text into /cdn-cgi/l/email-protection
+  // links, which our origin does not serve. Keep crawler-visible content intact.
+  let html = indexHtml.replace(/<div id="root">[\s\S]*?<\/div>/, `<div id="root"><!--email_off-->${pageToHtml(page)}<!--/email_off--></div>`);
   html = html.replace(/<html\b[^>]*>/, `<html lang="${page.lang ?? "en"}">`)
     .replace(/<meta property="og:locale" content="[^"]*"\s*\/?>/, `<meta property="og:locale" content="${page.lang === "es" ? "es_US" : "en_US"}" />`)
     .replace(/<link\b(?=[^>]*rel="alternate")(?=[^>]*hreflang=)[^>]*>/g, "");

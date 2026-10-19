@@ -41,6 +41,16 @@ test("serves HTML, Markdown, assets, and real 404 statuses", async (t) => {
   assert.match(homeHtml, /hreflang="es" href="https:\/\/myspecialistcrew.com\/agencia-de-marketing-fort-myers"/);
   assert.equal((homeHtml.match(/hreflang="en"/g) ?? []).length, 1);
 
+  for (const path of ["/contact", "/privacy"]) {
+    const response = await fetch(`${origin}${path}`);
+    assert.equal(response.status, 200);
+    const html = await response.text();
+    assert.match(html, /<!--email_off-->[\s\S]*main@myspecialistcrew\.com[\s\S]*<!--\/email_off-->/);
+    assert.doesNotMatch(html, /\/cdn-cgi\/l\/email-protection|__cf_email__/);
+  }
+  // This is not a real site page: fix the referring HTML, not its 404 status.
+  assert.equal((await fetch(`${origin}/cdn-cgi/l/email-protection`)).status, 404);
+
   const onboarding = await fetch(`${origin}/bienvenida`);
   assert.equal(onboarding.status, 200);
   assert.equal(onboarding.headers.get("x-robots-tag"), "noindex, nofollow");
