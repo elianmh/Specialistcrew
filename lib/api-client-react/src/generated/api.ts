@@ -27,6 +27,9 @@ import type {
   AgentCredential,
   AgentCredentialCreate,
   AgentCredentialCreated,
+  AgentCrmActionRequest,
+  AgentCrmProposal,
+  AgentPermissionUpdate,
   AssistantAction,
   AssistantAnchorInput,
   AssistantCallNote,
@@ -66,6 +69,8 @@ import type {
   HealthStatus,
   ListAssistantGuides200Item,
   PortalData,
+  SearchAgentCrmRecords200,
+  SearchAgentCrmRecordsParams,
   SearchAssistantOpportunitiesParams,
   SearchCallTargetsParams,
   StartClientOnboarding200,
@@ -99,6 +104,421 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getUpdateAgentPermissionsUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/agent-access/${id}/permissions`
+}
+
+export const updateAgentPermissions = async (id: string,
+    agentPermissionUpdate: AgentPermissionUpdate, options?: RequestInit): Promise<AgentCredential> => {
+
+  return customFetch<AgentCredential>(getUpdateAgentPermissionsUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(agentPermissionUpdate)
+  }
+);}
+
+
+
+
+export const getUpdateAgentPermissionsMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAgentPermissions>>, TError,{id: string;data: BodyType<AgentPermissionUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateAgentPermissions>>, TError,{id: string;data: BodyType<AgentPermissionUpdate>}, TContext> => {
+
+const mutationKey = ['updateAgentPermissions'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateAgentPermissions>>, {id: string;data: BodyType<AgentPermissionUpdate>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateAgentPermissions(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateAgentPermissionsMutationResult = NonNullable<Awaited<ReturnType<typeof updateAgentPermissions>>>
+    export type UpdateAgentPermissionsMutationBody = BodyType<AgentPermissionUpdate>
+    export type UpdateAgentPermissionsMutationError = ErrorType<unknown>
+
+    export const useUpdateAgentPermissions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAgentPermissions>>, TError,{id: string;data: BodyType<AgentPermissionUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateAgentPermissions>>,
+        TError,
+        {id: string;data: BodyType<AgentPermissionUpdate>},
+        TContext
+      > => {
+      return useMutation(getUpdateAgentPermissionsMutationOptions(options));
+    }
+
+export const getGetAgentProposalsUrl = () => {
+
+
+
+
+  return `/api/admin/agent-access/proposals`
+}
+
+export const getAgentProposals = async ( options?: RequestInit): Promise<AgentCrmProposal[]> => {
+
+  return customFetch<AgentCrmProposal[]>(getGetAgentProposalsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAgentProposalsQueryKey = () => {
+    return [
+    `/api/admin/agent-access/proposals`
+    ] as const;
+    }
+
+
+export const getGetAgentProposalsQueryOptions = <TData = Awaited<ReturnType<typeof getAgentProposals>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAgentProposals>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAgentProposalsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAgentProposals>>> = ({ signal }) => getAgentProposals({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAgentProposals>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetAgentProposalsQueryResult = NonNullable<Awaited<ReturnType<typeof getAgentProposals>>>
+export type GetAgentProposalsQueryError = ErrorType<unknown>
+
+
+
+export function useGetAgentProposals<TData = Awaited<ReturnType<typeof getAgentProposals>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAgentProposals>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetAgentProposalsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getReviewAgentProposalUrl = (id: string,
+    decision: 'confirm' | 'cancel',) => {
+
+
+
+
+  return `/api/admin/agent-access/proposals/${id}/${decision}`
+}
+
+export const reviewAgentProposal = async (id: string,
+    decision: 'confirm' | 'cancel', options?: RequestInit): Promise<AgentCrmProposal> => {
+
+  return customFetch<AgentCrmProposal>(getReviewAgentProposalUrl(id,decision),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getReviewAgentProposalMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reviewAgentProposal>>, TError,{id: string;decision: 'confirm' | 'cancel'}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof reviewAgentProposal>>, TError,{id: string;decision: 'confirm' | 'cancel'}, TContext> => {
+
+const mutationKey = ['reviewAgentProposal'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reviewAgentProposal>>, {id: string;decision: 'confirm' | 'cancel'}> = (props) => {
+          const {id,decision} = props ?? {};
+
+          return  reviewAgentProposal(id,decision,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReviewAgentProposalMutationResult = NonNullable<Awaited<ReturnType<typeof reviewAgentProposal>>>
+
+    export type ReviewAgentProposalMutationError = ErrorType<unknown>
+
+    export const useReviewAgentProposal = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reviewAgentProposal>>, TError,{id: string;decision: 'confirm' | 'cancel'}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof reviewAgentProposal>>,
+        TError,
+        {id: string;decision: 'confirm' | 'cancel'},
+        TContext
+      > => {
+      return useMutation(getReviewAgentProposalMutationOptions(options));
+    }
+
+export const getSearchAgentCrmRecordsUrl = (params: SearchAgentCrmRecordsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/agent/crm/records?${stringifiedParams}` : `/api/agent/crm/records`
+}
+
+export const searchAgentCrmRecords = async (params: SearchAgentCrmRecordsParams, options?: RequestInit): Promise<SearchAgentCrmRecords200> => {
+
+  return customFetch<SearchAgentCrmRecords200>(getSearchAgentCrmRecordsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getSearchAgentCrmRecordsQueryKey = (params?: SearchAgentCrmRecordsParams,) => {
+    return [
+    `/api/agent/crm/records`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getSearchAgentCrmRecordsQueryOptions = <TData = Awaited<ReturnType<typeof searchAgentCrmRecords>>, TError = ErrorType<unknown>>(params: SearchAgentCrmRecordsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof searchAgentCrmRecords>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getSearchAgentCrmRecordsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof searchAgentCrmRecords>>> = ({ signal }) => searchAgentCrmRecords(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof searchAgentCrmRecords>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type SearchAgentCrmRecordsQueryResult = NonNullable<Awaited<ReturnType<typeof searchAgentCrmRecords>>>
+export type SearchAgentCrmRecordsQueryError = ErrorType<unknown>
+
+
+
+export function useSearchAgentCrmRecords<TData = Awaited<ReturnType<typeof searchAgentCrmRecords>>, TError = ErrorType<unknown>>(
+ params: SearchAgentCrmRecordsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof searchAgentCrmRecords>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getSearchAgentCrmRecordsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getProposeAgentCrmChangeUrl = () => {
+
+
+
+
+  return `/api/agent/crm/proposals`
+}
+
+export const proposeAgentCrmChange = async (agentCrmActionRequest: AgentCrmActionRequest, options?: RequestInit): Promise<AgentCrmProposal> => {
+
+  return customFetch<AgentCrmProposal>(getProposeAgentCrmChangeUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(agentCrmActionRequest)
+  }
+);}
+
+
+
+
+export const getProposeAgentCrmChangeMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof proposeAgentCrmChange>>, TError,{data: BodyType<AgentCrmActionRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof proposeAgentCrmChange>>, TError,{data: BodyType<AgentCrmActionRequest>}, TContext> => {
+
+const mutationKey = ['proposeAgentCrmChange'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof proposeAgentCrmChange>>, {data: BodyType<AgentCrmActionRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  proposeAgentCrmChange(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ProposeAgentCrmChangeMutationResult = NonNullable<Awaited<ReturnType<typeof proposeAgentCrmChange>>>
+    export type ProposeAgentCrmChangeMutationBody = BodyType<AgentCrmActionRequest>
+    export type ProposeAgentCrmChangeMutationError = ErrorType<unknown>
+
+    export const useProposeAgentCrmChange = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof proposeAgentCrmChange>>, TError,{data: BodyType<AgentCrmActionRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof proposeAgentCrmChange>>,
+        TError,
+        {data: BodyType<AgentCrmActionRequest>},
+        TContext
+      > => {
+      return useMutation(getProposeAgentCrmChangeMutationOptions(options));
+    }
+
+export const getGetAgentCrmProposalUrl = (id: string,) => {
+
+
+
+
+  return `/api/agent/crm/proposals/${id}`
+}
+
+export const getAgentCrmProposal = async (id: string, options?: RequestInit): Promise<AgentCrmProposal> => {
+
+  return customFetch<AgentCrmProposal>(getGetAgentCrmProposalUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAgentCrmProposalQueryKey = (id: string,) => {
+    return [
+    `/api/agent/crm/proposals/${id}`
+    ] as const;
+    }
+
+
+export const getGetAgentCrmProposalQueryOptions = <TData = Awaited<ReturnType<typeof getAgentCrmProposal>>, TError = ErrorType<unknown>>(id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAgentCrmProposal>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAgentCrmProposalQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAgentCrmProposal>>> = ({ signal }) => getAgentCrmProposal(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAgentCrmProposal>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetAgentCrmProposalQueryResult = NonNullable<Awaited<ReturnType<typeof getAgentCrmProposal>>>
+export type GetAgentCrmProposalQueryError = ErrorType<unknown>
+
+
+
+export function useGetAgentCrmProposal<TData = Awaited<ReturnType<typeof getAgentCrmProposal>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAgentCrmProposal>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetAgentCrmProposalQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getGetAgentAccessUrl = () => {
 

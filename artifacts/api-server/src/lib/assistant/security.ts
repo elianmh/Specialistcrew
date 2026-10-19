@@ -25,6 +25,7 @@ export const actionInput = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("lead_note"), id: z.string().min(1).max(128), note: z.string().trim().min(1).max(5000) }).strict(),
   z.object({ kind: z.literal("lead_stage"), id: z.string().min(1).max(128), stage: z.string().min(1).max(128) }).strict(),
   z.object({ kind: z.literal("lead_value"), id: z.string().min(1).max(128), value: z.number().finite().min(0).max(100000000).multipleOf(0.01) }).strict(),
+  z.object({ kind: z.literal("lead_update"), id: z.string().min(1).max(128), field: z.enum(["name", "email", "phone", "company", "opportunity_name"]), value: z.string().trim().min(1).max(500) }).strict(),
   z.object({ kind: z.literal("contact_note"), id: z.string().min(1).max(128), note: z.string().trim().min(1).max(5000) }).strict(),
   z.object({ kind: z.literal("contact_update"), id: z.string().min(1).max(128), field: z.enum(["name", "email", "phone", "company"]), value: z.string().trim().min(1).max(500) }).strict(),
   z.object({ kind: z.literal("guide_price"), id: z.string().min(1).max(128), priceId: z.string().min(1).max(128), amount: z.number().finite().min(0).max(10000000).multipleOf(0.01) }).strict(),

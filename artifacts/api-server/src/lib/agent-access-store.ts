@@ -20,6 +20,9 @@ export function ensureAgentAccessStore() {
           window_started_at timestamptz NOT NULL DEFAULT now(), request_count integer NOT NULL DEFAULT 0
         );
         CREATE INDEX IF NOT EXISTS agent_credentials_target_idx ON agent_credentials(target_user_id);
+        ALTER TABLE agent_credentials ADD COLUMN IF NOT EXISTS crm_permissions jsonb NOT NULL DEFAULT '[]';
+        ALTER TABLE agent_credentials ADD COLUMN IF NOT EXISTS crm_approver_id text REFERENCES users(id) ON DELETE CASCADE;
+        ALTER TABLE agent_credentials ADD COLUMN IF NOT EXISTS permission_version integer NOT NULL DEFAULT 1;
         CREATE TABLE IF NOT EXISTS agent_card_events (
           id text PRIMARY KEY, credential_id text REFERENCES agent_credentials(id) ON DELETE SET NULL,
           target_user_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,

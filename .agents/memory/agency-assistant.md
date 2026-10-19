@@ -9,11 +9,11 @@ The agency assistant is personal to the signed-in staff member and must respect 
 
 **How to apply:** Keep conversations private between accounts. Present the actual target and before/after values before execution; require a dedicated confirmation action, not a conversational “sí”. Recheck permissions and current values when confirming. Send email alerts only to the authenticated recipient's own account address. Clearly distinguish queued email from delivered email. Never fabricate missing historical prices or claim access to unconnected systems.
 
-Employee-owned external agents are a separate delegation boundary: access must remain limited to the assigned employee's business card, not general agency administration.
+Employee-owned external agents are a separate delegation boundary: credentials begin with the assigned employee's card only. The owner can explicitly grant additional per-section CRM access.
 
-**Why:** The user asked for hired employees to create their own cards, upload photos, and edit their information and links with their AI agents. Sharing the agency's global MCP credential would give them unrelated administrative access.
+**Why:** The user initially requested hired employees' card agents, then approved CRM access with “mi confirmación antes de cada cambio” and requested adding/removing section permissions on existing keys in the same creation screen. Sharing the agency's global MCP credential would bypass those limits.
 
-**How to apply:** Keep employee credentials independently revocable and profile-scoped. Explicit consent when granting write access permits direct public-card edits; it does not remove the internal agency assistant's per-action confirmation requirement or authorize CRM changes.
+**How to apply:** Keep keys independently revocable; preserve employee card isolation and the employee account's permission ceiling. The owner manages section grants on the existing key. Explicit consent for direct card edits never permits direct CRM writes: each CRM change needs a separate owner confirmation. Removing permissions must also block pending proposals.
 
 The user wants reusable service-call guides linked to an opportunity or contact so the reviewed final call summary becomes part of that record's CRM notes.
 

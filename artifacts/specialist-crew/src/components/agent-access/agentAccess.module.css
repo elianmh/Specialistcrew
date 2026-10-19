@@ -50,3 +50,17 @@
 .docHead { display: flex; justify-content: space-between; align-items: center; margin: 14px 0 6px; }
 .pre { margin: 0; padding: 12px; background: #0a0a0a; border: 1px solid #222; border-radius: 8px; font-family: ui-monospace, Menlo, monospace; font-size: 0.74rem; line-height: 1.55; color: #d1d5db; white-space: pre-wrap; overflow-wrap: anywhere; max-width: 100%; overflow-x: auto; }
 .event { display: flex; flex-direction: column; gap: 2px; font-size: 0.78rem; color: #d1d5db; padding: 8px 0; border-bottom: 1px solid #1f1f1f; }
+.hint { font-size: 0.72rem; color: #9ca3af; line-height: 1.45; margin: 0; }
+.crmBlock { margin-top: 8px; padding-top: 12px; border-top: 1px solid #262626; display: flex; flex-direction: column; gap: 8px; }
+.crmList { display: flex; flex-direction: column; gap: 6px; }
+.crmRow { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px; border: 1px solid #222; border-radius: 8px; background: #0b0b0b; }
+.crmInfo { display: flex; flex-direction: column; gap: 2px; flex: 1 1 200px; min-width: 0; font-size: 0.82rem; color: #f3f4f6; overflow-wrap: anywhere; }
+.crmToggles { display: flex; gap: 14px; flex-shrink: 0; }
+.editPanel { flex: 1 1 100%; border-top: 1px solid #262626; padding-top: 12px; margin-top: 4px; }
+.proposal { padding: 12px; border: 1px solid #222; border-radius: 10px; background: #0d0d0d; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.diffWrap { overflow-x: auto; max-width: 100%; }
+.diff { width: 100%; border-collapse: collapse; font-size: 0.76rem; }
+.diff th { text-align: left; padding: 6px 8px; color: #9ca3af; background: #141414; font-weight: 700; font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.06em; border-bottom: 1px solid #262626; }
+.diff td { padding: 6px 8px; border-bottom: 1px solid #1f1f1f; color: #e5e7eb; vertical-align: top; overflow-wrap: anywhere; white-space: pre-wrap; }
+.before { color: #fca5a5 !important; }
+.after { color: #86efac !important; }

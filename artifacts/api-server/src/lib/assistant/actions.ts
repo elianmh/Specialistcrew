@@ -2,8 +2,9 @@ import { randomUUID } from "node:crypto";
 import { pool } from "@workspace/db";
 import { z } from "zod/v4";
 import { actionInput, AssistantError, need, owner, type AssistantUser, type AssistantActionInput } from "./security";
+import { requireCrmGrant } from "../agent-permissions";
 
-type SQL = Pick<typeof pool, "query">;
+type SQL = {query: (text: string, values?: any[]) => Promise<{rows: any[]}>};
 type Change = { field: string; before: string; after: string };
 type Preview = { label: string; description: string; changes: Change[] };
 const str = (value: unknown) => value === null || value === undefined ? "(vacío)" : typeof value === "object" ? JSON.stringify(value) : String(value);
@@ -24,16 +25,16 @@ export function actionDto(row: Record<string, any>) {
 async function getTarget(sql: SQL, input: AssistantActionInput, lock = false) {
   if (input.kind === "notification") return null;
   const table = input.kind.startsWith("lead_") ? "leads" : input.kind.startsWith("contact_") ? "contacts" : input.kind === "guide_price" ? "call_guides" : "tasks";
-  const columns = table === "leads" ? "id,name,notes,stage,value" : table === "contacts" ? "id,name,email,phone,company,notes" : table === "call_guides" ? "id,title,price_options,revision,archived" : "id,title,completed";
+  const columns = table === "leads" ? "id,name,email,phone,company,opportunity_name,notes,stage,value" : table === "contacts" ? "id,name,email,phone,company,notes" : table === "call_guides" ? "id,title,price_options,revision,archived" : "id,title,completed";
   const result = await sql.query(`SELECT ${columns} FROM ${table} WHERE id=$1${lock ? " FOR UPDATE" : ""}`, [input.id]);
   if (!result.rows[0]) throw new AssistantError(404, "El registro ya no existe.");
   return result.rows[0];
 }
 
-export async function proposeAction(user: AssistantUser, conversationId: string, raw: unknown) {
+export async function proposeAction(user: AssistantUser, conversationId: string, raw: unknown, sql: SQL = pool) {
   const input = actionInput.parse(raw);
   authorize(user, input.kind);
-  const row = await getTarget(pool, input);
+  const row = await getTarget(sql, input);
   let expected: Record<string, unknown> = {};
   const preview: Preview = { label: "", description: "", changes: [] };
   if (input.kind === "notification") {
@@ -51,16 +52,16 @@ export async function proposeAction(user: AssistantUser, conversationId: string,
   } else {
     const field = input.kind === "lead_note" || input.kind === "contact_note" ? "notes" :
       input.kind === "lead_stage" ? "stage" : input.kind === "lead_value" ? "value" :
-      input.kind === "contact_update" ? input.field : "completed";
+      input.kind === "contact_update" || input.kind === "lead_update" ? input.field : "completed";
     let after: unknown;
     if (input.kind === "lead_note" || input.kind === "contact_note") after = [row.notes, input.note].filter(Boolean).join("\n");
     else if (input.kind === "lead_stage") {
-      const stages = await pool.query("SELECT id FROM pipeline_stages WHERE id=$1", [input.stage]);
+      const stages = await sql.query("SELECT id FROM pipeline_stages WHERE id=$1", [input.stage]);
       if (!["NEW", "CONTACTED", "QUALIFIED", "WON", "LOST"].includes(input.stage) && !stages.rows.length)
         throw new AssistantError(400, "La etapa indicada no existe.");
       after = input.stage;
     } else if (input.kind === "lead_value") after = input.value.toFixed(2);
-    else if (input.kind === "contact_update") {
+    else if (input.kind === "contact_update" || input.kind === "lead_update") {
       if (input.field === "email" && !z.email().safeParse(input.value).success) throw new AssistantError(400, "El email no es válido.");
       after = input.value;
     } else after = input.completed;
@@ -69,7 +70,7 @@ export async function proposeAction(user: AssistantUser, conversationId: string,
     preview.description = `${row.name ?? row.title} · ID ${row.id}`;
     preview.changes = [{ field, before: str(row[field]), after: str(after) }];
   }
-  const inserted = await pool.query(
+  const inserted = await sql.query(
     `INSERT INTO assistant_actions(id,conversation_id,user_id,kind,permission,payload,expected,preview,expires_at)
      VALUES($1,$2,$3,$4,$5,$6,$7,$8,now()+interval '15 minutes') RETURNING *`,
     [randomUUID(), conversationId, user.id, input.kind, actionPermission(input.kind), input, expected, preview]);
@@ -87,6 +88,26 @@ export async function confirmAction(user: AssistantUser, id: string) {
     owned = true;
     authorize(user, action.kind);
     if (action.status === "APPLIED") { await c.query("COMMIT"); return actionDto(action); }
+    if (action.external_credential_id) {
+      const key = (await c.query(`SELECT k.*,t.role AS target_role,t.active AS target_active,t.permissions AS target_permissions,
+        cr.role AS creator_role,cr.active AS creator_active,cr.permissions AS creator_permissions,b.user_id AS bound_user_id
+        FROM agent_credentials k JOIN users t ON t.id=k.target_user_id JOIN users cr ON cr.id=k.creator_id
+        JOIN business_card b ON b.id=k.card_id WHERE k.id=$1 FOR SHARE OF k,t,cr,b`, [action.external_credential_id])).rows[0];
+      if (!owner(user) || !key || key.crm_approver_id !== user.id || key.revoked_at ||
+          new Date(key.expires_at).getTime() <= Date.now() || key.permission_version !== action.external_permission_version)
+        throw new AssistantError(409, "La clave o sus permisos cambiaron. Solicita una propuesta nueva.");
+      const parse = (p: unknown) => typeof p === "string" ? JSON.parse(p) : p;
+      const approver = (await c.query("SELECT role,active,permissions FROM users WHERE id=$1 FOR SHARE", [user.id])).rows[0];
+      if (!approver || !owner({ ...user, ...approver, permissions: parse(approver.permissions) }))
+        throw new AssistantError(403, "El propietario ya no tiene autorización para confirmar.");
+      const target = { id: key.target_user_id, role: key.target_role, active: key.target_active, permissions: parse(key.target_permissions) } as AssistantUser;
+      const creator = { id: key.creator_id, role: key.creator_role, active: key.creator_active, permissions: parse(key.creator_permissions) } as AssistantUser;
+      if (!target.active || target.role !== "ADMIN" || !creator.active || creator.role !== "ADMIN" ||
+        !(owner(target) || target.permissions.includes("card")) || !(owner(creator) || creator.permissions.includes("card")) ||
+        (!owner(creator) && creator.id !== target.id) || key.bound_user_id !== target.id)
+        throw new AssistantError(409, "La autorización del perfil ya no está activa.");
+      requireCrmGrant(key.crm_permissions, target, action.kind, "propose");
+    }
     if (action.status !== "PENDING") throw new AssistantError(409, "La acción ya no está pendiente.");
     if (new Date(action.expires_at).getTime() <= Date.now()) throw new AssistantError(410, "La propuesta venció. Pide una nueva para revisar los valores actuales.");
     const input = actionInput.parse(action.payload);
@@ -108,7 +129,10 @@ export async function confirmAction(user: AssistantUser, id: string) {
       if (JSON.stringify(row[field]) !== JSON.stringify(expected[field])) throw new AssistantError(409, "El dato cambió desde la propuesta. Pide una nueva para no sobrescribir cambios.");
       const table = input.kind.startsWith("lead_") ? "leads" : input.kind.startsWith("contact_") ? "contacts" : "tasks";
       // field was prepared by this module; never interpolate a model-provided field unchecked.
-      if (!["notes","stage","value","name","email","phone","company","completed"].includes(field)) throw new AssistantError(400, "Campo no permitido.");
+      if (!["notes","stage","value","name","email","phone","company","opportunity_name","completed"].includes(field)) throw new AssistantError(400, "Campo no permitido.");
+      if (input.kind === "lead_stage" && !["NEW","CONTACTED","QUALIFIED","WON","LOST"].includes(input.stage) &&
+        !(await c.query("SELECT id FROM pipeline_stages WHERE id=$1 FOR SHARE", [input.stage])).rows.length)
+        throw new AssistantError(409, "La etapa ya no existe. Solicita una propuesta nueva.");
       await c.query(`UPDATE ${table} SET "${field}"=$1${table !== "tasks" ? ",updated_at=now()" : ""} WHERE id=$2`, [expected.after, input.id]);
       if (table === "leads") {
         await c.query(

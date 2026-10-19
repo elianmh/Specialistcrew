@@ -8,7 +8,161 @@
 import * as zod from 'zod';
 
 
+export const UpdateAgentPermissionsParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const updateAgentPermissionsBodyScopesMax = 3;
+
+export const updateAgentPermissionsBodyCrmPermissionsMax = 20;
+
+
+
+export const UpdateAgentPermissionsBody = zod.object({
+  "scopes": zod.array(zod.enum(['card:read', 'card:write', 'card:upload'])).min(1).max(updateAgentPermissionsBodyScopesMax),
+  "crmPermissions": zod.array(zod.object({
+  "section": zod.string(),
+  "read": zod.boolean(),
+  "propose": zod.boolean()
+})).max(updateAgentPermissionsBodyCrmPermissionsMax),
+  "acknowledgeDirectEdits": zod.boolean()
+})
+
+export const UpdateAgentPermissionsResponse = zod.object({
+  "crmPermissions": zod.array(zod.object({
+  "section": zod.string(),
+  "read": zod.boolean(),
+  "propose": zod.boolean()
+})).optional(),
+  "id": zod.string(),
+  "label": zod.string(),
+  "targetUserId": zod.string(),
+  "targetName": zod.string(),
+  "creatorName": zod.string(),
+  "scopes": zod.array(zod.enum(['card:read', 'card:write', 'card:upload'])),
+  "prefix": zod.string(),
+  "createdAt": zod.coerce.date(),
+  "expiresAt": zod.coerce.date(),
+  "revokedAt": zod.coerce.date().nullable(),
+  "lastUsedAt": zod.coerce.date().nullable()
+})
+
+
+export const GetAgentProposalsResponseItem = zod.object({
+  "id": zod.string(),
+  "kind": zod.string(),
+  "label": zod.string(),
+  "description": zod.string(),
+  "credentialLabel": zod.string().optional(),
+  "targetName": zod.string().optional(),
+  "changes": zod.array(zod.object({
+  "field": zod.string(),
+  "before": zod.string(),
+  "after": zod.string()
+})),
+  "status": zod.string(),
+  "expiresAt": zod.coerce.date(),
+  "createdAt": zod.coerce.date(),
+  "result": zod.string().nullish()
+})
+export const GetAgentProposalsResponse = zod.array(GetAgentProposalsResponseItem)
+
+
+export const ReviewAgentProposalParams = zod.object({
+  "id": zod.coerce.string(),
+  "decision": zod.enum(['confirm', 'cancel'])
+})
+
+export const ReviewAgentProposalResponse = zod.object({
+  "id": zod.string(),
+  "kind": zod.string(),
+  "label": zod.string(),
+  "description": zod.string(),
+  "credentialLabel": zod.string().optional(),
+  "targetName": zod.string().optional(),
+  "changes": zod.array(zod.object({
+  "field": zod.string(),
+  "before": zod.string(),
+  "after": zod.string()
+})),
+  "status": zod.string(),
+  "expiresAt": zod.coerce.date(),
+  "createdAt": zod.coerce.date(),
+  "result": zod.string().nullish()
+})
+
+
+export const searchAgentCrmRecordsQueryQueryMax = 500;
+
+export const searchAgentCrmRecordsQueryIdMax = 128;
+
+export const searchAgentCrmRecordsQueryOffsetMin = 0;
+export const searchAgentCrmRecordsQueryOffsetMax = 10000;
+
+
+
+export const SearchAgentCrmRecordsQueryParams = zod.object({
+  "resource": zod.coerce.string(),
+  "query": zod.coerce.string().max(searchAgentCrmRecordsQueryQueryMax).optional(),
+  "id": zod.coerce.string().max(searchAgentCrmRecordsQueryIdMax).optional(),
+  "offset": zod.coerce.number().min(searchAgentCrmRecordsQueryOffsetMin).max(searchAgentCrmRecordsQueryOffsetMax).optional()
+})
+
+export const SearchAgentCrmRecordsResponse = zod.record(zod.string(), zod.unknown())
+
+
+export const ProposeAgentCrmChangeBody = zod.record(zod.string(), zod.unknown()).describe('Strict action payload; obtain supported action schemas from \/api\/agent\/openapi.json. Never executes a CRM change.')
+
+export const ProposeAgentCrmChangeResponse = zod.object({
+  "id": zod.string(),
+  "kind": zod.string(),
+  "label": zod.string(),
+  "description": zod.string(),
+  "credentialLabel": zod.string().optional(),
+  "targetName": zod.string().optional(),
+  "changes": zod.array(zod.object({
+  "field": zod.string(),
+  "before": zod.string(),
+  "after": zod.string()
+})),
+  "status": zod.string(),
+  "expiresAt": zod.coerce.date(),
+  "createdAt": zod.coerce.date(),
+  "result": zod.string().nullish()
+})
+
+
+export const GetAgentCrmProposalParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const GetAgentCrmProposalResponse = zod.object({
+  "id": zod.string(),
+  "kind": zod.string(),
+  "label": zod.string(),
+  "description": zod.string(),
+  "credentialLabel": zod.string().optional(),
+  "targetName": zod.string().optional(),
+  "changes": zod.array(zod.object({
+  "field": zod.string(),
+  "before": zod.string(),
+  "after": zod.string()
+})),
+  "status": zod.string(),
+  "expiresAt": zod.coerce.date(),
+  "createdAt": zod.coerce.date(),
+  "result": zod.string().nullish()
+})
+
+
 export const GetAgentAccessResponse = zod.object({
+  "canManageCrm": zod.boolean().optional(),
+  "sections": zod.array(zod.object({
+  "section": zod.string(),
+  "label": zod.string(),
+  "resources": zod.array(zod.string()),
+  "actions": zod.array(zod.string())
+})).optional(),
   "canChooseEmployee": zod.boolean(),
   "employees": zod.array(zod.object({
   "id": zod.string(),
@@ -16,6 +170,11 @@ export const GetAgentAccessResponse = zod.object({
   "email": zod.string()
 })),
   "credentials": zod.array(zod.object({
+  "crmPermissions": zod.array(zod.object({
+  "section": zod.string(),
+  "read": zod.boolean(),
+  "propose": zod.boolean()
+})).optional(),
   "id": zod.string(),
   "label": zod.string(),
   "targetUserId": zod.string(),
@@ -39,6 +198,8 @@ export const GetAgentAccessResponse = zod.object({
 })
 
 
+export const createAgentCredentialBodyCrmPermissionsMax = 20;
+
 export const createAgentCredentialBodyTargetUserIdMax = 128;
 
 export const createAgentCredentialBodyLabelMax = 100;
@@ -50,6 +211,11 @@ export const createAgentCredentialBodyExpiresInDaysMax = 90;
 
 
 export const CreateAgentCredentialBody = zod.object({
+  "crmPermissions": zod.array(zod.object({
+  "section": zod.string(),
+  "read": zod.boolean(),
+  "propose": zod.boolean()
+})).max(createAgentCredentialBodyCrmPermissionsMax).optional(),
   "targetUserId": zod.string().min(1).max(createAgentCredentialBodyTargetUserIdMax),
   "label": zod.string().min(1).max(createAgentCredentialBodyLabelMax),
   "scopes": zod.array(zod.enum(['card:read', 'card:write', 'card:upload'])).min(1).max(createAgentCredentialBodyScopesMax),
@@ -59,6 +225,11 @@ export const CreateAgentCredentialBody = zod.object({
 
 export const CreateAgentCredentialResponse = zod.object({
   "credential": zod.object({
+  "crmPermissions": zod.array(zod.object({
+  "section": zod.string(),
+  "read": zod.boolean(),
+  "propose": zod.boolean()
+})).optional(),
   "id": zod.string(),
   "label": zod.string(),
   "targetUserId": zod.string(),
@@ -80,6 +251,11 @@ export const RevokeAgentCredentialParams = zod.object({
 })
 
 export const RevokeAgentCredentialResponse = zod.object({
+  "crmPermissions": zod.array(zod.object({
+  "section": zod.string(),
+  "read": zod.boolean(),
+  "propose": zod.boolean()
+})).optional(),
   "id": zod.string(),
   "label": zod.string(),
   "targetUserId": zod.string(),

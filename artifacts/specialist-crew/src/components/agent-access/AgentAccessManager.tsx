@@ -6,9 +6,12 @@ import {
   useCreateAgentCredential,
   useRevokeAgentCredential,
   getGetAgentAccessQueryKey,
+  useUpdateAgentPermissions,
   type AgentCredential,
-  type AgentCardScope,
+  type AgentSection,
 } from "@workspace/api-client-react";
+import AgentPermissionsEditor, { draftFrom, scopesOf, crmOf, type PermDraft } from "./AgentPermissionsEditor";
+import AgentProposalsQueue from "./AgentProposalsQueue";
 import s from "./agentAccess.module.css";
 
 const MAX_ACTIVE_PER_PROFILE = 20;
@@ -53,9 +56,8 @@ export default function AgentAccessManager() {
 
   const [target, setTarget] = useState("");
   const [label, setLabel] = useState("");
-  const [allowWrite, setAllowWrite] = useState(false);
-  const [allowUpload, setAllowUpload] = useState(false);
-  const [ack, setAck] = useState(false);
+  const [draft, setDraft] = useState<PermDraft>(() => draftFrom(["card:read"], []));
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [days, setDays] = useState<number>(30);
   const [formErr, setFormErr] = useState("");
   const [confirmId, setConfirmId] = useState<string | null>(null);
@@ -81,29 +83,25 @@ export default function AgentAccessManager() {
   const activeForTarget = (data?.credentials ?? []).filter(c => c.targetUserId === target && credStatus(c) === "active").length;
   const capReached = activeForTarget >= MAX_ACTIVE_PER_PROFILE;
 
-  const scopes: AgentCardScope[] = useMemo(() => {
-    const out: AgentCardScope[] = ["card:read" as AgentCardScope];
-    if (allowWrite) out.push("card:write" as AgentCardScope);
-    if (allowWrite && allowUpload) out.push("card:upload" as AgentCardScope);
-    return out;
-  }, [allowWrite, allowUpload]);
+  const sections: AgentSection[] = data?.sections ?? [];
+  const canManageCrm = !!data?.canManageCrm;
 
   const onCreate = (e: React.FormEvent) => {
     e.preventDefault();
     setFormErr(""); setNotice("");
     if (!target) { setFormErr("Elige el perfil de empleado."); return; }
     if (!label.trim()) { setFormErr("Ponle un nombre a la clave."); return; }
-    if (allowWrite && !ack) { setFormErr("Confirma que entiendes que los cambios se publican directamente."); return; }
+    if (draft.write && !draft.ack) { setFormErr("Confirma que entiendes que los cambios se publican directamente."); return; }
     if (capReached) { setFormErr(`Este perfil ya tiene ${MAX_ACTIVE_PER_PROFILE} claves activas. Revoca alguna primero.`); return; }
     clearSecret();
     create.mutate(
-      { data: { targetUserId: target, label: label.trim(), scopes, expiresInDays: days, acknowledgeDirectEdits: allowWrite ? ack : false } },
+      { data: { targetUserId: target, label: label.trim(), scopes: scopesOf(draft), expiresInDays: days, acknowledgeDirectEdits: draft.write ? draft.ack : false, ...(canManageCrm ? { crmPermissions: crmOf(draft, sections) } : {}) } },
       {
         onSuccess: res => {
           setToken(res.token);
           setTokenLabel(res.credential.label);
           createResetRef.current(); // drop token from MutationCache
-          setLabel(""); setAck(false);
+          setLabel(""); setDraft(d => ({ ...d, ack: false }));
           qc.invalidateQueries({ queryKey: getGetAgentAccessQueryKey() });
         },
         onError: err => { setFormErr(errMsg(err, "No se pudo crear la clave.")); createResetRef.current(); },
@@ -147,6 +145,18 @@ POST  ${base}/card/image/banner
       Content-Type: image/jpeg | image/png | image/webp
       Devuelve la tarjeta actualizada.
 
+CRM (solo si el propietario habilito secciones en esta clave):
+GET   ${base}/crm/records?resource=leads&id=ID_DEL_REGISTRO
+      Lectura de registros de las secciones permitidas.
+POST  ${base}/crm/proposals
+      Content-Type: application/json
+      Cuerpo estricto: una accion soportada segun openapi.json.
+      Crea una propuesta pendiente (expira en 15 min); NO aplica cambios.
+GET   ${base}/crm/proposals/{id}
+      Consulta el estado (PENDING, APPLIED, CANCELLED, EXPIRED, FAILED).
+      Solo el propietario confirma desde el panel; no existe ruta con clave
+      de agente para confirmar, y la clave nunca puede cambiar sus propios permisos.
+
 Especificacion OpenAPI: GET ${base}/openapi.json`;
 
   const curl = `curl -s ${base}/card \\
@@ -162,12 +172,16 @@ curl -s -X POST ${base}/card/image/profile \\
   -H "Content-Type: image/jpeg" \\
   --data-binary @foto.jpg`;
 
-  const agentPrompt = `Eres un agente que mantiene mi tarjeta digital de Specialist Crew.
+  const agentPrompt = `Eres un agente de Specialist Crew con permisos limitados por mi clave.
 Usa la API REST en ${base} con el encabezado "Authorization: Bearer TU_CLAVE".
 Lee primero GET /card y el contrato en GET /openapi.json.
-Solo puedes modificar esta tarjeta (PATCH /card y POST /card/image/profile|banner).
-Los cambios se publican al instante: confirma conmigo antes de editar.
-Nunca incluyas id, userId, role ni permissions. No accedas a otros datos.`;
+Solo puedes editar la tarjeta asignada si la clave permite card:write; las fotos requieren card:upload.
+Los cambios de tarjeta autorizados se publican al instante: confirma conmigo antes de editar.
+No incluyas id, userId, role ni permissions al editar la tarjeta.
+Si tienes permisos del CRM, consulta solo los recursos autorizados con GET /crm/records.
+Para cualquier cambio del CRM, usa POST /crm/proposals con una accion del contrato.
+Una propuesta PENDING NO es un cambio aplicado: espera la confirmacion del propietario dentro del panel.
+No intentes confirmar propuestas ni cambiar tus propios permisos.`;
 
   if (access.isLoading) {
     return (
@@ -196,7 +210,8 @@ Nunca incluyas id, userId, role ni permissions. No accedas a otros datos.`;
       <section className={s.intro}>
         <h3 className={s.h3}>Claves para agentes de IA</h3>
         <p className={s.p}>
-          Una clave permite que un agente o script lea y edite <strong>solo una tarjeta digital</strong> por HTTP (REST).
+          Una clave permite que un agente o script acceda a <strong>una tarjeta digital asignada</strong> por HTTP (REST).
+          El propietario puede habilitar permisos adicionales por sección del CRM; cada cambio del CRM requiere su confirmación.
           No da acceso al CRM ni a otros registros. No es un servidor MCP ni la antigua clave global.
         </p>
       </section>
@@ -255,28 +270,12 @@ Nunca incluyas id, userId, role ni permissions. No accedas a otros datos.`;
           </label>
         </div>
 
-        <div className={s.scopes}>
-          <label className={s.check}><input type="checkbox" checked disabled /> Leer tarjeta (siempre incluido)</label>
-          <label className={s.check}>
-            <input type="checkbox" checked={allowWrite} onChange={e => { setAllowWrite(e.target.checked); if (!e.target.checked) { setAllowUpload(false); setAck(false); } }} data-testid="agent-scope-write" />
-            Permitir editar datos y links
-          </label>
-          <label className={`${s.check} ${!allowWrite ? s.disabled : ""}`}>
-            <input type="checkbox" checked={allowUpload} disabled={!allowWrite} onChange={e => setAllowUpload(e.target.checked)} data-testid="agent-scope-upload" />
-            Permitir subir foto y banner (requiere editar)
-          </label>
-          {allowWrite && (
-            <label className={`${s.check} ${s.ack}`}>
-              <input type="checkbox" checked={ack} onChange={e => setAck(e.target.checked)} data-testid="agent-ack" />
-              Entiendo que los cambios del agente se publican en la tarjeta sin aprobacion por solicitud.
-            </label>
-          )}
-        </div>
+        <AgentPermissionsEditor draft={draft} onChange={setDraft} sections={sections} canManageCrm={canManageCrm} idPrefix="agent" />
 
         {capReached && <div className={s.errText}>Limite de {MAX_ACTIVE_PER_PROFILE} claves activas alcanzado para este perfil.</div>}
         {formErr && <div className={s.errText} data-testid="agent-create-error">{formErr}</div>}
         <div className={s.actions}>
-          <button type="submit" className={s.btnPrimary} disabled={create.isPending || capReached || (allowWrite && !ack)} data-testid="agent-create-submit">
+          <button type="submit" className={s.btnPrimary} disabled={create.isPending || capReached || (draft.write && !draft.ack)} data-testid="agent-create-submit">
             {create.isPending ? "Creando..." : "Crear clave"}
           </button>
           <span className={s.muted}>{activeForTarget}/{MAX_ACTIVE_PER_PROFILE} activas en este perfil</span>
@@ -307,6 +306,9 @@ Nunca incluyas id, userId, role ni permissions. No accedas a otros datos.`;
                       <code className={s.code}>{c.prefix}...</code>
                       <span>Perfil: {c.targetName}</span>
                       <span>{c.scopes.map(sc => SCOPE_LABEL[sc] ?? sc).join(", ")}</span>
+                      {(c.crmPermissions ?? []).length > 0 && (
+                        <span>CRM: {(c.crmPermissions ?? []).map(cp => `${sections.find(x => x.section === cp.section)?.label ?? cp.section} (${cp.propose ? "leer + proponer" : "leer"})`).join(", ")}</span>
+                      )}
                     </div>
                     <div className={s.meta}>
                       <span>Creada {fmtDate(c.createdAt)} por {c.creatorName}</span>
@@ -314,6 +316,13 @@ Nunca incluyas id, userId, role ni permissions. No accedas a otros datos.`;
                       <span>Ultimo uso: {fmtDate(c.lastUsedAt)}</span>
                     </div>
                   </div>
+                  {st === "active" && editingId !== c.id && (
+                    <button type="button" className={s.btnGhost} onClick={() => setEditingId(c.id)} data-testid={`agent-edit-${c.id}`}>Editar permisos</button>
+                  )}
+                  {st === "active" && editingId === c.id && (
+                    <CredentialPermEdit cred={c} sections={sections} canManageCrm={canManageCrm}
+                      onDone={msg => { setEditingId(null); if (msg) setNotice(msg); }} />
+                  )}
                   {st === "active" && (
                     confirmId === c.id ? (
                       <div className={s.confirm}>
@@ -346,6 +355,8 @@ Nunca incluyas id, userId, role ni permissions. No accedas a otros datos.`;
         <a className={s.linkBtn} href={`${base}/openapi.json`} target="_blank" rel="noopener noreferrer">Abrir openapi.json</a>
       </section>
 
+      {canManageCrm && <AgentProposalsQueue userId={userId} />}
+
       {events.length > 0 && (
         <section className={s.card}>
           <h4 className={s.h4}>Actividad reciente de agentes</h4>
@@ -359,6 +370,54 @@ Nunca incluyas id, userId, role ni permissions. No accedas a otros datos.`;
           </ul>
         </section>
       )}
+    </div>
+  );
+}
+
+function CredentialPermEdit({
+  cred, sections, canManageCrm, onDone,
+}: {
+  cred: AgentCredential;
+  sections: AgentSection[];
+  canManageCrm: boolean;
+  onDone: (msg?: string) => void;
+}) {
+  const qc = useQueryClient();
+  // Initialized once from the credential; polling never overwrites the unsaved draft.
+  const [draft, setDraft] = useState<PermDraft>(() => draftFrom(cred.scopes, cred.crmPermissions));
+  const [err, setErr] = useState("");
+  const update = useUpdateAgentPermissions({ mutation: { gcTime: 0 } });
+
+  const save = () => {
+    setErr("");
+    if (draft.write && !draft.ack) { setErr("Confirma que entiendes que los cambios se publican directamente."); return; }
+    const crmPermissions = canManageCrm ? crmOf(draft, sections) : (cred.crmPermissions ?? []);
+    update.mutate(
+      { id: cred.id, data: { scopes: scopesOf(draft), crmPermissions, acknowledgeDirectEdits: draft.write ? draft.ack : false } },
+      {
+        onSuccess: c => {
+          qc.invalidateQueries({ queryKey: getGetAgentAccessQueryKey() });
+          onDone(`Permisos de "${c.label}" actualizados. La misma clave sigue funcionando; los cambios aplican de inmediato.`);
+        },
+        onError: e => {
+          const st = (e as { status?: number } | null)?.status;
+          setErr(st === 403 ? "No tienes permiso para otorgar esos accesos a este perfil." : errMsg(e, "No se pudieron guardar los permisos."));
+        },
+      },
+    );
+  };
+
+  return (
+    <div className={s.editPanel} data-testid={`agent-edit-panel-${cred.id}`}>
+      <p className={s.hint}>Editar permisos no cambia la clave: el agente sigue usando la misma, sin volver a copiarla.</p>
+      <AgentPermissionsEditor draft={draft} onChange={setDraft} sections={sections} canManageCrm={canManageCrm} idPrefix={`agent-edit-${cred.id}`} />
+      {err && <div className={s.errText} data-testid={`agent-edit-error-${cred.id}`}>{err}</div>}
+      <div className={s.actions}>
+        <button type="button" className={s.btnPrimary} disabled={update.isPending || (draft.write && !draft.ack)} onClick={save} data-testid={`agent-edit-save-${cred.id}`}>
+          {update.isPending ? "Guardando..." : "Guardar permisos"}
+        </button>
+        <button type="button" className={s.btnGhost} disabled={update.isPending} onClick={() => onDone()} data-testid={`agent-edit-cancel-${cred.id}`}>Cancelar</button>
+      </div>
     </div>
   );
 }

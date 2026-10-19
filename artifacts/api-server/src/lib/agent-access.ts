@@ -4,6 +4,7 @@ import { z } from "zod/v4";
 import { getOrCreateCard } from "../routes/card";
 import { ensureAgentAccessStore } from "./agent-access-store";
 import { ObjectStorageService } from "./objectStorage";
+import { AGENT_SECTIONS, crmPermissionsInput, validateCrmGrants } from "./agent-permissions";
 
 type User = { id: string; name: string | null; email: string; role: string; active: boolean; permissions: string[] };
 type Row = Record<string, any>;
@@ -27,6 +28,7 @@ const createInput = z.object({
   scopes: z.array(scope).min(1).max(3).refine(v => new Set(v).size === v.length && v.includes("card:read"), "Incluye lectura y no repitas permisos."),
   expiresInDays: z.number().int().min(1).max(90),
   acknowledgeDirectEdits: z.boolean(),
+  crmPermissions: crmPermissionsInput.optional().default([]),
 }).strict().refine(v => !v.scopes.includes("card:upload") || v.scopes.includes("card:write"), "Subir imágenes requiere permiso de edición.")
   .refine(v => !v.scopes.includes("card:write") || v.acknowledgeDirectEdits, "Confirma que autorizas cambios públicos directos en esta tarjeta.");
 const hash = (token: string) => createHash("sha256").update(token).digest("hex");
@@ -34,6 +36,7 @@ const iso = (v: any) => v ? new Date(v).toISOString() : null;
 export const credentialDto = (r: Row) => ({
   id: r.id, label: r.label, targetUserId: r.target_user_id, targetName: r.target_name,
   creatorName: r.creator_name, scopes: r.scopes, prefix: r.prefix, createdAt: iso(r.created_at)!,
+  crmPermissions: r.crm_permissions ?? [],
   expiresAt: iso(r.expires_at)!, revokedAt: iso(r.revoked_at), lastUsedAt: iso(r.last_used_at),
 });
 const namesSql = `SELECT k.*,coalesce(t.name,t.email) AS target_name,coalesce(c.name,c.email) AS creator_name FROM agent_credentials k
@@ -50,7 +53,7 @@ export async function getAgentAccess(u: User) {
     WHERE ($1::boolean OR e.target_user_id=$2) ORDER BY e.created_at DESC LIMIT 30`, [all, u.id])).rows.map(r => ({
     id: r.id, targetName: r.target_name, credentialLabel: r.credential_label, action: r.action, fields: r.fields, createdAt: iso(r.created_at)!,
   }));
-  return { canChooseEmployee: all, employees, credentials, events };
+  return { canChooseEmployee: all, canManageCrm: all, sections: AGENT_SECTIONS, employees, credentials, events };
 }
 export async function createAgentCredential(u: User, raw: unknown) {
   management(u); await ensureAgentAccessStore();
@@ -59,6 +62,8 @@ export async function createAgentCredential(u: User, raw: unknown) {
   const targetRow = (await pool.query("SELECT * FROM users WHERE id=$1", [data.targetUserId])).rows[0];
   const target = targetRow ? { ...targetRow, permissions: permissions(targetRow.permissions) } as User : undefined;
   if (!target || !canCard(target)) fail(400, "El empleado debe estar activo y tener permiso de tarjetas.");
+  if (data.crmPermissions.some(g => g.read) && !owner(u)) fail(403, "Solo el propietario puede conceder acceso al CRM.");
+  const crm = validateCrmGrants(target, data.crmPermissions);
   if (owner(target) && target.id !== u.id) fail(403, "No puedes delegar la tarjeta de otro propietario.");
   if (owner(target)) {
     const primary = (await pool.query("SELECT user_id FROM business_card WHERE id='default'")).rows[0];
@@ -81,7 +86,9 @@ export async function createAgentCredential(u: User, raw: unknown) {
     const row = (await c.query(`INSERT INTO agent_credentials(id,creator_id,target_user_id,card_id,label,secret_hash,prefix,scopes,expires_at)
       VALUES($1,$2,$3,$4,$5,$6,$7,$8,now()+$9::integer*interval '1 day') RETURNING *`,
     [randomUUID(), u.id, target.id, card.id, data.label, hash(token), token.slice(0, 16), JSON.stringify(data.scopes), data.expiresInDays])).rows[0];
-    await event(c, row, "credential.created", data.scopes);
+    await c.query("UPDATE agent_credentials SET crm_permissions=$2,crm_approver_id=$3 WHERE id=$1", [row.id, JSON.stringify(crm), crm.length ? u.id : null]);
+    row.crm_permissions = crm;
+    await event(c, row, "credential.created", [...data.scopes, ...crm.map(g => `crm:${g.section}:${g.propose ? "propose" : "read"}`)]);
     await c.query("COMMIT");
     return { credential: credentialDto({ ...row, target_name: target.name ?? target.email, creator_name: u.name ?? u.email }), token };
   } catch (e) { await c.query("ROLLBACK"); throw e; } finally { c.release(); }
@@ -99,6 +106,35 @@ export async function revokeAgentCredential(u: User, id: string) {
     return credentialDto({ ...old, ...r });
   } catch (e) { await c.query("ROLLBACK"); throw e; } finally { c.release(); }
 }
+export async function updateAgentPermissions(u: User, id: string, raw: unknown) {
+  management(u); await ensureAgentAccessStore();
+  const data = z.object({
+    scopes: z.array(scope).min(1).max(3).refine(v => v.includes("card:read") && new Set(v).size === v.length),
+    crmPermissions: crmPermissionsInput, acknowledgeDirectEdits: z.boolean(),
+  }).strict().parse(raw);
+  if (data.scopes.includes("card:upload") && !data.scopes.includes("card:write")) fail(400, "Subir imágenes requiere editar.");
+  if (data.scopes.includes("card:write") && !data.acknowledgeDirectEdits) fail(400, "Confirma los cambios públicos directos de la tarjeta.");
+  const c = await pool.connect();
+  try {
+    await c.query("BEGIN");
+    const old = (await c.query(`${namesSql} WHERE k.id=$1 AND ($2::boolean OR k.target_user_id=$3) FOR UPDATE OF k`, [id, owner(u), u.id])).rows[0];
+    if (!old) fail(404, "Acceso no encontrado.");
+    if (old.revoked_at || new Date(old.expires_at).getTime() <= Date.now()) fail(409, "La clave ya no está activa.");
+    const row = (await c.query("SELECT * FROM users WHERE id=$1 FOR SHARE", [old.target_user_id])).rows[0];
+    const target = { ...row, permissions: permissions(row.permissions) } as User;
+    if (!canCard(target)) fail(403, "El empleado ya no tiene permiso de tarjetas.");
+    let crm = old.crm_permissions ?? [];
+    if (owner(u)) crm = validateCrmGrants(target, data.crmPermissions);
+    else if (JSON.stringify(data.crmPermissions) !== JSON.stringify(crm)) fail(403, "Solo el propietario puede editar los permisos del CRM.");
+    const saved = (await c.query(`UPDATE agent_credentials SET scopes=$2,crm_permissions=$3,
+      crm_approver_id=CASE WHEN $4 THEN $5 ELSE crm_approver_id END,
+      permission_version=permission_version+1 WHERE id=$1 RETURNING *`,
+      [id, JSON.stringify(data.scopes), JSON.stringify(crm), owner(u), crm.length ? u.id : null])).rows[0];
+    await event(c, saved, "credential.permissions_updated", [...data.scopes, ...crm.map((g: any) => `crm:${g.section}:${g.propose ? "propose" : "read"}`)]);
+    await c.query("COMMIT");
+    return credentialDto({ ...old, ...saved });
+  } catch (e) { await c.query("ROLLBACK"); throw e; } finally { c.release(); }
+}
 async function event(c: PoolClient, k: Row, action: string, fields: string[]) {
   await c.query(`INSERT INTO agent_card_events(id,credential_id,target_user_id,credential_label,action,fields)
     VALUES($1,$2,$3,$4,$5,$6)`, [randomUUID(), k.id, k.target_user_id, k.label, action, JSON.stringify(fields)]);
@@ -110,14 +146,22 @@ export async function withAgentKey<T>(token: string, required: string, fn: (c: P
   try {
     await c.query("BEGIN");
     const k = (await c.query(`SELECT k.*,t.role AS target_role,t.active AS target_active,t.permissions AS target_permissions,
-      c.role AS creator_role,c.active AS creator_active,c.permissions AS creator_permissions,b.user_id AS bound_user_id
+      c.role AS creator_role,c.active AS creator_active,c.permissions AS creator_permissions,
+      c.name AS creator_name,c.email AS creator_email,t.name AS target_name,t.email AS target_email,
+      a.role AS approver_role,a.active AS approver_active,a.permissions AS approver_permissions,
+      a.name AS approver_name,a.email AS approver_email,b.user_id AS bound_user_id
       FROM agent_credentials k JOIN users t ON t.id=k.target_user_id JOIN users c ON c.id=k.creator_id
+      LEFT JOIN users a ON a.id=k.crm_approver_id
       JOIN business_card b ON b.id=k.card_id WHERE k.secret_hash=$1 FOR UPDATE OF k,b FOR SHARE OF t,c`, [hash(token)])).rows[0];
     if (!k || k.revoked_at || new Date(k.expires_at).getTime() <= Date.now()) fail(401, "Clave vencida, revocada o inválida.");
     const target: User = { id: k.target_user_id, name: "", email: "", role: k.target_role, active: k.target_active, permissions: permissions(k.target_permissions) };
     const creator: User = { id: k.creator_id, name: "", email: "", role: k.creator_role, active: k.creator_active, permissions: permissions(k.creator_permissions) };
     if (!canCard(target) || !canCard(creator) || (!owner(creator) && creator.id !== target.id) || k.bound_user_id !== target.id) fail(401, "El perfil o su autorización ya no están activos.");
-    if (!Array.isArray(k.scopes) || !k.scopes.includes(required)) fail(403, "Esta clave no permite esa operación.");
+    if (required === "crm") {
+      const approver = k.crm_approver_id ? { id: k.crm_approver_id, role: k.approver_role, active: k.approver_active, permissions: permissions(k.approver_permissions) } as User : undefined;
+      if (!approver || !owner(approver) || !Array.isArray(k.crm_permissions) || !k.crm_permissions.some((g: any) => g.read))
+        fail(403, "Esta clave no tiene acceso autorizado al CRM.");
+    } else if (!Array.isArray(k.scopes) || !k.scopes.includes(required)) fail(403, "Esta clave no permite esa operación.");
     const reset = Date.now() - new Date(k.window_started_at).getTime() >= 60_000;
     const count = reset ? cost : k.request_count + cost;
     if (count > 60) fail(429, "Límite temporal alcanzado. Espera un minuto antes de continuar.");

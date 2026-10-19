@@ -15,6 +15,92 @@ tags:
   - name: Storage
     description: Object storage upload and serving endpoints.
 paths:
+  /admin/agent-access/{id}/permissions:
+    patch:
+      operationId: updateAgentPermissions
+      tags: [admin]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/AgentPermissionUpdate"}
+      responses:
+        "200":
+          description: Permissions saved; the same key remains valid
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/AgentCredential"}
+  /admin/agent-access/proposals:
+    get:
+      operationId: getAgentProposals
+      tags: [admin]
+      responses:
+        "200":
+          description: External-agent proposals awaiting or already reviewed by this owner
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: "#/components/schemas/AgentCrmProposal"}}
+  /admin/agent-access/proposals/{id}/{decision}:
+    post:
+      operationId: reviewAgentProposal
+      tags: [admin]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string}}
+        - {name: decision, in: path, required: true, schema: {type: string, enum: [confirm, cancel]}}
+      responses:
+        "200":
+          description: Reviewed proposal
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/AgentCrmProposal"}
+  /agent/crm/records:
+    get:
+      operationId: searchAgentCrmRecords
+      tags: [admin]
+      security: [{AgentCardBearer: []}]
+      parameters:
+        - {name: resource, in: query, required: true, schema: {type: string}}
+        - {name: query, in: query, schema: {type: string, maxLength: 500}}
+        - {name: id, in: query, schema: {type: string, maxLength: 128}}
+        - {name: offset, in: query, schema: {type: integer, minimum: 0, maximum: 10000}}
+      responses:
+        "200":
+          description: Bounded data from the permitted section only
+          content:
+            application/json:
+              schema: {type: object, additionalProperties: true}
+  /agent/crm/proposals:
+    post:
+      operationId: proposeAgentCrmChange
+      tags: [admin]
+      security: [{AgentCardBearer: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AgentCrmActionRequest"
+      responses:
+        "201":
+          description: Pending proposal; requires an owner session to confirm
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/AgentCrmProposal"}
+  /agent/crm/proposals/{id}:
+    get:
+      operationId: getAgentCrmProposal
+      tags: [admin]
+      security: [{AgentCardBearer: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string}}
+      responses:
+        "200":
+          description: Status of this key's proposal
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/AgentCrmProposal"}
   /admin/agent-access:
     get:
       operationId: getAgentAccess
@@ -762,6 +848,57 @@ components:
       type: http
       scheme: bearer
   schemas:
+    AgentCrmActionRequest:
+      type: object
+      additionalProperties: true
+      description: Strict action payload; obtain supported action schemas from /api/agent/openapi.json. Never executes a CRM change.
+    AgentCrmPermission:
+      type: object
+      additionalProperties: false
+      required: [section, read, propose]
+      properties:
+        section: {type: string}
+        read: {type: boolean}
+        propose: {type: boolean}
+    AgentSection:
+      type: object
+      required: [section, label, resources, actions]
+      properties:
+        section: {type: string}
+        label: {type: string}
+        resources: {type: array, items: {type: string}}
+        actions: {type: array, items: {type: string}}
+    AgentPermissionUpdate:
+      type: object
+      additionalProperties: false
+      required: [scopes, crmPermissions, acknowledgeDirectEdits]
+      properties:
+        scopes: {type: array, minItems: 1, maxItems: 3, items: {$ref: "#/components/schemas/AgentCardScope"}}
+        crmPermissions: {type: array, maxItems: 20, items: {$ref: "#/components/schemas/AgentCrmPermission"}}
+        acknowledgeDirectEdits: {type: boolean}
+    AgentCrmProposal:
+      type: object
+      required: [id, kind, label, description, changes, status, expiresAt, createdAt]
+      properties:
+        id: {type: string}
+        kind: {type: string}
+        label: {type: string}
+        description: {type: string}
+        credentialLabel: {type: string}
+        targetName: {type: string}
+        changes:
+          type: array
+          items:
+            type: object
+            required: [field, before, after]
+            properties:
+              field: {type: string}
+              before: {type: string}
+              after: {type: string}
+        status: {type: string}
+        expiresAt: {type: string, format: date-time}
+        createdAt: {type: string, format: date-time}
+        result: {type: [string, "null"]}
     AgentCardScope:
       type: string
       enum: ["card:read", "card:write", "card:upload"]
@@ -776,6 +913,7 @@ components:
       type: object
       required: [id, label, targetUserId, targetName, creatorName, scopes, prefix, createdAt, expiresAt, revokedAt, lastUsedAt]
       properties:
+        crmPermissions: {type: array, items: {$ref: "#/components/schemas/AgentCrmPermission"}}
         id: {type: string}
         label: {type: string}
         targetUserId: {type: string}
@@ -794,6 +932,7 @@ components:
       additionalProperties: false
       required: [targetUserId, label, scopes, expiresInDays, acknowledgeDirectEdits]
       properties:
+        crmPermissions: {type: array, maxItems: 20, items: {$ref: "#/components/schemas/AgentCrmPermission"}}
         targetUserId: {type: string, minLength: 1, maxLength: 128}
         label: {type: string, minLength: 1, maxLength: 100}
         scopes:
@@ -824,6 +963,8 @@ components:
       type: object
       required: [canChooseEmployee, employees, credentials, events]
       properties:
+        canManageCrm: {type: boolean}
+        sections: {type: array, items: {$ref: "#/components/schemas/AgentSection"}}
         canChooseEmployee: {type: boolean}
         employees:
           type: array

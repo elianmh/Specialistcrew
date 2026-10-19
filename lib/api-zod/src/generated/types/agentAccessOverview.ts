@@ -8,8 +8,11 @@
 import type { AgentCardEvent } from './agentCardEvent';
 import type { AgentCredential } from './agentCredential';
 import type { AgentEmployee } from './agentEmployee';
+import type { AgentSection } from './agentSection';
 
 export interface AgentAccessOverview {
+  canManageCrm?: boolean;
+  sections?: AgentSection[];
   canChooseEmployee: boolean;
   employees: AgentEmployee[];
   credentials: AgentCredential[];

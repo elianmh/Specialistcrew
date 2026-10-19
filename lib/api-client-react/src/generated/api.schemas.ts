@@ -5,6 +5,24 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+/**
+ * Strict action payload; obtain supported action schemas from /api/agent/openapi.json. Never executes a CRM change.
+ */
+export interface AgentCrmActionRequest { [key: string]: unknown }
+
+export interface AgentCrmPermission {
+  section: string;
+  read: boolean;
+  propose: boolean;
+}
+
+export interface AgentSection {
+  section: string;
+  label: string;
+  resources: string[];
+  actions: string[];
+}
+
 export type AgentCardScope = typeof AgentCardScope[keyof typeof AgentCardScope];
 
 
@@ -14,6 +32,38 @@ export const AgentCardScope = {
   'card:upload': 'card:upload',
 } as const;
 
+export interface AgentPermissionUpdate {
+  /**
+     * @minItems 1
+     * @maxItems 3
+     */
+  scopes: AgentCardScope[];
+  /** @maxItems 20 */
+  crmPermissions: AgentCrmPermission[];
+  acknowledgeDirectEdits: boolean;
+}
+
+export type AgentCrmProposalChangesItem = {
+  field: string;
+  before: string;
+  after: string;
+};
+
+export interface AgentCrmProposal {
+  id: string;
+  kind: string;
+  label: string;
+  description: string;
+  credentialLabel?: string;
+  targetName?: string;
+  changes: AgentCrmProposalChangesItem[];
+  status: string;
+  expiresAt: string;
+  createdAt: string;
+  /** @nullable */
+  result?: string | null;
+}
+
 export interface AgentEmployee {
   id: string;
   name: string;
@@ -21,6 +71,7 @@ export interface AgentEmployee {
 }
 
 export interface AgentCredential {
+  crmPermissions?: AgentCrmPermission[];
   id: string;
   label: string;
   targetUserId: string;
@@ -37,6 +88,8 @@ export interface AgentCredential {
 }
 
 export interface AgentCredentialCreate {
+  /** @maxItems 20 */
+  crmPermissions?: AgentCrmPermission[];
   /**
      * @minLength 1
      * @maxLength 128
@@ -75,6 +128,8 @@ export interface AgentCardEvent {
 }
 
 export interface AgentAccessOverview {
+  canManageCrm?: boolean;
+  sections?: AgentSection[];
   canChooseEmployee: boolean;
   employees: AgentEmployee[];
   credentials: AgentCredential[];
@@ -1027,6 +1082,25 @@ export interface UploadUrlResponse {
   objectPath: string;
   metadata?: UploadUrlRequest;
 }
+
+export type SearchAgentCrmRecordsParams = {
+resource: string;
+/**
+ * @maxLength 500
+ */
+query?: string;
+/**
+ * @maxLength 128
+ */
+id?: string;
+/**
+ * @minimum 0
+ * @maximum 10000
+ */
+offset?: number;
+};
+
+export type SearchAgentCrmRecords200 = { [key: string]: unknown };
 
 export type SearchCallTargetsParams = {
 kind: SearchCallTargetsKind;

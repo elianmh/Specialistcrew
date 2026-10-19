@@ -1,10 +1,12 @@
 import { Router, type Request, type Response } from "express";
 import { ZodError } from "zod/v4";
 import { requireAuth, requireAdmin } from "../middleware/auth";
-import { AgentAccessError, getAgentAccess, createAgentCredential, revokeAgentCredential } from "../lib/agent-access";
+import { AgentAccessError, getAgentAccess, createAgentCredential, revokeAgentCredential, updateAgentPermissions } from "../lib/agent-access";
+import { AssistantError } from "../lib/assistant/security";
+import { getAgentProposals, reviewAgentProposal } from "../lib/agent-crm";
 
 export function agentError(error: unknown, req: Request, res: Response) {
-  if (error instanceof AgentAccessError) {
+  if (error instanceof AgentAccessError || error instanceof AssistantError) {
     if (error.status === 401) res.set("WWW-Authenticate", 'Bearer realm="employee-card"');
     if (error.status === 429) res.set("Retry-After", "60");
     res.status(error.status).json({ error: error.message }); return;
@@ -21,6 +23,15 @@ router.get("/", async (req, res) => {
 });
 router.post("/", async (req, res) => {
   try { res.status(201).json(await createAgentCredential(req.authedUser!, req.body)); } catch (e) { agentError(e, req, res); }
+});
+router.patch("/:id/permissions", async (req, res) => {
+  try { res.json(await updateAgentPermissions(req.authedUser!, req.params.id as string, req.body)); } catch (e) { agentError(e, req, res); }
+});
+router.get("/proposals", async (req, res) => {
+  try { res.json(await getAgentProposals(req.authedUser!)); } catch (e) { agentError(e, req, res); }
+});
+router.post("/proposals/:id/:decision", async (req, res) => {
+  try { res.json(await reviewAgentProposal(req.authedUser!, req.params.id as string, req.params.decision)); } catch (e) { agentError(e, req, res); }
 });
 router.post("/:id/revoke", async (req, res) => {
   try { res.json(await revokeAgentCredential(req.authedUser!, req.params.id as string)); } catch (e) { agentError(e, req, res); }

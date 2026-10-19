@@ -47,7 +47,7 @@ export async function overview(user: AssistantUser) {
   }
   return { currentUser: { name: user.name, email: user.email }, counts, capabilities: capabilities(user), notice: "Los precios y cambios solo existen si quedaron registrados. No hay historial retroactivo inventado." };
 }
-export async function searchRecords(user: AssistantUser, raw: unknown) {
+export async function searchRecords(user: AssistantUser, raw: unknown, sql: {query: (text: string, values?: any[]) => Promise<{rows: any[]}>} = pool) {
   const args = searchInput.parse(raw);
   const r = RESOURCES[args.resource];
   if (!r) throw new AssistantError(400, "Recurso no disponible.");
@@ -70,9 +70,9 @@ export async function searchRecords(user: AssistantUser, raw: unknown) {
     clauses.push(`"${timeColumn}"${operator}$${values.length}::timestamptz`);
   }
   const where = clauses.length ? ` WHERE ${clauses.join(" AND ")}` : "";
-  const count = (await pool.query(`SELECT count(*)::int AS n FROM "${r.table}"${where}`, values)).rows[0].n;
+  const count = (await sql.query(`SELECT count(*)::int AS n FROM "${r.table}"${where}`, values)).rows[0].n;
   values.push(args.offset ?? 0);
-  const rows = await pool.query(
+  const rows = await sql.query(
     `SELECT ${r.columns.map(c => `"${c}"`).join(",")} FROM "${r.table}"${where} ORDER BY ${timeColumn ? `"${timeColumn}" DESC NULLS LAST,` : ""}"${r.idColumn ?? "id"}" LIMIT 21 OFFSET $${values.length}`, values);
   const records = rows.rows.slice(0, 20);
   const sources = records.map(row => ({

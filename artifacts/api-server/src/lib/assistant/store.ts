@@ -27,6 +27,8 @@ CREATE TABLE IF NOT EXISTS assistant_preferences (
  events jsonb NOT NULL DEFAULT '["new_lead","lead_change","guide_change","form_submission"]',
  created_at timestamptz NOT NULL DEFAULT now()
 );
+ALTER TABLE assistant_actions ADD COLUMN IF NOT EXISTS external_credential_id text;
+ALTER TABLE assistant_actions ADD COLUMN IF NOT EXISTS external_permission_version integer;
 CREATE TABLE IF NOT EXISTS assistant_notifications (
  id text PRIMARY KEY, user_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
  event_key text NOT NULL, permission text NOT NULL, title text NOT NULL, body text NOT NULL, url text NOT NULL,

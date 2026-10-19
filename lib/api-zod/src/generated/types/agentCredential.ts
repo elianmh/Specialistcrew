@@ -6,8 +6,10 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { AgentCardScope } from './agentCardScope';
+import type { AgentCrmPermission } from './agentCrmPermission';
 
 export interface AgentCredential {
+  crmPermissions?: AgentCrmPermission[];
   id: string;
   label: string;
   targetUserId: string;

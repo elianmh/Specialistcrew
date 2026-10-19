@@ -6,8 +6,11 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { AgentCardScope } from './agentCardScope';
+import type { AgentCrmPermission } from './agentCrmPermission';
 
 export interface AgentCredentialCreate {
+  /** @maxItems 20 */
+  crmPermissions?: AgentCrmPermission[];
   /**
      * @minLength 1
      * @maxLength 128
