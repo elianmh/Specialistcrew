@@ -5,6 +5,7 @@
       "@type": ["Organization", "MarketingAgency"],
       "@id": "https://myspecialistcrew.com/#organization",
       "name": "Specialist Crew",
+      "founder": { "@id": "https://myspecialistcrew.com/#founder" },
       "url": "https://myspecialistcrew.com/",
       "logo": "https://myspecialistcrew.com/brand/logo-horizontal.png",
       "image": "https://myspecialistcrew.com/opengraph.jpg",
@@ -33,6 +34,21 @@
           { "@type": "Offer", "itemOffered": { "@id": "https://myspecialistcrew.com/#ai-automation" } }
         ]
       }
+    },
+    {
+      "@type": "Person",
+      "@id": "https://myspecialistcrew.com/#founder",
+      "name": "Elian Madrazo",
+      "jobTitle": "Founder",
+      "url": "https://myspecialistcrew.com/about",
+      "worksFor": { "@id": "https://myspecialistcrew.com/#organization" },
+      "description": "Elian Madrazo is the founder of Specialist Crew. He holds a bachelor's degree in Electronics and pursued studies in Telecommunications and Electronics.",
+      "hasCredential": {
+        "@type": "EducationalOccupationalCredential",
+        "name": "Bachelor's degree in Electronics",
+        "credentialCategory": "Bachelor's degree"
+      },
+      "knowsAbout": ["Electronics", "Telecommunications"]
     },
     {
       "@type": "WebSite",

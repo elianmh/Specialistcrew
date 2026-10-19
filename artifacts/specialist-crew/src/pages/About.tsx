@@ -2,6 +2,7 @@ import { Link } from "wouter";
 import Seo from "../components/Seo";
 import SCLogo from "../components/SCLogo";
 import styles from "../styles/terms.module.css";
+import founder from "../../shared/founder.json";
 
 export default function About() {
   return (
@@ -25,6 +26,10 @@ export default function About() {
           <p className={styles.meta}>Marketing systems built in Fort Myers, Florida and delivered worldwide.</p>
         </div>
         <div className={styles.body}>
+          <section className={styles.section}>
+            <h2>Meet the founder</h2>
+            <p>{founder.description}</p>
+          </section>
           <p className={styles.intro}>
             Specialist Crew LLC is a digital marketing and technology agency that helps businesses
             replace disconnected campaigns and tools with practical systems for attracting prospects,

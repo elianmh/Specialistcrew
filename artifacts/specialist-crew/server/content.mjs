@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import founder from "../shared/founder.json" with { type: "json" };
 import { buildWebDesignPage, webDesignPath } from "./web-design.mjs";
 import { buildAutoDealerPage, autoDealerPath } from "./auto-dealer.mjs";
 import { buildContractorPage, contractorPath } from "./contractor.mjs";
@@ -50,9 +51,12 @@ const pages = {
     ],
   },
   "/about": {
+    path: "/about",
+    structuredData: getStructuredData("/about"),
     title: "About Specialist Crew",
     description: "Learn how Specialist Crew combines marketing, web development, CRM, and AI automation.",
     sections: [
+      ["Meet the founder", founder.description],
       ["A connected approach to growth", "Specialist Crew LLC is a digital marketing and technology agency based in Fort Myers, Florida. We help businesses replace disconnected campaigns and tools with practical systems that attract prospects, capture demand, organize follow-up, and support sales. Our capabilities span paid media, conversion-focused web development, CRM implementation, SEO, analytics, and artificial intelligence automation."],
       ["Why the crew model matters", "Growth rarely depends on a single advertisement or website. Advertising performance depends on the offer and landing experience; conversion depends on trustworthy messaging and fast follow-up; follow-up depends on clean CRM data and useful automation. We consider those dependencies together so decisions in one channel support the entire customer journey instead of creating another isolated tool."],
       ["How engagements work", "Every engagement starts with the client's goals, audience, current systems, and constraints. We identify the highest-leverage gaps, define a practical scope, and document the work in a proposal or service agreement. Depending on the need, the result may be a focused project, an ongoing campaign, or a connected growth system. We communicate directly, use measurable outcomes, and avoid promising results that depend on factors outside our control."],

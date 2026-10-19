@@ -14,7 +14,7 @@ import {
 } from "../shared/structured-data.mjs";
 
 const routes = [
-  "/", "/auto-dealer-marketing", "/meta-ads-fort-myers", "/web-design-fort-myers",
+  "/", "/about", "/auto-dealer-marketing", "/meta-ads-fort-myers", "/web-design-fort-myers",
   "/agencia-de-marketing-fort-myers", "/contractor-marketing-fort-myers",
 ];
 const schemaSelector = 'script[type="application/ld+json"]';
@@ -84,7 +84,7 @@ test("direct loads return the current graph, visible FAQs, canonical and languag
     }
     dom.window.close();
   }
-  for (const path of ["/about", "/faq", "/does-not-exist"]) {
+  for (const path of ["/faq", "/does-not-exist"]) {
     const response = await fetch(`http://127.0.0.1:${address.port}${path}`);
     const dom = new JSDOM(await response.text());
     assert.equal(dom.window.document.querySelectorAll(schemaSelector).length, 0, path);
@@ -156,7 +156,7 @@ test("Wouter transitions replace server graphs, including round trips and browse
       assertHead(document, path);
     }
     assert.equal(dom.window.document, originalDocument, "Navigation must not replace the document");
-    for (const destination of ["/about", "/private", "/without-seo"]) {
+    for (const destination of ["/private", "/without-seo"]) {
       await act(async () => navigate("/agencia-de-marketing-fort-myers"));
       await act(async () => navigate(destination));
       assert.equal(document.querySelectorAll(schemaSelector).length, 0, destination);
@@ -174,4 +174,20 @@ test("JSON-LD serialization cannot close its script element", () => {
   const serialized = serializeStructuredData({ text: "</script><script>alert(1)</script>" });
   assert.ok(!serialized.includes("<"));
   assert.equal(JSON.parse(serialized).text, "</script><script>alert(1)</script>");
+});
+
+test("founder education is visible and agrees with company structured data", () => {
+  const about = getPage("/about");
+  const bio = about.sections.find(([heading]) => heading === "Meet the founder")?.[1];
+  assert.ok(bio?.includes("bachelor's degree in Electronics"));
+  assert.ok(bio?.includes("pursued studies in Telecommunications and Electronics"));
+  for (const path of ["/", "/about"]) {
+    const graph = getStructuredData(path)!["@graph"] as Record<string, any>[];
+    const founder = graph.find(entity => entity["@type"] === "Person")!;
+    const company = graph.find(entity => entity["@id"] === `${SITE_URL}/#organization`)!;
+    assert.equal(founder.description, bio);
+    assert.equal(company.founder["@id"], founder["@id"]);
+    assert.equal(founder.hasCredential.name, "Bachelor's degree in Electronics");
+    assert.equal(founder.hasCredential.issuer, undefined);
+  }
 });

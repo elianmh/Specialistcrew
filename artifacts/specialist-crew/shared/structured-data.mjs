@@ -43,6 +43,19 @@ const services = {
 /** The same content JSON is rendered by the pages and used for their FAQ schema. */
 export function getStructuredData(path) {
   if (path === "/") return home;
+  if (path === "/about") return {
+    "@context": "https://schema.org",
+    "@graph": [
+      ...home["@graph"].filter(entity =>
+        entity["@id"] === `${SITE_URL}/#organization` || entity["@type"] === "Person"),
+      {
+        "@type": "AboutPage", "@id": `${SITE_URL}/about#webpage`,
+        url: `${SITE_URL}/about`, name: "About Specialist Crew",
+        about: [{ "@id": `${SITE_URL}/#organization` }, { "@id": `${SITE_URL}/#founder` }],
+        inLanguage: "en",
+      },
+    ],
+  };
   const service = services[path];
   if (!service) return null;
   const { content, name, serviceType, breadcrumb, lang = "en" } = service;
