@@ -401,7 +401,7 @@ export default function FAQ() {
         title={lang === "es" ? "Preguntas frecuentes | Specialist Crew" : "Frequently Asked Questions | Specialist Crew"}
         description={lang === "es"
           ? "Respuestas sobre Meta Ads, sitios web, SEO, automatización y los sistemas de crecimiento de Specialist Crew."
-          : "Answers about Meta Ads, websites, SEO, automation, and the growth systems Specialist Crew builds for businesses."
+          : "Explore answers about Meta Ads, web design, SEO, CRM, and AI automation, including project scope and the growth systems Specialist Crew builds."
         }
         path="/faq"
       />

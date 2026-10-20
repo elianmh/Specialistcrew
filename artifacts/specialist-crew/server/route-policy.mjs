@@ -10,9 +10,9 @@ export const publicRoutes = [
   { path: "/contact", markdown: true, llms: true },
   { path: "/about", markdown: true, llms: true },
   { path: "/privacy", markdown: true, llms: true },
-  { path: "/faq", markdown: false, llms: true, exception: "FAQ currently has only the React representation." },
-  { path: "/terms", markdown: false, llms: true, exception: "Terms currently has only the React representation." },
-  { path: "/me", markdown: false, llms: false, exception: "Owner business card is public and in the sitemap, but not editorial content in llms.txt." },
+  { path: "/faq", markdown: true, llms: true },
+  { path: "/terms", markdown: true, llms: true },
+  { path: "/me", markdown: true, llms: false, exception: "Owner business card is public and in the sitemap, but not editorial content in llms.txt." },
 ];
 
 // Served by the SPA, but never included in sitemap, llms.txt or Markdown content.

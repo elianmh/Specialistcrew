@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { createAppServer, isSpaRoute } from "./serve.mjs";
-import { getPage } from "./content.mjs";
+import { contentPaths, getPage } from "./content.mjs";
 
 test("recognizes only published SPA routes", () => {
   assert.equal(isSpaRoute("/contact"), true);
@@ -40,6 +40,21 @@ test("serves HTML, Markdown, assets, and real 404 statuses", async (t) => {
   assert.match(homeHtml, /\.js #static-content\s*\{\s*display:\s*none;\s*\}/);
   assert.match(homeHtml, /hreflang="es" href="https:\/\/myspecialistcrew.com\/agencia-de-marketing-fort-myers"/);
   assert.equal((homeHtml.match(/hreflang="en"/g) ?? []).length, 1);
+
+  // All sitemap pages must identify themselves before JavaScript runs.
+  for (const path of contentPaths) {
+    const page = getPage(path);
+    assert.equal(page.path, path);
+    const response = await fetch(`${origin}${path}`);
+    assert.equal(response.status, 200, path);
+    const html = await response.text();
+    const canonicals = [...html.matchAll(/<link rel="canonical" href="([^"]*)"/g)];
+    assert.equal(canonicals.length, 1, path);
+    assert.equal(canonicals[0][1], `https://myspecialistcrew.com${path}`, path);
+    assert.ok(html.includes(`property="og:url" content="https://myspecialistcrew.com${path}"`), path);
+    assert.ok(page.description.length >= 120 && page.description.length <= 160, path);
+    assert.ok(homeHtml.includes(`href="${path}"`), `${path} needs an incoming internal link`);
+  }
 
   for (const path of ["/contact", "/privacy"]) {
     const response = await fetch(`${origin}${path}`);

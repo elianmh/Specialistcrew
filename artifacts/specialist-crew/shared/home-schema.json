@@ -2,7 +2,7 @@
   "@context": "https://schema.org",
   "@graph": [
     {
-      "@type": ["Organization", "MarketingAgency"],
+      "@type": ["Organization", "ProfessionalService"],
       "@id": "https://myspecialistcrew.com/#organization",
       "name": "Specialist Crew",
       "founder": { "@id": "https://myspecialistcrew.com/#founder" },
@@ -64,10 +64,10 @@
       "@id": "https://myspecialistcrew.com/#webpage",
       "url": "https://myspecialistcrew.com/",
       "name": "Meta Ads & Web Design for SWFL | Specialist Crew",
-      "description": "Fort Myers digital marketing agency serving Cape Coral and Southwest Florida with Meta Ads, websites, CRM setup, and AI automation for organized lead generation.",
+      "description": "Digital marketing for SWFL businesses in Fort Myers and Cape Coral: Meta Ads, web design, CRM setup, and AI automation for organized lead generation.",
       "isPartOf": { "@id": "https://myspecialistcrew.com/#website" },
       "about": { "@id": "https://myspecialistcrew.com/#organization" },
-      "primaryImageOfPage": { "url": "https://myspecialistcrew.com/opengraph.jpg" },
+      "primaryImageOfPage": { "@type": "ImageObject", "url": "https://myspecialistcrew.com/opengraph.jpg" },
       "inLanguage": "en-US"
     },
     {

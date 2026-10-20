@@ -9,7 +9,7 @@ export default function About() {
     <div className={styles.page}>
       <Seo
         title="About Specialist Crew | Marketing, Web & AI"
-        description="Learn how Specialist Crew connects paid media, websites, CRM, SEO, and AI automation into practical growth systems."
+        description="Meet Specialist Crew and founder Elian Madrazo. Learn how our SWFL agency connects Meta Ads, web design, CRM, SEO, and AI automation for business growth."
         path="/about"
       />
       <nav className={styles.nav}>

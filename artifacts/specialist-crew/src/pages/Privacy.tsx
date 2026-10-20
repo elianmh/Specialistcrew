@@ -8,7 +8,7 @@ export default function Privacy() {
     <div className={styles.page}>
       <Seo
         title="Privacy Policy | Specialist Crew"
-        description="Learn how Specialist Crew collects, uses, protects, and shares website and client information."
+        description="Learn how Specialist Crew collects, uses, protects, and shares website and client information, including cookies, data retention, and privacy requests."
         path="/privacy"
       />
       <nav className={styles.nav}>

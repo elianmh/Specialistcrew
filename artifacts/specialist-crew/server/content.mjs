@@ -42,7 +42,7 @@ const pages = {
     structuredData: getStructuredData("/"),
     title: "Meta Ads & Web Design for SWFL | Specialist Crew",
     h1: "Digital Marketing Agency for SWFL",
-    description: "Fort Myers digital marketing agency serving Cape Coral and Southwest Florida with Meta Ads, websites, CRM setup, and AI automation for organized lead generation.",
+    description: "Digital marketing for SWFL businesses in Fort Myers and Cape Coral: Meta Ads, web design, CRM setup, and AI automation for organized lead generation.",
     sections: [
       ["What we do", "We design practical growth systems that connect paid advertising, conversion-focused websites, customer relationship management, search visibility, and artificial intelligence automation. Our work is built for established companies and ambitious teams that need a reliable partner to turn attention into qualified leads, appointments, and measurable sales opportunities."],
       ["Core services", "Our services include Meta Ads strategy and management, Google and TikTok advertising, web design and development, landing pages, e-commerce, SEO strategy, CRM setup, lead-generation workflows, AI development, voice agents, ChatGPT and Claude automation, email marketing, branding, analytics, and custom business integrations."],
@@ -54,7 +54,7 @@ const pages = {
     path: "/about",
     structuredData: getStructuredData("/about"),
     title: "About Specialist Crew",
-    description: "Learn how Specialist Crew combines marketing, web development, CRM, and AI automation.",
+    description: "Meet Specialist Crew and founder Elian Madrazo. Learn how our SWFL agency connects Meta Ads, web design, CRM, SEO, and AI automation for business growth.",
     sections: [
       ["Meet the founder", founder.description],
       ["A connected approach to growth", "Specialist Crew LLC is a digital marketing and technology agency based in Fort Myers, Florida. We help businesses replace disconnected campaigns and tools with practical systems that attract prospects, capture demand, organize follow-up, and support sales. Our capabilities span paid media, conversion-focused web development, CRM implementation, SEO, analytics, and artificial intelligence automation."],
@@ -64,8 +64,9 @@ const pages = {
     ],
   },
   "/contact": {
+    path: "/contact",
     title: "Contact Specialist Crew",
-    description: "Contact Specialist Crew about Meta Ads, web design, CRM, SEO, AI, and automation projects.",
+    description: "Tell Specialist Crew what you need: Meta Ads, a high-converting website, SEO, CRM, or AI automation. Start with a practical growth plan.",
     sections: [
       ["Start with your business goal", "Tell us what you are trying to improve, what you have already tried, and where the current process is breaking down. Useful context includes your offer, ideal customer, current website or campaigns, CRM and follow-up process, approximate timeline, and the outcome that would make the project successful. You do not need to know which technology or service is the answer before contacting us."],
       ["What we can discuss", "Specialist Crew can help with Meta Ads, Google Ads, TikTok Ads, conversion-focused websites and landing pages, e-commerce, SEO strategy, CRM setup, lead generation, analytics, branding, email marketing, custom development, AI integrations, voice agents, and workflow automation. When several areas are connected, we can evaluate them as one customer journey."],
@@ -74,13 +75,40 @@ const pages = {
     ],
   },
   "/privacy": {
+    path: "/privacy",
     title: "Privacy Policy — Specialist Crew",
-    description: "How Specialist Crew collects, uses, protects, and shares website and client information.",
+    description: "Learn how Specialist Crew collects, uses, protects, and shares website and client information, including cookies, data retention, and privacy requests.",
     sections: [
       ["Information we collect", "When you contact Specialist Crew, request services, create an account, or use this website, we may collect information you provide such as your name, email address, phone number, company details, project requirements, and messages. We may also collect technical information including browser type, device type, IP address, pages visited, referring source, and interaction data needed to operate, secure, and improve the website."],
       ["How information is used", "We use information to respond to inquiries, prepare proposals, deliver contracted services, manage client relationships, maintain accounts, send service communications, improve website performance, measure marketing effectiveness, prevent abuse, and comply with legal obligations. We do not sell personal information. Marketing messages are sent only where permitted, and recipients may opt out of promotional email."],
       ["Service providers and retention", "Information may be processed by trusted providers that support hosting, authentication, analytics, communication, advertising, payments, and business operations. They receive only the access needed to perform their services and are subject to their own security and privacy obligations. We retain information only for as long as reasonably necessary for the purpose collected, contractual requirements, dispute resolution, security, and applicable law."],
       ["Your choices and contact", "You may ask to access, correct, or delete personal information, subject to legal and operational retention requirements. You can limit cookies through browser settings and unsubscribe from promotional email using the message instructions. Questions or privacy requests may be sent to main@myspecialistcrew.com. Specialist Crew LLC is located in Fort Myers, Florida, USA."],
+    ],
+  },
+  "/faq": {
+    path: "/faq",
+    title: "Frequently Asked Questions | Specialist Crew",
+    description: "Explore answers about Meta Ads, web design, SEO, CRM, and AI automation, including project scope and the growth systems Specialist Crew builds.",
+    sections: [
+      ["Services and project scope", "Find answers about Specialist Crew's advertising, website, SEO, CRM, and automation services. The interactive FAQ includes English and Spanish answers."],
+      ["Discuss your project", "For questions specific to your business, contact Specialist Crew with your goals, current systems, and the services you are considering."],
+    ],
+  },
+  "/terms": {
+    path: "/terms",
+    title: "Terms & Conditions | Specialist Crew",
+    description: "Review the terms and conditions for using Specialist Crew's website and marketing, web development, CRM, and automation services.",
+    sections: [
+      ["Website and services", "These terms apply to using the Specialist Crew LLC website and engaging its digital marketing, web development, CRM, and automation services."],
+      ["Service agreements", "Services are agreed upon in a separate written proposal or service agreement. If these terms conflict with a signed service agreement, the signed agreement prevails."],
+    ],
+  },
+  "/me": {
+    path: "/me",
+    title: "Specialist Crew | Digital Business Card",
+    description: "Connect with Specialist Crew through our digital business card. Find contact details, explore business and social links, and save our contact information.",
+    sections: [
+      ["Connect with Specialist Crew", "Open our digital business card to view contact details, business and social links, and download a contact card."],
     ],
   },
 };
@@ -115,5 +143,5 @@ export function pageToHtml(page) {
   }
   const portfolio = page.portfolio?.length
     ? `<section><h2>Selected website projects</h2>${page.portfolio.map(project => `<article><h3><a href="${escapeHtml(project.url)}" rel="noopener noreferrer">${escapeHtml(project.title)}</a></h3><img src="${escapeHtml(project.image)}" alt="${escapeHtml(project.alt)}" loading="lazy" /><p>${escapeHtml(project.description)}</p></article>`).join("")}</section>` : "";
-  return `<main id="static-content"><h1>${escapeHtml(page.h1 ?? page.title)}</h1><p>${escapeHtml(page.intro ?? page.description)}</p>${sections}${portfolio}<nav aria-label="Company information"><a href="/">Home</a> · <a href="${spanishAgencyPath}" lang="es">Español</a> · <a href="${autoDealerPath}">Auto Dealer Marketing</a> · <a href="${webDesignPath}">Web Design in Fort Myers</a> · <a href="${metaAdsPath}">Meta Ads in Fort Myers</a> · <a href="/about">About</a> · <a href="/contact">Contact</a> · <a href="/faq">FAQ</a> · <a href="/privacy">Privacy</a> · <a href="/llms.txt">AI agent guidance</a></nav></main>`;
+  return `<main id="static-content"><h1>${escapeHtml(page.h1 ?? page.title)}</h1><p>${escapeHtml(page.intro ?? page.description)}</p>${sections}${portfolio}<nav aria-label="Company information"><a href="/">Home</a> · <a href="${spanishAgencyPath}" lang="es">Español</a> · <a href="${autoDealerPath}">Auto Dealer Marketing</a> · <a href="${contractorPath}">Contractor Marketing</a> · <a href="${webDesignPath}">Web Design in Fort Myers</a> · <a href="${metaAdsPath}">Meta Ads in Fort Myers</a> · <a href="/about">About</a> · <a href="/contact">Contact</a> · <a href="/faq">FAQ</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/me">Digital Business Card</a> · <a href="/llms.txt">AI agent guidance</a></nav></main>`;
 }

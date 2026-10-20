@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
+import Seo from "../components/Seo";
 import { CardPreview, type CardPreviewData, type CardPreviewLink } from "../components/CardPreview";
 
 /* ─── vCard download ────────────────────────────────────────── */
@@ -41,11 +42,6 @@ export default function Card() {
       .catch(() => setLoading(false));
   }, [slug]);
 
-  useEffect(() => {
-    if (card) document.title = `${card.name} · ${card.company}`;
-    return () => { document.title = "Specialist Crew"; };
-  }, [card]);
-
   if (loading) return (
     <div style={{ minHeight: "100dvh", background: "#f5f5f5", display: "flex", alignItems: "center", justifyContent: "center" }}>
       <div style={{ width: 40, height: 40, border: "3px solid #FF3C00", borderTopColor: "transparent", borderRadius: "50%", animation: "spin 0.8s linear infinite" }} />
@@ -61,6 +57,11 @@ export default function Card() {
 
   return (
     <div style={{ minHeight: "100dvh", background: "#f0f0f0", display: "flex", justifyContent: "center", fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, sans-serif" }}>
+      <Seo
+        title={`${card.name} · ${card.company}`}
+        description="Connect with Specialist Crew through our digital business card. Find contact details, explore business and social links, and save our contact information."
+        path={slug ? `/em/${encodeURIComponent(slug)}` : "/me"}
+      />
       <div style={{ width: "100%", maxWidth: 460, background: "#fff", minHeight: "100dvh", boxShadow: "0 0 40px rgba(0,0,0,0.12)" }}>
         <CardPreview data={card} onSave={() => downloadVCard(card!)} />
       </div>

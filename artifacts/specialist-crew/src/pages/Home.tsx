@@ -732,7 +732,7 @@ export default function Home() {
     <main className={styles.container} ref={container}>
       <Seo
         title="Meta Ads & Web Design for SWFL | Specialist Crew"
-        description="Fort Myers digital marketing agency serving Cape Coral and Southwest Florida with Meta Ads, websites, CRM setup, and AI automation for organized lead generation."
+        description="Digital marketing for SWFL businesses in Fort Myers and Cape Coral: Meta Ads, web design, CRM setup, and AI automation for organized lead generation."
         path="/"
       />
       {/* Full-screen menu overlay */}

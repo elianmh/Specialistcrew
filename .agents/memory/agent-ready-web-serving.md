@@ -20,3 +20,9 @@ Cloudflare on the published domain can rewrite plaintext email addresses into `/
 **Why:** The published Contact HTML acquired a broken crawlable link that was absent from the source code; this was an edge transformation, not a missing application page.
 
 **How to apply:** Preserve Cloudflare's documented `<!--email_off-->…<!--/email_off-->` exclusions around crawler-visible content containing public email addresses. Diagnose the published HTML as well as the source; do not disguise these false URLs with SPA fallback or unrelated redirects.
+
+Cloudflare also prepends managed content signals and training-crawler restrictions to the published `robots.txt`, even when the origin file only allows crawling and lists the sitemap.
+
+**Why:** SEO audits can report blocked AI bots or inconsistent policies that do not appear anywhere in the repository.
+
+**How to apply:** Compare the live and origin robots responses before editing crawl rules. Keep AI search access separate from training consent; changing the origin alone does not remove Cloudflare-managed restrictions.

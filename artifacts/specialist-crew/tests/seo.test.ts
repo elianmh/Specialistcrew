@@ -19,6 +19,16 @@ const routes = [
 ];
 const schemaSelector = 'script[type="application/ld+json"]';
 
+test("organization schema uses a recognized business type and a typed primary image", () => {
+  for (const path of ["/", "/about"]) {
+    const graph = getStructuredData(path)!["@graph"] as Record<string, any>[];
+    const organization = graph.find(entity => entity["@id"] === `${SITE_URL}/#organization`)!;
+    assert.deepEqual(organization["@type"], ["Organization", "ProfessionalService"]);
+  }
+  const graph = getStructuredData("/")!["@graph"] as Record<string, any>[];
+  assert.equal(graph.find(entity => entity["@type"] === "WebPage")!.primaryImageOfPage["@type"], "ImageObject");
+});
+
 function assertHead(document: Document, path: string) {
   const page = getPage(path);
   const url = `${SITE_URL}${path}`;
