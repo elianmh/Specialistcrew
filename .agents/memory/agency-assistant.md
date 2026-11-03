@@ -9,11 +9,11 @@ The agency assistant is personal to the signed-in staff member and must respect 
 
 **How to apply:** Keep conversations private between accounts. Present the actual target and before/after values before execution; require a dedicated confirmation action, not a conversational “sí”. Recheck permissions and current values when confirming. Send email alerts only to the authenticated recipient's own account address. Clearly distinguish queued email from delivered email. Never fabricate missing historical prices or claim access to unconnected systems.
 
-Employee-owned external agents are a separate delegation boundary: credentials begin with the assigned employee's card only. The owner can explicitly grant additional per-section CRM access.
+Employee-owned external agents are a separate delegation boundary: credentials begin with the assigned employee's card only. The owner can explicitly grant additional per-section CRM access or opt a key into Administrador supremo.
 
-**Why:** The user initially requested hired employees' card agents, then approved CRM access with “mi confirmación antes de cada cambio” and requested adding/removing section permissions on existing keys in the same creation screen. Sharing the agency's global MCP credential would bypass those limits.
+**Why:** The user initially approved CRM access with “mi confirmación antes de cada cambio” and editable section permissions. They later requested an optional “administrador supremo” that can modify the application through the API without asking permission for every change. This is an explicit opt-in exception, not a change to all existing keys or to the internal assistant.
 
-**How to apply:** Keep keys independently revocable; preserve employee card isolation and the employee account's permission ceiling. The owner manages section grants on the existing key. Explicit consent for direct card edits never permits direct CRM writes: each CRM change needs a separate owner confirmation. Removing permissions must also block pending proposals.
+**How to apply:** Keep keys independently revocable. In limited mode preserve employee isolation, permission ceilings and per-change CRM confirmation; card-edit consent alone does not authorize direct CRM changes. Supreme mode requires a separate owner-only, explicit acknowledgement for direct administrative changes and deletions and acts under the granting owner's current authority. Retain the ability to turn it off on the same key. Revocation does not undo completed changes. API key lifecycle remains controlled from the owner's signed-in panel, not by the agent itself. This grants application API functions, not server secrets, arbitrary code execution or Replit-account access.
 
 The user wants reusable service-call guides linked to an opportunity or contact so the reviewed final call summary becomes part of that record's CRM notes.
 

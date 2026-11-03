@@ -9,6 +9,8 @@ import type { AgentCardScope } from './agentCardScope';
 import type { AgentCrmPermission } from './agentCrmPermission';
 
 export interface AgentCredentialCreate {
+  supremeAdmin?: boolean;
+  acknowledgeSupremeAdmin?: boolean;
   /** @maxItems 20 */
   crmPermissions?: AgentCrmPermission[];
   /**

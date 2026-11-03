@@ -9,6 +9,10 @@ import type { AgentCardScope } from './agentCardScope';
 import type { AgentCrmPermission } from './agentCrmPermission';
 
 export interface AgentPermissionUpdate {
+  /** Owner-only full administrative API access without per-change approval. */
+  supremeAdmin?: boolean;
+  /** Explicit acknowledgement required whenever full access is enabled. */
+  acknowledgeSupremeAdmin?: boolean;
   /**
      * @minItems 1
      * @maxItems 3

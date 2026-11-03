@@ -13,6 +13,8 @@ export const agentCredentialsTable = pgTable("agent_credentials", {
   crmPermissions: jsonb("crm_permissions").notNull().default([]).$type<{section: string; read: boolean; propose: boolean}[]>(),
   crmApproverId: text("crm_approver_id").references(() => usersTable.id, { onDelete: "cascade" }),
   permissionVersion: integer("permission_version").notNull().default(1),
+  supremeAdmin: integer("supreme_admin_flag").notNull().default(0),
+  supremeOwnerId: text("supreme_owner_id").references(() => usersTable.id, { onDelete: "cascade" }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   revokedAt: timestamp("revoked_at", { withTimezone: true }),

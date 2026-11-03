@@ -19,11 +19,12 @@ router.get("/openapi.json", (_req, res) => {
     "403": { description: "Required scope missing." }, "409": { description: "Public link already in use." }, "429": { description: "Rate limited, retry after 60 seconds." } };
   res.json({
     openapi: "3.1.0", info: { title: "Specialist Crew — Employee Card Agent API", version: "1.0.0",
-      description: "An independently revocable key accesses one assigned employee card. CRM access is disabled by default and requires explicit, owner-managed section permissions. CRM writes only create proposals; the owner must confirm each change in the panel. Card edits remain direct only with card:write. Keys cannot edit their own permissions or approve changes. Obtain and edit permissions in Mi Tarjeta Digital > API y agentes. 60 request units/minute per key; image uploads cost 12 units." },
+      description: "Default access is limited to the assigned card and optional CRM read/propose grants. Limited CRM changes require owner approval. The owner may explicitly enable supremeAdmin: that key executes administrative API operations under /api/agent/control without per-change approval. Use /control/identity and /control/openapi.yaml with the Bearer key. Keys cannot manage their own access lifecycle. No code execution, SQL or server secrets. 60 request units/minute per key." },
     servers: [{ url: "/api/agent" }], security: [{ EmployeeCardKey: [] }],
     components: { securitySchemes: { EmployeeCardKey: { type: "http", scheme: "bearer" } },
       schemas: { Card: cardSchema, CardUpdate: inputSchema, CrmAction: crm.actionSchema } },
     "x-crm-sections": crm.sections,
+    "x-supreme-admin": { baseUrl: "/api/agent/control", identity: "/api/agent/control/identity", contract: "/api/agent/control/openapi.yaml", approvalRequired: false, ownerOptInRequired: true, excluded: ["API key lifecycle", "authentication sessions", "server secrets", "code execution"] },
     paths: {
       "/crm/records": { get: {
         operationId: "searchPermittedCrmRecords", summary: "Read a permitted resource. Requires an explicit per-section read permission.",

@@ -5,13 +5,15 @@ export type PermDraft = {
   write: boolean;
   upload: boolean;
   ack: boolean;
+  supreme: boolean;
+  supremeAck: boolean;
   crm: Record<string, { read: boolean; propose: boolean }>;
 };
 
-export function draftFrom(scopes: readonly string[], crm: AgentCrmPermission[] | undefined): PermDraft {
+export function draftFrom(scopes: readonly string[], crm: AgentCrmPermission[] | undefined, supreme = false): PermDraft {
   const map: PermDraft["crm"] = {};
   for (const p of crm ?? []) map[p.section] = { read: p.read || p.propose, propose: p.propose };
-  return { write: scopes.includes("card:write"), upload: scopes.includes("card:upload"), ack: false, crm: map };
+  return { write: scopes.includes("card:write"), upload: scopes.includes("card:upload"), ack: false, crm: map, supreme, supremeAck: false };
 }
 
 export function scopesOf(d: PermDraft): AgentCardScope[] {
@@ -46,6 +48,26 @@ export default function AgentPermissionsEditor({
 
   return (
     <div className={s.scopes}>
+      {canManageCrm && (
+        <div className={s.errorBox}>
+          <label className={s.check}>
+            <input type="checkbox" checked={draft.supreme}
+              data-testid={`${idPrefix}-supreme`}
+              onChange={e => onChange({ ...draft, supreme: e.target.checked, supremeAck: false })} />
+            <strong>Administrador supremo — acceso total sin aprobación</strong>
+          </label>
+          <p className={s.hint}>Actúa con tus permisos de propietario sobre las funciones API del panel: CRM, usuarios, precios, formularios, contenido y borrados. Los cambios se ejecutan al instante. No da acceso al código, secretos ni a Replit. Las claves se gestionan solo desde tu sesión en el panel.</p>
+          {draft.supreme && (
+            <label className={s.check}>
+              <input type="checkbox" checked={draft.supremeAck}
+                data-testid={`${idPrefix}-supreme-ack`}
+                onChange={e => onChange({ ...draft, supremeAck: e.target.checked })} />
+              Autorizo acceso administrativo total, incluidos cambios y borrados sin pedirme confirmación. Revocar la clave no deshace los cambios.
+            </label>
+          )}
+        </div>
+      )}
+      {draft.supreme && <p className={s.hint}>Modo supremo activo. Usa /api/agent/control con esta misma clave. Los permisos limitados de abajo no restringen esa ruta.</p>}
       <div className={s.lbl}>Tarjeta digital</div>
       <label className={s.check}><input type="checkbox" checked disabled /> Leer tarjeta (siempre incluido)</label>
       <label className={s.check}>
@@ -70,7 +92,7 @@ export default function AgentPermissionsEditor({
       {canManageCrm && sections.length > 0 && (
         <div className={s.crmBlock} data-testid={`${idPrefix}-crm`}>
           <div className={s.lbl}>Secciones del CRM (solo propietario)</div>
-          <p className={s.hint}>Leer permite consultar registros. Proponer crea solicitudes que tu debes confirmar; el agente nunca aplica cambios por si solo.</p>
+          <p className={s.hint}>En modo limitado, Leer permite consultar y Proponer requiere tu confirmación. Administrador supremo usa la ruta de control para cambios directos, sin estos límites por sección.</p>
           <div className={s.crmList}>
             {sections.map(sec => {
               const v = draft.crm[sec.section] ?? { read: false, propose: false };

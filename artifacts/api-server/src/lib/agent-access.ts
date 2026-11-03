@@ -29,6 +29,8 @@ const createInput = z.object({
   expiresInDays: z.number().int().min(1).max(90),
   acknowledgeDirectEdits: z.boolean(),
   crmPermissions: crmPermissionsInput.optional().default([]),
+  supremeAdmin: z.boolean().optional().default(false),
+  acknowledgeSupremeAdmin: z.boolean().optional().default(false),
 }).strict().refine(v => !v.scopes.includes("card:upload") || v.scopes.includes("card:write"), "Subir imágenes requiere permiso de edición.")
   .refine(v => !v.scopes.includes("card:write") || v.acknowledgeDirectEdits, "Confirma que autorizas cambios públicos directos en esta tarjeta.");
 const hash = (token: string) => createHash("sha256").update(token).digest("hex");
@@ -37,6 +39,7 @@ export const credentialDto = (r: Row) => ({
   id: r.id, label: r.label, targetUserId: r.target_user_id, targetName: r.target_name,
   creatorName: r.creator_name, scopes: r.scopes, prefix: r.prefix, createdAt: iso(r.created_at)!,
   crmPermissions: r.crm_permissions ?? [],
+  supremeAdmin: r.supreme_admin_flag === 1,
   expiresAt: iso(r.expires_at)!, revokedAt: iso(r.revoked_at), lastUsedAt: iso(r.last_used_at),
 });
 const namesSql = `SELECT k.*,coalesce(t.name,t.email) AS target_name,coalesce(c.name,c.email) AS creator_name FROM agent_credentials k
@@ -58,6 +61,8 @@ export async function getAgentAccess(u: User) {
 export async function createAgentCredential(u: User, raw: unknown) {
   management(u); await ensureAgentAccessStore();
   const data = createInput.parse(raw);
+  if (data.supremeAdmin && !owner(u)) fail(403, "Solo el propietario puede activar Administrador supremo.");
+  if (data.supremeAdmin && !data.acknowledgeSupremeAdmin) fail(400, "Confirma que autorizas acceso administrativo total y cambios sin aprobación.");
   if (!owner(u) && data.targetUserId !== u.id) fail(403, "Solo puedes crear accesos para tu propia tarjeta.");
   const targetRow = (await pool.query("SELECT * FROM users WHERE id=$1", [data.targetUserId])).rows[0];
   const target = targetRow ? { ...targetRow, permissions: permissions(targetRow.permissions) } as User : undefined;
@@ -87,8 +92,10 @@ export async function createAgentCredential(u: User, raw: unknown) {
       VALUES($1,$2,$3,$4,$5,$6,$7,$8,now()+$9::integer*interval '1 day') RETURNING *`,
     [randomUUID(), u.id, target.id, card.id, data.label, hash(token), token.slice(0, 16), JSON.stringify(data.scopes), data.expiresInDays])).rows[0];
     await c.query("UPDATE agent_credentials SET crm_permissions=$2,crm_approver_id=$3 WHERE id=$1", [row.id, JSON.stringify(crm), crm.length ? u.id : null]);
+    await c.query("UPDATE agent_credentials SET supreme_admin_flag=$2,supreme_owner_id=$3 WHERE id=$1", [row.id, data.supremeAdmin ? 1 : 0, data.supremeAdmin ? u.id : null]);
+    row.supreme_admin_flag = data.supremeAdmin ? 1 : 0;
     row.crm_permissions = crm;
-    await event(c, row, "credential.created", [...data.scopes, ...crm.map(g => `crm:${g.section}:${g.propose ? "propose" : "read"}`)]);
+    await event(c, row, "credential.created", [...data.scopes, ...crm.map(g => `crm:${g.section}:${g.propose ? "propose" : "read"}`), ...(data.supremeAdmin ? ["admin:full:direct"] : [])]);
     await c.query("COMMIT");
     return { credential: credentialDto({ ...row, target_name: target.name ?? target.email, creator_name: u.name ?? u.email }), token };
   } catch (e) { await c.query("ROLLBACK"); throw e; } finally { c.release(); }
@@ -111,6 +118,8 @@ export async function updateAgentPermissions(u: User, id: string, raw: unknown) 
   const data = z.object({
     scopes: z.array(scope).min(1).max(3).refine(v => v.includes("card:read") && new Set(v).size === v.length),
     crmPermissions: crmPermissionsInput, acknowledgeDirectEdits: z.boolean(),
+    supremeAdmin: z.boolean().optional(),
+    acknowledgeSupremeAdmin: z.boolean().optional().default(false),
   }).strict().parse(raw);
   if (data.scopes.includes("card:upload") && !data.scopes.includes("card:write")) fail(400, "Subir imágenes requiere editar.");
   if (data.scopes.includes("card:write") && !data.acknowledgeDirectEdits) fail(400, "Confirma los cambios públicos directos de la tarjeta.");
@@ -119,6 +128,9 @@ export async function updateAgentPermissions(u: User, id: string, raw: unknown) 
     await c.query("BEGIN");
     const old = (await c.query(`${namesSql} WHERE k.id=$1 AND ($2::boolean OR k.target_user_id=$3) FOR UPDATE OF k`, [id, owner(u), u.id])).rows[0];
     if (!old) fail(404, "Acceso no encontrado.");
+    const supremeAdmin = data.supremeAdmin ?? old.supreme_admin_flag === 1;
+    if (!owner(u) && (supremeAdmin || old.supreme_admin_flag === 1)) fail(403, "Solo el propietario puede editar un acceso supremo.");
+    if (supremeAdmin && !data.acknowledgeSupremeAdmin) fail(400, "Confirma que autorizas acceso administrativo total y cambios sin aprobación.");
     if (old.revoked_at || new Date(old.expires_at).getTime() <= Date.now()) fail(409, "La clave ya no está activa.");
     const row = (await c.query("SELECT * FROM users WHERE id=$1 FOR SHARE", [old.target_user_id])).rows[0];
     const target = { ...row, permissions: permissions(row.permissions) } as User;
@@ -128,9 +140,10 @@ export async function updateAgentPermissions(u: User, id: string, raw: unknown) 
     else if (JSON.stringify(data.crmPermissions) !== JSON.stringify(crm)) fail(403, "Solo el propietario puede editar los permisos del CRM.");
     const saved = (await c.query(`UPDATE agent_credentials SET scopes=$2,crm_permissions=$3,
       crm_approver_id=CASE WHEN $4 THEN $5 ELSE crm_approver_id END,
+      supreme_admin_flag=$6,supreme_owner_id=$7,
       permission_version=permission_version+1 WHERE id=$1 RETURNING *`,
-      [id, JSON.stringify(data.scopes), JSON.stringify(crm), owner(u), crm.length ? u.id : null])).rows[0];
-    await event(c, saved, "credential.permissions_updated", [...data.scopes, ...crm.map((g: any) => `crm:${g.section}:${g.propose ? "propose" : "read"}`)]);
+      [id, JSON.stringify(data.scopes), JSON.stringify(crm), owner(u), crm.length ? u.id : null, supremeAdmin ? 1 : 0, supremeAdmin ? u.id : null])).rows[0];
+    await event(c, saved, "credential.permissions_updated", [...data.scopes, ...crm.map((g: any) => `crm:${g.section}:${g.propose ? "propose" : "read"}`), ...(supremeAdmin ? ["admin:full:direct"] : [])]);
     await c.query("COMMIT");
     return credentialDto({ ...old, ...saved });
   } catch (e) { await c.query("ROLLBACK"); throw e; } finally { c.release(); }
@@ -157,7 +170,12 @@ export async function withAgentKey<T>(token: string, required: string, fn: (c: P
     const target: User = { id: k.target_user_id, name: "", email: "", role: k.target_role, active: k.target_active, permissions: permissions(k.target_permissions) };
     const creator: User = { id: k.creator_id, name: "", email: "", role: k.creator_role, active: k.creator_active, permissions: permissions(k.creator_permissions) };
     if (!canCard(target) || !canCard(creator) || (!owner(creator) && creator.id !== target.id) || k.bound_user_id !== target.id) fail(401, "El perfil o su autorización ya no están activos.");
-    if (required === "crm") {
+    if (required === "admin:full") {
+      if (k.supreme_admin_flag !== 1 || !k.supreme_owner_id) fail(403, "Esta clave no tiene Administrador supremo.");
+      const row = (await c.query("SELECT * FROM users WHERE id=$1 FOR SHARE", [k.supreme_owner_id])).rows[0];
+      if (!row || !owner({ ...row, permissions: permissions(row.permissions) } as User)) fail(403, "El propietario que autorizó esta clave ya no tiene acceso total.");
+      k.supremeOwner = { id: row.id, name: row.name, email: row.email, role: row.role, active: row.active, permissions: [] };
+    } else if (required === "crm") {
       const approver = k.crm_approver_id ? { id: k.crm_approver_id, role: k.approver_role, active: k.approver_active, permissions: permissions(k.approver_permissions) } as User : undefined;
       if (!approver || !owner(approver) || !Array.isArray(k.crm_permissions) || !k.crm_permissions.some((g: any) => g.read))
         fail(403, "Esta clave no tiene acceso autorizado al CRM.");

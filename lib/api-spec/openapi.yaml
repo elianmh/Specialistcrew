@@ -873,6 +873,8 @@ components:
       additionalProperties: false
       required: [scopes, crmPermissions, acknowledgeDirectEdits]
       properties:
+        supremeAdmin: {type: boolean, description: "Owner-only full administrative API access without per-change approval."}
+        acknowledgeSupremeAdmin: {type: boolean, description: "Explicit acknowledgement required whenever full access is enabled."}
         scopes: {type: array, minItems: 1, maxItems: 3, items: {$ref: "#/components/schemas/AgentCardScope"}}
         crmPermissions: {type: array, maxItems: 20, items: {$ref: "#/components/schemas/AgentCrmPermission"}}
         acknowledgeDirectEdits: {type: boolean}
@@ -913,6 +915,7 @@ components:
       type: object
       required: [id, label, targetUserId, targetName, creatorName, scopes, prefix, createdAt, expiresAt, revokedAt, lastUsedAt]
       properties:
+        supremeAdmin: {type: boolean}
         crmPermissions: {type: array, items: {$ref: "#/components/schemas/AgentCrmPermission"}}
         id: {type: string}
         label: {type: string}
@@ -932,6 +935,8 @@ components:
       additionalProperties: false
       required: [targetUserId, label, scopes, expiresInDays, acknowledgeDirectEdits]
       properties:
+        supremeAdmin: {type: boolean, default: false}
+        acknowledgeSupremeAdmin: {type: boolean, default: false}
         crmPermissions: {type: array, maxItems: 20, items: {$ref: "#/components/schemas/AgentCrmPermission"}}
         targetUserId: {type: string, minLength: 1, maxLength: 128}
         label: {type: string, minLength: 1, maxLength: 100}

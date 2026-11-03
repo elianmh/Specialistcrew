@@ -11,6 +11,7 @@ import {
 } from "./middlewares/clerkProxyMiddleware";
 import router from "./routes";
 import agentCardRouter from "./routes/agent-card";
+import { createAgentControlRouter } from "./routes/agent-control";
 import { sitemapHandler } from "./routes/sitemap";
 import { logger } from "./lib/logger";
 
@@ -43,6 +44,7 @@ app.use(express.urlencoded({ extended: true, limit: "20mb" }));
 
 // These narrowly scoped external credentials are not Clerk session JWTs.
 // Management and every other administrator endpoint still use Clerk below.
+app.use("/api/agent/control", createAgentControlRouter(router));
 app.use("/api/agent", agentCardRouter);
 
 app.use(

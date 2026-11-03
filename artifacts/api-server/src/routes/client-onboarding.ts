@@ -21,6 +21,10 @@ const router = Router();
 const attempts = new Map<string, { count: number; until: number }>();
 
 async function requireVerifiedIdentity(req: Request, res: Response, next: NextFunction): Promise<void> {
+  if (req.supremeAgent && req.authedUser?.id === req.supremeAgent.ownerId) {
+    res.locals.verifiedEmails = [req.authedUser.email.toLowerCase()];
+    next(); return;
+  }
   const auth = getAuth(req);
   if (!auth.userId) { res.status(401).json({ error: "Crea tu cuenta o inicia sesión para continuar." }); return; }
   const clerkUser = await clerkClient.users.getUser(auth.userId);

@@ -23,6 +23,8 @@ export function ensureAgentAccessStore() {
         ALTER TABLE agent_credentials ADD COLUMN IF NOT EXISTS crm_permissions jsonb NOT NULL DEFAULT '[]';
         ALTER TABLE agent_credentials ADD COLUMN IF NOT EXISTS crm_approver_id text REFERENCES users(id) ON DELETE CASCADE;
         ALTER TABLE agent_credentials ADD COLUMN IF NOT EXISTS permission_version integer NOT NULL DEFAULT 1;
+        ALTER TABLE agent_credentials ADD COLUMN IF NOT EXISTS supreme_admin_flag integer NOT NULL DEFAULT 0;
+        ALTER TABLE agent_credentials ADD COLUMN IF NOT EXISTS supreme_owner_id text REFERENCES users(id) ON DELETE CASCADE;
         CREATE TABLE IF NOT EXISTS agent_card_events (
           id text PRIMARY KEY, credential_id text REFERENCES agent_credentials(id) ON DELETE SET NULL,
           target_user_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,

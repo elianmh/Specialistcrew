@@ -34,6 +34,7 @@ async function maybeNotify(event: "signup" | "signin", user: { name: string | nu
 declare global {
   namespace Express {
     interface Request {
+      supremeAgent?: { credentialId: string; ownerId: string };
       authedUser?: {
         id: string;
         email: string;
@@ -115,6 +116,9 @@ async function resolveClerkUser(clerkUserId: string) {
 
 export async function requireAuth(req: Request, res: Response, next: NextFunction) {
   try {
+    if (req.supremeAgent && req.authedUser?.id === req.supremeAgent.ownerId) {
+      next(); return;
+    }
     // ── Web / Clerk mobile path ──────────────────────────────────────────
     const auth = getAuth(req);
     if (auth?.userId) {

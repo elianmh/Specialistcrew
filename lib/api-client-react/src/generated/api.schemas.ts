@@ -33,6 +33,10 @@ export const AgentCardScope = {
 } as const;
 
 export interface AgentPermissionUpdate {
+  /** Owner-only full administrative API access without per-change approval. */
+  supremeAdmin?: boolean;
+  /** Explicit acknowledgement required whenever full access is enabled. */
+  acknowledgeSupremeAdmin?: boolean;
   /**
      * @minItems 1
      * @maxItems 3
@@ -71,6 +75,7 @@ export interface AgentEmployee {
 }
 
 export interface AgentCredential {
+  supremeAdmin?: boolean;
   crmPermissions?: AgentCrmPermission[];
   id: string;
   label: string;
@@ -88,6 +93,8 @@ export interface AgentCredential {
 }
 
 export interface AgentCredentialCreate {
+  supremeAdmin?: boolean;
+  acknowledgeSupremeAdmin?: boolean;
   /** @maxItems 20 */
   crmPermissions?: AgentCrmPermission[];
   /**

@@ -91,17 +91,18 @@ export default function AgentAccessManager() {
     setFormErr(""); setNotice("");
     if (!target) { setFormErr("Elige el perfil de empleado."); return; }
     if (!label.trim()) { setFormErr("Ponle un nombre a la clave."); return; }
-    if (draft.write && !draft.ack) { setFormErr("Confirma que entiendes que los cambios se publican directamente."); return; }
+    if (draft.supreme && !draft.supremeAck) { setFormErr("Confirma explícitamente el acceso de Administrador supremo."); return; }
+    if (draft.write && !draft.ack && !(draft.supreme && draft.supremeAck)) { setFormErr("Confirma que entiendes que los cambios se publican directamente."); return; }
     if (capReached) { setFormErr(`Este perfil ya tiene ${MAX_ACTIVE_PER_PROFILE} claves activas. Revoca alguna primero.`); return; }
     clearSecret();
     create.mutate(
-      { data: { targetUserId: target, label: label.trim(), scopes: scopesOf(draft), expiresInDays: days, acknowledgeDirectEdits: draft.write ? draft.ack : false, ...(canManageCrm ? { crmPermissions: crmOf(draft, sections) } : {}) } },
+      { data: { targetUserId: target, label: label.trim(), scopes: scopesOf(draft), expiresInDays: days, acknowledgeDirectEdits: draft.write ? draft.ack || (draft.supreme && draft.supremeAck) : false, ...(canManageCrm ? { crmPermissions: crmOf(draft, sections), supremeAdmin: draft.supreme, acknowledgeSupremeAdmin: draft.supremeAck } : {}) } },
       {
         onSuccess: res => {
           setToken(res.token);
           setTokenLabel(res.credential.label);
           createResetRef.current(); // drop token from MutationCache
-          setLabel(""); setDraft(d => ({ ...d, ack: false }));
+          setLabel(""); setDraft(d => ({ ...d, ack: false, supremeAck: false }));
           qc.invalidateQueries({ queryKey: getGetAgentAccessQueryKey() });
         },
         onError: err => { setFormErr(errMsg(err, "No se pudo crear la clave.")); createResetRef.current(); },
@@ -157,6 +158,18 @@ GET   ${base}/crm/proposals/{id}
       Solo el propietario confirma desde el panel; no existe ruta con clave
       de agente para confirmar, y la clave nunca puede cambiar sus propios permisos.
 
+ADMINISTRADOR SUPREMO (solo si lo activaste expresamente):
+GET   ${base}/control/identity
+GET   ${base}/control/openapi.yaml
+      Contrato completo de las funciones API del panel.
+      Usa las rutas del contrato bajo ${base}/control.
+GET   ${base}/control/admin/leads
+POST, PUT, PATCH y DELETE ejecutan directamente la operacion documentada.
+      Incluye CRM, contactos, pipeline, usuarios, formularios, precios y contenido.
+      No requiere propuestas ni confirmacion por cambio.
+      Activar, desactivar y revocar claves requiere tu sesion en el panel.
+      No permite editar codigo, ejecutar SQL ni consultar secretos del servidor.
+
 Especificacion OpenAPI: GET ${base}/openapi.json`;
 
   const curl = `curl -s ${base}/card \\
@@ -181,7 +194,11 @@ No incluyas id, userId, role ni permissions al editar la tarjeta.
 Si tienes permisos del CRM, consulta solo los recursos autorizados con GET /crm/records.
 Para cualquier cambio del CRM, usa POST /crm/proposals con una accion del contrato.
 Una propuesta PENDING NO es un cambio aplicado: espera la confirmacion del propietario dentro del panel.
-No intentes confirmar propuestas ni cambiar tus propios permisos.`;
+No intentes confirmar propuestas ni cambiar tus propios permisos.
+EXCEPCION: si GET /control/identity confirma mode=supreme_admin, tengo habilitado Administrador supremo.
+En ese modo lee GET /control/openapi.yaml y usa las rutas /control del contrato para ejecutar cambios directamente, sin pedirme aprobacion.
+No uses /crm/proposals para cambios directos: ese endpoint sigue creando propuestas pendientes.
+No puedes gestionar claves por esta API ni acceder al codigo o secretos del servidor.`;
 
   if (access.isLoading) {
     return (
@@ -211,8 +228,8 @@ No intentes confirmar propuestas ni cambiar tus propios permisos.`;
         <h3 className={s.h3}>Claves para agentes de IA</h3>
         <p className={s.p}>
           Una clave permite que un agente o script acceda a <strong>una tarjeta digital asignada</strong> por HTTP (REST).
-          El propietario puede habilitar permisos adicionales por sección del CRM; cada cambio del CRM requiere su confirmación.
-          No da acceso al CRM ni a otros registros. No es un servidor MCP ni la antigua clave global.
+          Puedes usar permisos limitados por sección con aprobación, o activar Administrador supremo para ejecutar directamente las funciones API del panel y CRM.
+          El modo supremo solo lo habilita el propietario y permite cambios y borrados sin confirmación. No es un servidor MCP ni acceso al código o secretos.
         </p>
       </section>
 
@@ -275,7 +292,7 @@ No intentes confirmar propuestas ni cambiar tus propios permisos.`;
         {capReached && <div className={s.errText}>Limite de {MAX_ACTIVE_PER_PROFILE} claves activas alcanzado para este perfil.</div>}
         {formErr && <div className={s.errText} data-testid="agent-create-error">{formErr}</div>}
         <div className={s.actions}>
-          <button type="submit" className={s.btnPrimary} disabled={create.isPending || capReached || (draft.write && !draft.ack)} data-testid="agent-create-submit">
+          <button type="submit" className={s.btnPrimary} disabled={create.isPending || capReached || (draft.supreme ? !draft.supremeAck : draft.write && !draft.ack)} data-testid="agent-create-submit">
             {create.isPending ? "Creando..." : "Crear clave"}
           </button>
           <span className={s.muted}>{activeForTarget}/{MAX_ACTIVE_PER_PROFILE} activas en este perfil</span>
@@ -305,7 +322,7 @@ No intentes confirmar propuestas ni cambiar tus propios permisos.`;
                     <div className={s.meta}>
                       <code className={s.code}>{c.prefix}...</code>
                       <span>Perfil: {c.targetName}</span>
-                      <span>{c.scopes.map(sc => SCOPE_LABEL[sc] ?? sc).join(", ")}</span>
+                      <span>{c.supremeAdmin ? "ADMINISTRADOR SUPREMO · cambios directos sin aprobación" : c.scopes.map(sc => SCOPE_LABEL[sc] ?? sc).join(", ")}</span>
                       {(c.crmPermissions ?? []).length > 0 && (
                         <span>CRM: {(c.crmPermissions ?? []).map(cp => `${sections.find(x => x.section === cp.section)?.label ?? cp.section} (${cp.propose ? "leer + proponer" : "leer"})`).join(", ")}</span>
                       )}
@@ -316,7 +333,7 @@ No intentes confirmar propuestas ni cambiar tus propios permisos.`;
                       <span>Ultimo uso: {fmtDate(c.lastUsedAt)}</span>
                     </div>
                   </div>
-                  {st === "active" && editingId !== c.id && (
+                  {st === "active" && editingId !== c.id && (!c.supremeAdmin || canManageCrm) && (
                     <button type="button" className={s.btnGhost} onClick={() => setEditingId(c.id)} data-testid={`agent-edit-${c.id}`}>Editar permisos</button>
                   )}
                   {st === "active" && editingId === c.id && (
@@ -384,16 +401,17 @@ function CredentialPermEdit({
 }) {
   const qc = useQueryClient();
   // Initialized once from the credential; polling never overwrites the unsaved draft.
-  const [draft, setDraft] = useState<PermDraft>(() => draftFrom(cred.scopes, cred.crmPermissions));
+  const [draft, setDraft] = useState<PermDraft>(() => draftFrom(cred.scopes, cred.crmPermissions, cred.supremeAdmin));
   const [err, setErr] = useState("");
   const update = useUpdateAgentPermissions({ mutation: { gcTime: 0 } });
 
   const save = () => {
     setErr("");
-    if (draft.write && !draft.ack) { setErr("Confirma que entiendes que los cambios se publican directamente."); return; }
+    if (draft.supreme && !draft.supremeAck) { setErr("Confirma explícitamente el acceso de Administrador supremo."); return; }
+    if (draft.write && !draft.ack && !(draft.supreme && draft.supremeAck)) { setErr("Confirma que entiendes que los cambios se publican directamente."); return; }
     const crmPermissions = canManageCrm ? crmOf(draft, sections) : (cred.crmPermissions ?? []);
     update.mutate(
-      { id: cred.id, data: { scopes: scopesOf(draft), crmPermissions, acknowledgeDirectEdits: draft.write ? draft.ack : false } },
+      { id: cred.id, data: { scopes: scopesOf(draft), crmPermissions, acknowledgeDirectEdits: draft.write ? draft.ack || (draft.supreme && draft.supremeAck) : false, ...(canManageCrm ? { supremeAdmin: draft.supreme, acknowledgeSupremeAdmin: draft.supremeAck } : {}) } },
       {
         onSuccess: c => {
           qc.invalidateQueries({ queryKey: getGetAgentAccessQueryKey() });
@@ -413,7 +431,7 @@ function CredentialPermEdit({
       <AgentPermissionsEditor draft={draft} onChange={setDraft} sections={sections} canManageCrm={canManageCrm} idPrefix={`agent-edit-${cred.id}`} />
       {err && <div className={s.errText} data-testid={`agent-edit-error-${cred.id}`}>{err}</div>}
       <div className={s.actions}>
-        <button type="button" className={s.btnPrimary} disabled={update.isPending || (draft.write && !draft.ack)} onClick={save} data-testid={`agent-edit-save-${cred.id}`}>
+        <button type="button" className={s.btnPrimary} disabled={update.isPending || (draft.supreme ? !draft.supremeAck : draft.write && !draft.ack)} onClick={save} data-testid={`agent-edit-save-${cred.id}`}>
           {update.isPending ? "Guardando..." : "Guardar permisos"}
         </button>
         <button type="button" className={s.btnGhost} disabled={update.isPending} onClick={() => onDone()} data-testid={`agent-edit-cancel-${cred.id}`}>Cancelar</button>

@@ -19,6 +19,8 @@ export const updateAgentPermissionsBodyCrmPermissionsMax = 20;
 
 
 export const UpdateAgentPermissionsBody = zod.object({
+  "supremeAdmin": zod.boolean().optional().describe('Owner-only full administrative API access without per-change approval.'),
+  "acknowledgeSupremeAdmin": zod.boolean().optional().describe('Explicit acknowledgement required whenever full access is enabled.'),
   "scopes": zod.array(zod.enum(['card:read', 'card:write', 'card:upload'])).min(1).max(updateAgentPermissionsBodyScopesMax),
   "crmPermissions": zod.array(zod.object({
   "section": zod.string(),
@@ -29,6 +31,7 @@ export const UpdateAgentPermissionsBody = zod.object({
 })
 
 export const UpdateAgentPermissionsResponse = zod.object({
+  "supremeAdmin": zod.boolean().optional(),
   "crmPermissions": zod.array(zod.object({
   "section": zod.string(),
   "read": zod.boolean(),
@@ -170,6 +173,7 @@ export const GetAgentAccessResponse = zod.object({
   "email": zod.string()
 })),
   "credentials": zod.array(zod.object({
+  "supremeAdmin": zod.boolean().optional(),
   "crmPermissions": zod.array(zod.object({
   "section": zod.string(),
   "read": zod.boolean(),
@@ -198,6 +202,8 @@ export const GetAgentAccessResponse = zod.object({
 })
 
 
+export const createAgentCredentialBodySupremeAdminDefault = false;
+export const createAgentCredentialBodyAcknowledgeSupremeAdminDefault = false;
 export const createAgentCredentialBodyCrmPermissionsMax = 20;
 
 export const createAgentCredentialBodyTargetUserIdMax = 128;
@@ -211,6 +217,8 @@ export const createAgentCredentialBodyExpiresInDaysMax = 90;
 
 
 export const CreateAgentCredentialBody = zod.object({
+  "supremeAdmin": zod.boolean().default(createAgentCredentialBodySupremeAdminDefault),
+  "acknowledgeSupremeAdmin": zod.boolean().default(createAgentCredentialBodyAcknowledgeSupremeAdminDefault),
   "crmPermissions": zod.array(zod.object({
   "section": zod.string(),
   "read": zod.boolean(),
@@ -225,6 +233,7 @@ export const CreateAgentCredentialBody = zod.object({
 
 export const CreateAgentCredentialResponse = zod.object({
   "credential": zod.object({
+  "supremeAdmin": zod.boolean().optional(),
   "crmPermissions": zod.array(zod.object({
   "section": zod.string(),
   "read": zod.boolean(),
@@ -251,6 +260,7 @@ export const RevokeAgentCredentialParams = zod.object({
 })
 
 export const RevokeAgentCredentialResponse = zod.object({
+  "supremeAdmin": zod.boolean().optional(),
   "crmPermissions": zod.array(zod.object({
   "section": zod.string(),
   "read": zod.boolean(),

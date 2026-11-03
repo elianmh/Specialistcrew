@@ -33,7 +33,8 @@ export function auditAdminAction(req: Request, res: Response, next: NextFunction
 
   res.on("finish", () => {
     if (res.statusCode >= 400 || !req.authedUser) return;
-    const path = req.originalUrl.split("?")[0] || req.path;
+    const originalPath = req.originalUrl.split("?")[0] || req.path;
+    const path = originalPath.replace(/^\/api\/agent\/control(?=\/)/, "/api");
     const segments = path.split("/").filter(Boolean);
     const section = segments[1] === "admin" ? (segments[2] || "admin") : (segments[1] || "admin");
     void db.insert(adminAuditLogsTable).values({
@@ -44,9 +45,12 @@ export function auditAdminAction(req: Request, res: Response, next: NextFunction
       action: `${ACTION_LABELS[req.method]} ${section}`,
       method: req.method,
       path,
-      details: req.originalUrl.split("?")[0].startsWith("/api/admin/assistant")
-        ? JSON.stringify({ assistant: true, privateConversationBodyOmitted: true })
-        : safeDetails(req.body),
+      details: JSON.stringify({
+        ...(path.startsWith("/api/admin/assistant")
+          ? { assistant: true, privateConversationBodyOmitted: true }
+          : JSON.parse(safeDetails(req.body))),
+        ...(req.supremeAgent ? { agentCredentialId: req.supremeAgent.credentialId, agentMode: "supreme_admin" } : {}),
+      }),
     }).catch((err) => req.log.error({ err }, "admin audit log error"));
   });
 
