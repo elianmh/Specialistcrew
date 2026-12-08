@@ -1,7 +1,8 @@
-import { useEffect, useRef, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { Link, useLocation } from "wouter";
 import Seo from "../components/Seo";
 import SCLogo from "../components/SCLogo";
+import { trackEvent } from "../hooks/useTrack";
 import styles from "../styles/pricing.module.css";
 
 const BASE = import.meta.env.BASE_URL || "/";
@@ -97,15 +98,35 @@ type PricingCopy = {
   plansTitle: string;
   plansSub: string;
   plans: {
+    id: "starter" | "full" | "custom";
     tag: string;
     name: string;
     price: string;
     unit: string;
+    valueNum: string;
     forText: string;
     items: { text: string; plus?: boolean }[];
     footer: string;
+    cta: string;
     star?: boolean;
   }[];
+  form: {
+    title: string;
+    sub: string;
+    namePlaceholder: string;
+    phonePlaceholder: string;
+    emailPlaceholder: string;
+    companyPlaceholder: string;
+    notesPlaceholder: string;
+    submit: string;
+    submitting: string;
+    errName: string;
+    errContact: string;
+    errServer: string;
+    successTitle: string;
+    successBody: string;
+    reassurance: string;
+  };
   fundTitle: string;
   fundBody: string;
   fundAria: string;
@@ -334,10 +355,12 @@ const COPY: Record<Lang, PricingCopy> = {
       "One flat monthly payment. Ad spend across Meta, Google & other platforms, AI setup, CRM, and workflows are all included inside. You don't pay ad platforms separately or worry about ad cards and accounts.",
     plans: [
       {
+        id: "starter",
         tag: "To get started",
         name: "Starter",
         price: "$3,000",
         unit: "/ month",
+        valueNum: "3000",
         forText: "For businesses that want a steady flow of new clients every month.",
         items: [
           { text: "Meta, Google & multi-platform ads with ad spend included" },
@@ -347,12 +370,15 @@ const COPY: Record<Lang, PricingCopy> = {
           { text: "Monthly performance report" },
         ],
         footer: "First month with no contract.",
+        cta: "Select Starter →",
       },
       {
+        id: "full",
         tag: "Most complete",
         name: "Full Program",
         price: "$5,000",
         unit: "from / month",
+        valueNum: "5000",
         forText: "For busy teams with volume who can't keep up with replies and follow-up.",
         items: [
           { text: "Everything in the Starter plan" },
@@ -363,13 +389,16 @@ const COPY: Record<Lang, PricingCopy> = {
           { text: "Automated reviews and scheduled content", plus: true },
         ],
         footer: "First month with no contract.",
+        cta: "Select Full Program →",
         star: true,
       },
       {
+        id: "custom",
         tag: "High-ticket jobs",
         name: "Custom",
         price: "+$5,000",
         unit: "/ month",
+        valueNum: "5000",
         forText:
           "For high-ticket trades where one job brings major revenue: roofing, pools, remodeling, construction, or multi-city companies.",
         items: [
@@ -379,8 +408,26 @@ const COPY: Record<Lang, PricingCopy> = {
           { text: "Full website, multiple landing pages, and monthly videos", plus: true },
         ],
         footer: "Priced around your industry and average ticket.",
+        cta: "Select Custom →",
       },
     ],
+    form: {
+      title: "Enter your details to get started",
+      sub: "Pick your plan below and leave your contact info. We'll reach out for your 15-minute call.",
+      namePlaceholder: "Full name *",
+      phonePlaceholder: "Phone / WhatsApp *",
+      emailPlaceholder: "Email address *",
+      companyPlaceholder: "Business name & trade (optional)",
+      notesPlaceholder: "Tell us your city, services, or any add-ons you want (optional)",
+      submit: "Request this plan →",
+      submitting: "Sending...",
+      errName: "Please enter your name.",
+      errContact: "Please enter your phone number or email.",
+      errServer: "Could not send your request. Please try again.",
+      successTitle: "Request received!",
+      successBody: "We saved your selected plan and will reach out shortly to schedule your 15-minute call.",
+      reassurance: "No payment today · First month with no contract.",
+    },
     fundTitle: "How your monthly payment is used.",
     fundBody:
       "It is one unified fund. How much goes to ad spend and how much goes to everything else (setup, AI, CRM, content, landing page) depends on what your business needs that month. We allocate it based on actual work and show it clearly in your report.",
@@ -645,10 +692,12 @@ const COPY: Record<Lang, PricingCopy> = {
       "Un solo pago al mes. Los anuncios en Meta, Google y demás plataformas, el montaje de la IA, el CRM y el flujo de trabajo ya van dentro. No pagas nada aparte ni te preocupas por tarjetas o cuentas.",
     plans: [
       {
+        id: "starter",
         tag: "Para empezar",
         name: "Arranque",
         price: "$3,000",
         unit: "al mes",
+        valueNum: "3000",
         forText: "Para el negocio que quiere clientes nuevos de forma constante.",
         items: [
           { text: "Anuncios en Meta, Google y más plataformas, con la inversión incluida" },
@@ -658,12 +707,15 @@ const COPY: Record<Lang, PricingCopy> = {
           { text: "Reporte mensual" },
         ],
         footer: "El primer mes va sin contrato.",
+        cta: "Elegir Arranque →",
       },
       {
+        id: "full",
         tag: "El más completo",
         name: "Programa Completo",
         price: "$5,000",
         unit: "desde, al mes",
+        valueNum: "5000",
         forText: "Para el que tiene volumen y no da abasto para contestar y dar seguimiento.",
         items: [
           { text: "Todo lo del plan Arranque" },
@@ -674,13 +726,16 @@ const COPY: Record<Lang, PricingCopy> = {
           { text: "Reseñas automáticas y contenido programado", plus: true },
         ],
         footer: "El primer mes va sin contrato.",
+        cta: "Elegir Programa Completo →",
         star: true,
       },
       {
+        id: "custom",
         tag: "Trabajos grandes",
         name: "A la medida",
         price: "+$5,000",
         unit: "al mes",
+        valueNum: "5000",
         forText:
           "Para rubros donde un solo trabajo deja mucho dinero: techos, piscinas, remodelación, construcción, o empresas con varias zonas.",
         items: [
@@ -690,8 +745,26 @@ const COPY: Record<Lang, PricingCopy> = {
           { text: "Web completa, varias landings y videos cada mes", plus: true },
         ],
         footer: "El precio se arma según tu industria y tu ticket promedio.",
+        cta: "Elegir A la medida →",
       },
     ],
+    form: {
+      title: "Deja tus datos para empezar",
+      sub: "Elige tu plan aquí abajo y déjanos tus datos. Te contactamos para tu llamada de 15 minutos.",
+      namePlaceholder: "Nombre completo *",
+      phonePlaceholder: "Teléfono / WhatsApp *",
+      emailPlaceholder: "Correo electrónico *",
+      companyPlaceholder: "Nombre de tu negocio y rubro (opcional)",
+      notesPlaceholder: "Cuéntanos tu ciudad, servicios o si quieres sumar algún extra (opcional)",
+      submit: "Solicitar este plan →",
+      submitting: "Enviando...",
+      errName: "Por favor escribe tu nombre.",
+      errContact: "Por favor escribe tu teléfono o correo.",
+      errServer: "No pudimos enviar tu solicitud. Intenta de nuevo.",
+      successTitle: "¡Solicitud recibida!",
+      successBody: "Guardamos el plan que elegiste y te contactaremos muy pronto para coordinar tu llamada de 15 minutos.",
+      reassurance: "Sin pagos hoy · El primer mes va sin contrato.",
+    },
     fundTitle: "Cómo se usa tu pago del mes.",
     fundBody:
       "Es un solo fondo. Cuánto va a anuncios y cuánto a lo demás (montaje, IA, CRM, contenido, landing) depende de lo que necesite tu negocio ese mes. Lo repartimos según lo que se usa y lo ves en el reporte.",
@@ -829,6 +902,83 @@ export default function Pricing() {
   const lang: Lang = location.startsWith("/precios") ? "es" : "en";
   const c = COPY[lang];
   const maxResult = Math.max(...c.results.map((r) => r.value));
+
+  const [selectedPlanId, setSelectedPlanId] = useState<"starter" | "full" | "custom">("full");
+  const [leadForm, setLeadForm] = useState({
+    name: "",
+    phone: "",
+    email: "",
+    company: "",
+    notes: "",
+  });
+  const [submitting, setSubmitting] = useState(false);
+  const [submittedPlan, setSubmittedPlan] = useState<string | null>(null);
+  const [formError, setFormError] = useState("");
+  const formBoxRef = useRef<HTMLDivElement>(null);
+  const nameInputRef = useRef<HTMLInputElement>(null);
+
+  const selectedPlan = c.plans.find((p) => p.id === selectedPlanId) ?? c.plans[1];
+
+  const handleSelectPlan = (planId: "starter" | "full" | "custom") => {
+    setSelectedPlanId(planId);
+    setSubmittedPlan(null);
+    setFormError("");
+    trackEvent("cta_click", { label: `Select plan: ${planId}`, location: c.path });
+    setTimeout(() => {
+      formBoxRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      nameInputRef.current?.focus({ preventScroll: true });
+    }, 60);
+  };
+
+  const handleLeadSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!leadForm.name.trim()) {
+      setFormError(c.form.errName);
+      return;
+    }
+    if (!leadForm.phone.trim() && !leadForm.email.trim()) {
+      setFormError(c.form.errContact);
+      return;
+    }
+    setSubmitting(true);
+    setFormError("");
+    const planLabel = `${selectedPlan.name} (${selectedPlan.price} ${selectedPlan.unit})`;
+    const combinedNotes = [
+      `${lang === "es" ? "Plan seleccionado" : "Selected plan"}: ${planLabel} [${lang.toUpperCase()}]`,
+      leadForm.company.trim() ? `${lang === "es" ? "Negocio" : "Business"}: ${leadForm.company.trim()}` : "",
+      leadForm.notes.trim(),
+    ]
+      .filter(Boolean)
+      .join("\n");
+
+    try {
+      const res = await fetch(`${BASE}api/leads`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: leadForm.name.trim(),
+          phone: leadForm.phone.trim(),
+          email: leadForm.email.trim(),
+          company: leadForm.company.trim(),
+          service: `Plan: ${planLabel}`,
+          budget: `${selectedPlan.price} ${selectedPlan.unit}`,
+          value: selectedPlan.valueNum,
+          tags: `pricing-page,plan-${selectedPlan.id},${lang}`,
+          notes: combinedNotes,
+          source: "FORM",
+          opportunityName: `${leadForm.name.trim()} – ${selectedPlan.name} (${selectedPlan.price})`,
+        }),
+      });
+      if (!res.ok) throw new Error();
+      setSubmittedPlan(planLabel);
+      setLeadForm({ name: "", phone: "", email: "", company: "", notes: "" });
+      trackEvent("form_submit", { form: "pricing_plan", plan: selectedPlan.id, lang }, leadForm.email, leadForm.name);
+    } catch {
+      setFormError(c.form.errServer);
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   useEffect(() => {
     window.scrollTo({ top: 0 });
@@ -1116,8 +1266,8 @@ export default function Pricing() {
           <div className={styles.pgrid}>
             {c.plans.map((plan) => (
               <div
-                key={plan.name}
-                className={`${styles.plan} ${plan.star ? styles.planStar : ""}`}
+                key={plan.id}
+                className={`${styles.plan} ${plan.star ? styles.planStar : ""} ${selectedPlanId === plan.id ? styles.planSelected : ""}`}
               >
                 <span className={styles.planTag}>{plan.tag}</span>
                 <h3>{plan.name}</h3>
@@ -1133,8 +1283,109 @@ export default function Pricing() {
                   ))}
                 </ul>
                 <div className={styles.planFree}>{plan.footer}</div>
+                <button
+                  type="button"
+                  className={`${styles.planBtn} ${plan.star || selectedPlanId === plan.id ? styles.planBtnStar : ""}`}
+                  onClick={() => handleSelectPlan(plan.id)}
+                >
+                  {plan.cta}
+                </button>
               </div>
             ))}
+          </div>
+
+          <div ref={formBoxRef} className={styles.leadBox} id="solicitar">
+            <div className={styles.leadHeader}>
+              <div>
+                <h3>{c.form.title}</h3>
+                <p className={styles.leadSub}>{c.form.sub}</p>
+              </div>
+            </div>
+
+            <div className={styles.leadPlanTabs} role="radiogroup" aria-label={c.plansTitle}>
+              {c.plans.map((plan) => (
+                <button
+                  key={plan.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={selectedPlanId === plan.id}
+                  className={`${styles.leadPlanTab} ${selectedPlanId === plan.id ? styles.leadPlanTabActive : ""}`}
+                  onClick={() => {
+                    setSelectedPlanId(plan.id);
+                    setSubmittedPlan(null);
+                  }}
+                >
+                  {plan.name} · {plan.price}
+                </button>
+              ))}
+            </div>
+
+            {submittedPlan ? (
+              <div className={styles.leadSuccess} role="status">
+                <h4>{c.form.successTitle}</h4>
+                <p>
+                  <strong>{submittedPlan}</strong> — {c.form.successBody}
+                </p>
+              </div>
+            ) : (
+              <form onSubmit={handleLeadSubmit}>
+                <div className={styles.leadGrid}>
+                  <input
+                    ref={nameInputRef}
+                    className={styles.leadInput}
+                    type="text"
+                    name="name"
+                    autoComplete="name"
+                    placeholder={c.form.namePlaceholder}
+                    value={leadForm.name}
+                    onChange={(e) => setLeadForm((f) => ({ ...f, name: e.target.value }))}
+                  />
+                  <input
+                    className={styles.leadInput}
+                    type="tel"
+                    name="tel"
+                    autoComplete="tel"
+                    placeholder={c.form.phonePlaceholder}
+                    value={leadForm.phone}
+                    onChange={(e) => setLeadForm((f) => ({ ...f, phone: e.target.value }))}
+                  />
+                  <input
+                    className={styles.leadInput}
+                    type="email"
+                    name="email"
+                    autoComplete="email"
+                    placeholder={c.form.emailPlaceholder}
+                    value={leadForm.email}
+                    onChange={(e) => setLeadForm((f) => ({ ...f, email: e.target.value }))}
+                  />
+                  <input
+                    className={styles.leadInput}
+                    type="text"
+                    name="organization"
+                    autoComplete="organization"
+                    placeholder={c.form.companyPlaceholder}
+                    value={leadForm.company}
+                    onChange={(e) => setLeadForm((f) => ({ ...f, company: e.target.value }))}
+                  />
+                  <textarea
+                    className={`${styles.leadTextarea} ${styles.leadFieldFull}`}
+                    rows={3}
+                    placeholder={c.form.notesPlaceholder}
+                    value={leadForm.notes}
+                    onChange={(e) => setLeadForm((f) => ({ ...f, notes: e.target.value }))}
+                  />
+                </div>
+                {formError && <p className={styles.leadError}>{formError}</p>}
+                <div className={styles.leadActions}>
+                  <span className={styles.fundNote} style={{ margin: 0 }}>
+                    {c.form.reassurance}
+                  </span>
+                  <button type="submit" className={styles.leadSubmit} disabled={submitting}>
+                    {submitting ? c.form.submitting : c.form.submit}
+                  </button>
+                </div>
+              </form>
+            )}
           </div>
 
           <div className={styles.fund}>
