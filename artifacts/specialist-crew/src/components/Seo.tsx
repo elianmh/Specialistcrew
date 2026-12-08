@@ -11,6 +11,8 @@ type SeoProps = {
   type?: "website" | "article";
   noIndex?: boolean;
   lang?: "en" | "es";
+  image?: string;
+  imageAlt?: string;
 };
 
 function setMeta(attribute: "name" | "property", key: string, content: string) {
@@ -42,10 +44,13 @@ export default function Seo({
   type = "website",
   noIndex = false,
   lang = "en",
+  image = SOCIAL_IMAGE,
+  imageAlt,
 }: SeoProps) {
   useEffect(() => {
     const route = path.startsWith("/") ? path : `/${path}`;
     const canonical = `${SITE_URL}${route}`;
+    const socialImage = image.startsWith("http") ? image : `${SITE_URL}${image}`;
     // Replace the server-rendered graph, including legacy scripts without an ID.
     // There is only one route graph; never keep another page's FAQ or Service.
     document.head.querySelectorAll('script[type="application/ld+json"]').forEach(script => script.remove());
@@ -70,20 +75,23 @@ export default function Seo({
     }
     setCanonical(canonical);
     setMeta("name", "description", description);
-    setMeta("name", "robots", noIndex ? "noindex, nofollow" : "index, follow");
+    setMeta("name", "robots", noIndex ? "noindex, nofollow" : "index, follow, max-image-preview:large");
     setMeta("property", "og:type", type);
     setMeta("property", "og:locale", lang === "es" ? "es_US" : "en_US");
     setMeta("property", "og:url", canonical);
     setMeta("property", "og:title", title);
     setMeta("property", "og:description", description);
-    setMeta("property", "og:image", SOCIAL_IMAGE);
+    setMeta("property", "og:image", socialImage);
+    setMeta("property", "og:image:width", "1200");
+    setMeta("property", "og:image:height", "630");
+    setMeta("property", "og:image:alt", imageAlt ?? title);
     setMeta("name", "twitter:card", "summary_large_image");
     setMeta("name", "twitter:title", title);
     setMeta("name", "twitter:description", description);
-    setMeta("name", "twitter:image", SOCIAL_IMAGE);
+    setMeta("name", "twitter:image", socialImage);
     // Also clear the graph when the destination does not mount a Seo component.
     return () => { schema?.remove(); };
-  }, [description, noIndex, path, title, type, lang]);
+  }, [description, noIndex, path, title, type, lang, image, imageAlt]);
 
   return null;
 }

@@ -15,7 +15,7 @@ import {
 
 const routes = [
   "/", "/about", "/auto-dealer-marketing", "/meta-ads-fort-myers", "/web-design-fort-myers",
-  "/agencia-de-marketing-fort-myers", "/contractor-marketing-fort-myers",
+  "/agencia-de-marketing-fort-myers", "/contractor-marketing-fort-myers", "/pricing", "/precios",
 ];
 const schemaSelector = 'script[type="application/ld+json"]';
 

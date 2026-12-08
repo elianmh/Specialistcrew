@@ -16,7 +16,7 @@ const MIME = {
   ".svg": "image/svg+xml", ".txt": "text/plain; charset=utf-8", ".webp": "image/webp",
   ".woff2": "font/woff2",
 };
-export const EXACT_ROUTES = new Set(["/", contractorPath, autoDealerPath, webDesignPath, "/meta-ads-fort-myers", spanishAgencyPath, "/about", "/contact", "/privacy", "/faq", "/terms", "/pricing", "/portal", "/admin", "/auth/callback", "/login", "/signup", "/me", "/bienvenida"]);
+export const EXACT_ROUTES = new Set(["/", contractorPath, autoDealerPath, webDesignPath, "/meta-ads-fort-myers", spanishAgencyPath, "/about", "/contact", "/privacy", "/faq", "/terms", "/pricing", "/precios", "/portal", "/admin", "/auth/callback", "/login", "/signup", "/me", "/bienvenida"]);
 export const PREFIX_ROUTES = ["/sign-in", "/sign-up", "/em/"];
 
 export function isSpaRoute(pathname) {
@@ -44,10 +44,23 @@ function injectStaticContent(indexHtml, page) {
   html = html.replace("</head>", `${alternates}</head>`);
   if (page.path) {
     const url = `${SITE_URL}${page.path}`;
+    const socialImage = page.image ? (page.image.startsWith("http") ? page.image : `${SITE_URL}${page.image}`) : `${SITE_URL}/opengraph.jpg`;
     html = html.replace(/<title>[\s\S]*?<\/title>/, `<title>${escapeHtml(page.title)}</title>`)
       .replace(/<link rel="canonical" href="[^"]*"\s*\/?>/, `<link rel="canonical" href="${url}" />`)
-      .replace(/<meta (name|property)="(description|og:title|twitter:title|og:description|twitter:description|og:url)" content="[^"]*"\s*\/?>/g,
-        (_tag, attr, key) => `<meta ${attr}="${key}" content="${escapeHtml(key === "og:url" ? url : key.endsWith("title") ? page.title : page.description)}" />`);
+      .replace(/<meta (name|property)="(description|og:title|twitter:title|og:description|twitter:description|og:url|og:image|twitter:image)" content="[^"]*"\s*\/?>/g,
+        (_tag, attr, key) => {
+          const val = key === "og:url"
+            ? url
+            : key === "og:image" || key === "twitter:image"
+              ? socialImage
+              : key.endsWith("title")
+                ? page.title
+                : page.description;
+          return `<meta ${attr}="${key}" content="${escapeHtml(val)}" />`;
+        });
+    if (page.image) {
+      html = html.replace("</head>", `<meta property="og:image:width" content="1200" /><meta property="og:image:height" content="630" /><meta property="og:image:alt" content="${escapeHtml(page.title)}" /></head>`);
+    }
     if (page.structuredData) {
       html = html.replace("</head>", `<script type="application/ld+json" id="${SCHEMA_ID}">${serializeStructuredData(page.structuredData)}</script></head>`);
     }
@@ -72,7 +85,7 @@ export function createAppServer(distDir) {
     try { pathname = decodeURIComponent(url.pathname); }
     catch { return send(res, 400, "# Bad request\n", "text/markdown; charset=utf-8"); }
 
-    if (pathname === "/meta-ads-fort-myers/" || pathname === `${spanishAgencyPath}/` || pathname === `${webDesignPath}/` || pathname === `${autoDealerPath}/` || pathname === `${contractorPath}/`) {
+    if (pathname === "/meta-ads-fort-myers/" || pathname === `${spanishAgencyPath}/` || pathname === `${webDesignPath}/` || pathname === `${autoDealerPath}/` || pathname === `${contractorPath}/` || pathname === "/pricing/" || pathname === "/precios/") {
       res.writeHead(301, { Location: `${pathname.slice(0, -1)}${url.search}` });
       return res.end();
     }
@@ -96,7 +109,7 @@ export function createAppServer(distDir) {
       if (pathname === "/bienvenida" || pathname.startsWith("/formularios/")) {
         res.setHeader("X-Robots-Tag", "noindex, nofollow");
         res.setHeader("Referrer-Policy", "no-referrer");
-        html = html.replace('<meta name="robots" content="index, follow" />', '<meta name="robots" content="noindex, nofollow" /><meta name="referrer" content="no-referrer" />');
+        html = html.replace(/<meta name="robots" content="[^"]*"\s*\/?>/, '<meta name="robots" content="noindex, nofollow" /><meta name="referrer" content="no-referrer" />');
       }
       return send(res, 200, req.method === "HEAD" ? "" : html, "text/html; charset=utf-8");
     }

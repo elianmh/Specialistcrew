@@ -62,6 +62,25 @@
   color: #f84125;
 }
 
+.langToggle {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(17, 24, 39, 0.16);
+  background: #ffffff;
+  color: #111827;
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: border-color 0.2s ease, color 0.2s ease;
+}
+
+.langToggle:hover {
+  border-color: #f84125;
+  color: #f84125;
+}
+
 .navCta {
   display: inline-flex;
   align-items: center;
@@ -185,8 +204,9 @@
   white-space: nowrap;
 }
 
-/* ── 5-Stop Transit Route ─────────────────────────────────────────────── */
+/* ── 5-Stop Transit Route (Liquid Drop Soak Animation) ────────────────── */
 .route {
+  --cycle: 9s;
   position: relative;
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -194,15 +214,43 @@
   margin-top: clamp(28px, 4.2vw, 48px);
 }
 
-.route::before {
-  content: "";
+.routeTrack {
   position: absolute;
   left: 10%;
   right: 10%;
   top: 34px;
   height: 6px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.16);
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.routeFill {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #c22d17 0%, #f84125 75%, #ff6b4a 100%);
+  box-shadow: 0 0 14px rgba(248, 65, 37, 0.6);
+  transform-origin: left center;
+  transform: scaleX(0);
+  animation: routeFillX var(--cycle) linear infinite;
+}
+
+.droplet {
+  position: absolute;
+  top: 28px;
+  left: 10%;
+  width: 24px;
+  height: 18px;
+  margin-left: -12px;
+  border-radius: 35% 65% 65% 35% / 50% 50% 50% 50%;
+  background: radial-gradient(circle at 65% 42%, #ff937a 0%, #f84125 55%, #c22d17 100%);
+  box-shadow: 0 0 14px rgba(248, 65, 37, 0.85), 0 0 0 4px rgba(248, 65, 37, 0.25);
+  pointer-events: none;
+  z-index: 4;
+  animation: dropletMoveX var(--cycle) linear infinite;
 }
 
 .stop {
@@ -211,6 +259,7 @@
   padding: 0 8px;
   text-decoration: none;
   color: #ffffff;
+  z-index: 2;
 }
 
 .dot {
@@ -219,21 +268,47 @@
   margin: 0 auto 14px;
   border-radius: 50%;
   background: #111827;
-  border: 6px solid rgba(255, 255, 255, 0.85);
+  border: 5px solid rgba(255, 255, 255, 0.28);
   display: grid;
   place-items: center;
   position: relative;
-  transition: transform 0.2s ease, border-color 0.2s ease;
+  transition: transform 0.22s ease, border-color 0.22s ease;
+}
+
+/* Liquid fill soaking inside each circle */
+.dot::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ff6548 0%, #f84125 58%, #b82914 100%);
+  transform: scale(0);
+  opacity: 0;
+  z-index: 0;
+}
+
+/* Expanding water-drop ripple ring when touched */
+.dot::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border-radius: 50%;
+  border: 2.5px solid #f84125;
+  transform: scale(1);
+  opacity: 0;
+  pointer-events: none;
 }
 
 .dot svg {
   width: 28px;
   height: 28px;
-  stroke: #ffffff;
+  stroke: rgba(255, 255, 255, 0.72);
   fill: none;
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
+  position: relative;
+  z-index: 1;
 }
 
 .stop:hover .dot,
@@ -242,53 +317,292 @@
   border-color: #f84125;
 }
 
-.stopHot .dot {
-  border-color: #f84125;
-  background: #1a1110;
-}
-
-.stopHot .dot svg {
-  stroke: #f84125;
-}
-
 .stop h3 {
   font-size: 17px;
   margin-bottom: 4px;
-  color: #ffffff;
+  color: rgba(255, 255, 255, 0.72);
 }
 
 .stop span {
   font-size: 13.5px;
-  color: #a1a1aa;
+  color: #71717a;
   display: block;
 }
 
-.token {
-  position: absolute;
-  top: 27px;
-  left: 10%;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: #f84125;
-  box-shadow: 0 0 0 5px rgba(248, 65, 37, 0.28);
-  animation: ride 7s ease-in-out infinite;
+/* Per-stop synchronized soak animations */
+.stop1 .dot { animation: dotBorder1 var(--cycle) linear infinite; }
+.stop1 .dot::before { animation: dotSoak1 var(--cycle) linear infinite; }
+.stop1 .dot::after { animation: dotRipple1 var(--cycle) linear infinite; }
+.stop1 .dot svg { animation: dotIcon1 var(--cycle) linear infinite; }
+.stop1 h3 { animation: stopTitle1 var(--cycle) linear infinite; }
+.stop1 span { animation: stopSub1 var(--cycle) linear infinite; }
+
+.stop2 .dot { animation: dotBorder2 var(--cycle) linear infinite; }
+.stop2 .dot::before { animation: dotSoak2 var(--cycle) linear infinite; }
+.stop2 .dot::after { animation: dotRipple2 var(--cycle) linear infinite; }
+.stop2 .dot svg { animation: dotIcon2 var(--cycle) linear infinite; }
+.stop2 h3 { animation: stopTitle2 var(--cycle) linear infinite; }
+.stop2 span { animation: stopSub2 var(--cycle) linear infinite; }
+
+.stop3 .dot { animation: dotBorder3 var(--cycle) linear infinite; }
+.stop3 .dot::before { animation: dotSoak3 var(--cycle) linear infinite; }
+.stop3 .dot::after { animation: dotRipple3 var(--cycle) linear infinite; }
+.stop3 .dot svg { animation: dotIcon3 var(--cycle) linear infinite; }
+.stop3 h3 { animation: stopTitle3 var(--cycle) linear infinite; }
+.stop3 span { animation: stopSub3 var(--cycle) linear infinite; }
+
+.stop4 .dot { animation: dotBorder4 var(--cycle) linear infinite; }
+.stop4 .dot::before { animation: dotSoak4 var(--cycle) linear infinite; }
+.stop4 .dot::after { animation: dotRipple4 var(--cycle) linear infinite; }
+.stop4 .dot svg { animation: dotIcon4 var(--cycle) linear infinite; }
+.stop4 h3 { animation: stopTitle4 var(--cycle) linear infinite; }
+.stop4 span { animation: stopSub4 var(--cycle) linear infinite; }
+
+.stop5 .dot { animation: dotBorder5 var(--cycle) linear infinite; }
+.stop5 .dot::before { animation: dotSoak5 var(--cycle) linear infinite; }
+.stop5 .dot::after { animation: dotRipple5 var(--cycle) linear infinite; }
+.stop5 .dot svg { animation: dotIcon5 var(--cycle) linear infinite; }
+.stop5 h3 { animation: stopTitle5 var(--cycle) linear infinite; }
+.stop5 span { animation: stopSub5 var(--cycle) linear infinite; }
+
+@keyframes routeFillX {
+  0%, 4% { transform: scaleX(0); opacity: 1; }
+  20%, 24% { transform: scaleX(0.25); opacity: 1; }
+  40%, 44% { transform: scaleX(0.5); opacity: 1; }
+  60%, 64% { transform: scaleX(0.75); opacity: 1; }
+  80%, 92% { transform: scaleX(1); opacity: 1; }
+  97% { transform: scaleX(1); opacity: 0; }
+  98%, 100% { transform: scaleX(0); opacity: 0; }
 }
 
-@keyframes ride {
-  0% {
-    left: 10%;
-  }
-  85%,
-  100% {
-    left: calc(90% - 20px);
-  }
+@keyframes routeFillY {
+  0%, 4% { transform: scaleY(0); opacity: 1; }
+  20%, 24% { transform: scaleY(0.25); opacity: 1; }
+  40%, 44% { transform: scaleY(0.5); opacity: 1; }
+  60%, 64% { transform: scaleY(0.75); opacity: 1; }
+  80%, 92% { transform: scaleY(1); opacity: 1; }
+  97% { transform: scaleY(1); opacity: 0; }
+  98%, 100% { transform: scaleY(0); opacity: 0; }
+}
+
+@keyframes dropletMoveX {
+  0% { left: 10%; opacity: 0; transform: scale(0.5); }
+  2%, 4% { left: 10%; opacity: 1; transform: scale(1.12, 0.92); }
+  12% { transform: scale(1.22, 0.84); }
+  20%, 24% { left: 30%; opacity: 1; transform: scale(0.95, 1.08); }
+  32% { transform: scale(1.22, 0.84); }
+  40%, 44% { left: 50%; opacity: 1; transform: scale(0.95, 1.08); }
+  52% { transform: scale(1.22, 0.84); }
+  60%, 64% { left: 70%; opacity: 1; transform: scale(0.95, 1.08); }
+  72% { transform: scale(1.22, 0.84); }
+  80% { left: 90%; opacity: 1; transform: scale(1.1, 0.95); }
+  84%, 100% { left: 90%; opacity: 0; transform: scale(0.4); }
+}
+
+@keyframes dropletMoveY {
+  0% { top: 37px; opacity: 0; transform: scale(0.5); }
+  2%, 4% { top: 37px; opacity: 1; transform: scale(0.92, 1.12); }
+  20%, 24% { top: calc(25% + 18px); opacity: 1; transform: scale(1.06, 0.95); }
+  40%, 44% { top: 50%; opacity: 1; transform: scale(1.06, 0.95); }
+  60%, 64% { top: calc(75% - 18px); opacity: 1; transform: scale(1.06, 0.95); }
+  80% { top: calc(100% - 37px); opacity: 1; transform: scale(1.06, 0.95); }
+  84%, 100% { top: calc(100% - 37px); opacity: 0; transform: scale(0.4); }
+}
+
+/* Stop 1: soaked at 0% */
+@keyframes dotBorder1 {
+  0% { border-color: rgba(255, 255, 255, 0.28); box-shadow: none; }
+  3%, 92% { border-color: #f84125; box-shadow: 0 0 22px rgba(248, 65, 37, 0.42); }
+  98%, 100% { border-color: rgba(255, 255, 255, 0.28); box-shadow: none; }
+}
+@keyframes dotSoak1 {
+  0% { transform: scale(0); opacity: 0; }
+  4%, 92% { transform: scale(1.02); opacity: 1; }
+  98%, 100% { transform: scale(0); opacity: 0; }
+}
+@keyframes dotRipple1 {
+  0% { transform: scale(0.95); opacity: 0; }
+  1% { transform: scale(1); opacity: 0.85; }
+  9%, 100% { transform: scale(1.48); opacity: 0; }
+}
+@keyframes dotIcon1 {
+  0% { stroke: rgba(255, 255, 255, 0.72); }
+  3%, 92% { stroke: #ffffff; }
+  98%, 100% { stroke: rgba(255, 255, 255, 0.72); }
+}
+@keyframes stopTitle1 {
+  0% { color: rgba(255, 255, 255, 0.72); }
+  3%, 92% { color: #ffffff; }
+  98%, 100% { color: rgba(255, 255, 255, 0.72); }
+}
+@keyframes stopSub1 {
+  0% { color: #71717a; }
+  3%, 92% { color: #fda494; }
+  98%, 100% { color: #71717a; }
+}
+
+/* Stop 2: soaked at 20% */
+@keyframes dotBorder2 {
+  0%, 19% { border-color: rgba(255, 255, 255, 0.28); box-shadow: none; }
+  22%, 92% { border-color: #f84125; box-shadow: 0 0 22px rgba(248, 65, 37, 0.42); }
+  98%, 100% { border-color: rgba(255, 255, 255, 0.28); box-shadow: none; }
+}
+@keyframes dotSoak2 {
+  0%, 19% { transform: scale(0); opacity: 0; }
+  23%, 92% { transform: scale(1.02); opacity: 1; }
+  98%, 100% { transform: scale(0); opacity: 0; }
+}
+@keyframes dotRipple2 {
+  0%, 19% { transform: scale(0.95); opacity: 0; }
+  20% { transform: scale(1); opacity: 0.85; }
+  29%, 100% { transform: scale(1.48); opacity: 0; }
+}
+@keyframes dotIcon2 {
+  0%, 19% { stroke: rgba(255, 255, 255, 0.72); }
+  22%, 92% { stroke: #ffffff; }
+  98%, 100% { stroke: rgba(255, 255, 255, 0.72); }
+}
+@keyframes stopTitle2 {
+  0%, 19% { color: rgba(255, 255, 255, 0.72); }
+  22%, 92% { color: #ffffff; }
+  98%, 100% { color: rgba(255, 255, 255, 0.72); }
+}
+@keyframes stopSub2 {
+  0%, 19% { color: #71717a; }
+  22%, 92% { color: #fda494; }
+  98%, 100% { color: #71717a; }
+}
+
+/* Stop 3: soaked at 40% */
+@keyframes dotBorder3 {
+  0%, 39% { border-color: rgba(255, 255, 255, 0.28); box-shadow: none; }
+  42%, 92% { border-color: #f84125; box-shadow: 0 0 22px rgba(248, 65, 37, 0.42); }
+  98%, 100% { border-color: rgba(255, 255, 255, 0.28); box-shadow: none; }
+}
+@keyframes dotSoak3 {
+  0%, 39% { transform: scale(0); opacity: 0; }
+  43%, 92% { transform: scale(1.02); opacity: 1; }
+  98%, 100% { transform: scale(0); opacity: 0; }
+}
+@keyframes dotRipple3 {
+  0%, 39% { transform: scale(0.95); opacity: 0; }
+  40% { transform: scale(1); opacity: 0.85; }
+  49%, 100% { transform: scale(1.48); opacity: 0; }
+}
+@keyframes dotIcon3 {
+  0%, 39% { stroke: rgba(255, 255, 255, 0.72); }
+  42%, 92% { stroke: #ffffff; }
+  98%, 100% { stroke: rgba(255, 255, 255, 0.72); }
+}
+@keyframes stopTitle3 {
+  0%, 39% { color: rgba(255, 255, 255, 0.72); }
+  42%, 92% { color: #ffffff; }
+  98%, 100% { color: rgba(255, 255, 255, 0.72); }
+}
+@keyframes stopSub3 {
+  0%, 39% { color: #71717a; }
+  42%, 92% { color: #fda494; }
+  98%, 100% { color: #71717a; }
+}
+
+/* Stop 4: soaked at 60% */
+@keyframes dotBorder4 {
+  0%, 59% { border-color: rgba(255, 255, 255, 0.28); box-shadow: none; }
+  62%, 92% { border-color: #f84125; box-shadow: 0 0 22px rgba(248, 65, 37, 0.42); }
+  98%, 100% { border-color: rgba(255, 255, 255, 0.28); box-shadow: none; }
+}
+@keyframes dotSoak4 {
+  0%, 59% { transform: scale(0); opacity: 0; }
+  63%, 92% { transform: scale(1.02); opacity: 1; }
+  98%, 100% { transform: scale(0); opacity: 0; }
+}
+@keyframes dotRipple4 {
+  0%, 59% { transform: scale(0.95); opacity: 0; }
+  60% { transform: scale(1); opacity: 0.85; }
+  69%, 100% { transform: scale(1.48); opacity: 0; }
+}
+@keyframes dotIcon4 {
+  0%, 59% { stroke: rgba(255, 255, 255, 0.72); }
+  62%, 92% { stroke: #ffffff; }
+  98%, 100% { stroke: rgba(255, 255, 255, 0.72); }
+}
+@keyframes stopTitle4 {
+  0%, 59% { color: rgba(255, 255, 255, 0.72); }
+  62%, 92% { color: #ffffff; }
+  98%, 100% { color: rgba(255, 255, 255, 0.72); }
+}
+@keyframes stopSub4 {
+  0%, 59% { color: #71717a; }
+  62%, 92% { color: #fda494; }
+  98%, 100% { color: #71717a; }
+}
+
+/* Stop 5: soaked at 80% */
+@keyframes dotBorder5 {
+  0%, 79% { border-color: rgba(255, 255, 255, 0.28); box-shadow: none; }
+  82%, 92% { border-color: #f84125; box-shadow: 0 0 24px rgba(248, 65, 37, 0.5); }
+  98%, 100% { border-color: rgba(255, 255, 255, 0.28); box-shadow: none; }
+}
+@keyframes dotSoak5 {
+  0%, 79% { transform: scale(0); opacity: 0; }
+  83%, 92% { transform: scale(1.02); opacity: 1; }
+  98%, 100% { transform: scale(0); opacity: 0; }
+}
+@keyframes dotRipple5 {
+  0%, 79% { transform: scale(0.95); opacity: 0; }
+  80% { transform: scale(1); opacity: 0.85; }
+  89%, 100% { transform: scale(1.48); opacity: 0; }
+}
+@keyframes dotIcon5 {
+  0%, 79% { stroke: rgba(255, 255, 255, 0.72); }
+  82%, 92% { stroke: #ffffff; }
+  98%, 100% { stroke: rgba(255, 255, 255, 0.72); }
+}
+@keyframes stopTitle5 {
+  0%, 79% { color: rgba(255, 255, 255, 0.72); }
+  82%, 92% { color: #ffffff; }
+  98%, 100% { color: rgba(255, 255, 255, 0.72); }
+}
+@keyframes stopSub5 {
+  0%, 79% { color: #71717a; }
+  82%, 92% { color: #fda494; }
+  98%, 100% { color: #71717a; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .token {
+  .routeFill {
     animation: none;
-    left: calc(90% - 20px);
+    transform: scaleX(1);
+    opacity: 1;
+  }
+  .droplet {
+    animation: none;
+    display: none;
+  }
+  .stop .dot {
+    animation: none !important;
+    border-color: #f84125;
+  }
+  .stop .dot::before {
+    animation: none !important;
+    transform: scale(1);
+    opacity: 1;
+  }
+  .stop .dot::after {
+    animation: none !important;
+    opacity: 0;
+  }
+  .stop .dot svg {
+    animation: none !important;
+    stroke: #ffffff;
+  }
+  .stop h3 {
+    animation: none !important;
+    color: #ffffff;
+  }
+  .stop span {
+    animation: none !important;
+    color: #fda494;
   }
 }
 
@@ -903,16 +1217,29 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 18px;
   }
-  .route::before {
+  .routeTrack {
     left: 34px;
     right: auto;
-    top: 10px;
-    bottom: 10px;
+    top: 37px;
+    bottom: 37px;
     width: 6px;
     height: auto;
   }
-  .token {
-    display: none;
+  .routeFill {
+    background: linear-gradient(180deg, #c22d17 0%, #f84125 75%, #ff6b4a 100%);
+    transform-origin: top center;
+    transform: scaleY(0);
+    animation: routeFillY var(--cycle) linear infinite;
+  }
+  .droplet {
+    left: 37px;
+    top: 37px;
+    width: 18px;
+    height: 24px;
+    margin-left: -9px;
+    margin-top: -12px;
+    border-radius: 50% 50% 50% 50% / 35% 35% 65% 65%;
+    animation: dropletMoveY var(--cycle) linear infinite;
   }
   .stop {
     display: grid;

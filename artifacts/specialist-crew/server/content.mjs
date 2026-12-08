@@ -105,15 +105,40 @@ const pages = {
   },
   "/pricing": {
     path: "/pricing",
+    lang: "en",
+    title: "All-Inclusive Marketing Pricing & Plans | Specialist Crew",
+    h1: "A system that brings new clients to your business every month",
+    description: "All-inclusive monthly marketing plans for service businesses: Meta, Google & multi-platform ads, VSL landing page, CRM, WhatsApp AI agent, and Google reviews.",
+    image: "/pricing/og-pricing-en.jpg",
+    structuredData: getStructuredData("/pricing"),
+    intro: "Ads, sales landing page, CRM, artificial intelligence, and follow-up — all built and managed by our team. One single monthly payment with ad spend included.",
+    sections: [
+      ["1. Meta, Google & Multi-Platform Ads", "We put your work in front of local homeowners who do not know you yet across Meta (Facebook & Instagram), Google, TikTok, and more, using 3–4 strong videos and targeted ad spend — one ad per service, only in the cities you serve, with your own real job photos and videos."],
+      ["2. VSL Sales Landing Page", "Instead of sending ad clicks to Instagram or a cluttered site, visitors land on a dedicated service page with a short 1–3 minute Video Sales Letter (VSL) and a single CTA button to request an estimate."],
+      ["3. WhatsApp AI Agent", "Replies instantly 24/7 in English or Spanish, qualifies the lead (service, city, dimensions, photos, timeline), and books the visit so you only talk to ready buyers."],
+      ["4. CRM & Automated Follow-Up", "Every inquiry is logged with its estimate, quote, and status (new, visited, quoted, closed). Leads who do not reply automatically receive follow-ups at 2, 5, and 10 days, plus monthly reporting."],
+      ["5. Google Business Profile & Reviews", "Complete Google Business Profile optimization, consistent NAP across Google, Instagram, Facebook, and your website, plus automated review requests sent after each completed job."],
+      ["Three All-Inclusive Monthly Plans", "Starter ($3,000/mo): Meta Ads with ad spend included, CRM, filtered WhatsApp leads, Google profile & reviews, monthly report, first month with no contract. Full Program (from $5,000/mo): Everything in Starter plus higher ad spend, WhatsApp AI agent, 2/5/10-day automated follow-up, VSL landing page, automated reviews, and scheduled content — first month with no contract. Custom (+$5,000/mo): Everything in Full Program plus higher ad budget for high-ticket trades (roofing, pools, remodeling, construction), AI voice agent, full website, multiple landing pages, and monthly video editing."],
+      ["30-Day Campaign Examples & How We Start", "Past 30-day campaign examples (not a guarantee): Pergolas & patios (297 results, $1,700 spend, $5.72 each), Local jewelry (164 leads, $800 spend, $4.88 each), HVAC (47 leads, $1,400 spend, $29.79 each), Pools (38 leads, $1,180 spend, $31.05 each). Start with a 15-minute call, full setup, ad launch, and month-end report with no contract on month one."],
+    ],
+  },
+  "/precios": {
+    path: "/precios",
     lang: "es",
     title: "Planes y Precios | Specialist Crew",
     h1: "Un sistema que trae clientes nuevos a tu negocio cada mes",
-    description: "Planes mensuales todo incluido para negocios de servicio: anuncios en Meta, landing con video, CRM, agente de WhatsApp con IA y reseñas de Google.",
+    description: "Planes mensuales todo incluido para negocios de servicio: anuncios en Meta, Google y más plataformas, landing con video, CRM, WhatsApp con IA y reseñas.",
+    image: "/pricing/og-pricing-es.jpg",
+    structuredData: getStructuredData("/precios"),
     intro: "Anuncios, página de ventas, CRM, inteligencia artificial y seguimiento, todo armado y manejado por nosotros. Un solo pago al mes, con los anuncios incluidos.",
     sections: [
-      ["Servicios incluidos", "Anuncios en Facebook e Instagram, landing page de ventas con VSL, agente de WhatsApp con IA, CRM con seguimiento automático a los 2, 5 y 10 días, y ficha de Google con sistema de reseñas."],
-      ["Tres planes mensuales todo incluido", "Arranque ($3,000/mes), Programa Completo (desde $5,000/mes) y A la medida (+$5,000/mes). El primer mes va sin contrato y un solo fondo cubre anuncios, montaje, IA, CRM y contenido."],
-      ["Cómo empezamos", "Llamada de 15 minutos, armamos todo con tus fotos y videos, arrancan los anuncios y al final del mes ves el reporte para decidir si seguimos."],
+      ["1. Anuncios en Meta, Google y más plataformas", "Ponemos tus trabajos delante de dueños de casa de tu zona que todavía no te conocen en Meta (Facebook e Instagram), Google, TikTok y demás plataformas: un anuncio por servicio, solo en las ciudades donde trabajas, con tus propios videos y fotos de obras reales."],
+      ["2. Landing page de ventas con VSL", "El anuncio manda a una sola página hecha para un servicio, con un video corto de 1 a 3 minutos (VSL) y un solo botón para pedir el estimado."],
+      ["3. Agente de WhatsApp con IA", "Contesta al momento 24/7 en español o inglés, hace las preguntas clave (servicio, zona, medidas, fotos, para cuándo) y agenda la visita."],
+      ["4. CRM y seguimiento automático", "Cada persona queda guardada en un tablero (nuevo, visitado, cotizado, cerrado) con recordatorios automáticos a los 2, 5 y 10 días y reporte mensual."],
+      ["5. Google y reseñas", "Ficha de Google completa, mismos datos en todos los canales y pedido de reseña automático al terminar cada trabajo."],
+      ["Tres planes mensuales todo incluido", "Arranque ($3,000/mes): anuncios en Meta con inversión incluida, CRM, contactos filtrados a WhatsApp, ficha de Google, reseñas y reporte mensual, primer mes sin contrato. Programa Completo (desde $5,000/mes): todo lo de Arranque más mayor inversión en anuncios, agente de WhatsApp con IA, seguimiento a los 2, 5 y 10 días, landing con VSL, reseñas automáticas y contenido programado, primer mes sin contrato. A la medida (+$5,000/mes): todo lo del Programa Completo más mayor presupuesto publicitario, agente de voz, web completa, varias landings y videos cada mes."],
+      ["Resultados de campañas de 30 días y cómo empezamos", "Ejemplos de campañas anteriores de 30 días (no es una garantía): Pérgolas y patios (297 resultados, $1,700, $5.72 c/u), Joyería local (164 leads, $800, $4.88 c/u), HVAC (47 leads, $1,400, $29.79 c/u), Piscinas (38 leads, $1,180, $31.05 c/u). Empezamos con una llamada de 15 minutos, armamos todo, arrancan los anuncios y al final del mes ves el reporte sin contrato el primer mes."],
     ],
   },
   "/me": {
@@ -134,11 +159,11 @@ export function getPage(pathname) {
 
 export function pageToMarkdown(page) {
   if (page.lang === "es") {
-    return `# ${page.h1}\n\n${page.intro}\n\n${page.sections.map(([heading, body]) => `## ${heading}\n\n${body}`).join("\n\n")}\n\n## Contacto y enlaces\n\n- WhatsApp: https://wa.me/12397105099\n- Teléfono: +1 (239) 710-5099\n- Agencia en español: ${spanishAgencyUrl}\n- Home (English): ${SITE_URL}/\n- Meta Ads (English): ${metaAdsUrl}\n- Sitemap: ${SITE_URL}/sitemap.xml\n`;
+    return `# ${page.h1}\n\n${page.intro}\n\n${page.sections.map(([heading, body]) => `## ${heading}\n\n${body}`).join("\n\n")}\n\n## Contacto y enlaces\n\n- WhatsApp: https://wa.me/12397105099\n- Teléfono: +1 (239) 710-5099\n- Planes y Precios (Español): ${SITE_URL}/precios\n- Pricing & Plans (English): ${SITE_URL}/pricing\n- Agencia en español: ${spanishAgencyUrl}\n- Home (English): ${SITE_URL}/\n- Meta Ads (English): ${metaAdsUrl}\n- Sitemap: ${SITE_URL}/sitemap.xml\n`;
   }
   const portfolio = page.portfolio?.length
     ? `\n\n## Selected website projects\n\n${page.portfolio.map(project => `- [${project.title}](${project.url}): ${project.description}`).join("\n")}` : "";
-  return `# ${page.h1 ?? page.title}\n\n${page.intro ?? page.description}\n\n${page.sections.map(([heading, body]) => `## ${heading}\n\n${body}`).join("\n\n")}${portfolio}\n\n## Authoritative links\n\n- Website: ${SITE_URL}/\n- Auto Dealer Marketing: ${SITE_URL}${autoDealerPath}\n- Web Design in Fort Myers: ${SITE_URL}${webDesignPath}\n- Meta Ads in Fort Myers: ${metaAdsUrl}\n- Agencia en español: ${spanishAgencyUrl}\n- About: ${SITE_URL}/about\n- Contact: ${SITE_URL}/contact\n- Privacy: ${SITE_URL}/privacy\n- Sitemap: ${SITE_URL}/sitemap.xml\n- Agent guidance: ${SITE_URL}/llms.txt\n`;
+  return `# ${page.h1 ?? page.title}\n\n${page.intro ?? page.description}\n\n${page.sections.map(([heading, body]) => `## ${heading}\n\n${body}`).join("\n\n")}${portfolio}\n\n## Authoritative links\n\n- Website: ${SITE_URL}/\n- Pricing & Plans (English): ${SITE_URL}/pricing\n- Planes y Precios (Español): ${SITE_URL}/precios\n- Auto Dealer Marketing: ${SITE_URL}${autoDealerPath}\n- Web Design in Fort Myers: ${SITE_URL}${webDesignPath}\n- Meta Ads in Fort Myers: ${metaAdsUrl}\n- Agencia en español: ${spanishAgencyUrl}\n- About: ${SITE_URL}/about\n- Contact: ${SITE_URL}/contact\n- Privacy: ${SITE_URL}/privacy\n- Sitemap: ${SITE_URL}/sitemap.xml\n- Agent guidance: ${SITE_URL}/llms.txt\n`;
 }
 
 export function escapeHtml(value) {
@@ -152,9 +177,9 @@ export function pageToHtml(page) {
     .map(([heading, body]) => `<section><h2>${escapeHtml(heading)}</h2><p>${escapeHtml(body)}</p></section>`)
     .join("");
   if (page.lang === "es") {
-    return `<main id="static-content" lang="es"><h1>${escapeHtml(page.h1)}</h1><p>${escapeHtml(page.intro)}</p>${sections}<nav aria-label="Contacto e idiomas"><a href="https://wa.me/12397105099?text=${encodeURIComponent("Hola, me interesa una consulta de marketing en español.")}">Hablar por WhatsApp</a> · <a href="tel:+12397105099">Llamar al (239) 710-5099</a> · <a href="/" lang="en">English</a> · <a href="${metaAdsPath}">Meta Ads (en inglés)</a></nav></main>`;
+    return `<main id="static-content" lang="es"><h1>${escapeHtml(page.h1)}</h1><p>${escapeHtml(page.intro)}</p>${sections}<nav aria-label="Contacto e idiomas"><a href="https://wa.me/12397105099?text=${encodeURIComponent("Hola, me interesa una consulta de marketing en español.")}">Hablar por WhatsApp</a> · <a href="tel:+12397105099">Llamar al (239) 710-5099</a> · <a href="/precios">Planes y Precios</a> · <a href="/pricing" lang="en">Pricing (English)</a> · <a href="/" lang="en">English</a> · <a href="${metaAdsPath}">Meta Ads (en inglés)</a></nav></main>`;
   }
   const portfolio = page.portfolio?.length
     ? `<section><h2>Selected website projects</h2>${page.portfolio.map(project => `<article><h3><a href="${escapeHtml(project.url)}" rel="noopener noreferrer">${escapeHtml(project.title)}</a></h3><img src="${escapeHtml(project.image)}" alt="${escapeHtml(project.alt)}" loading="lazy" /><p>${escapeHtml(project.description)}</p></article>`).join("")}</section>` : "";
-  return `<main id="static-content"><h1>${escapeHtml(page.h1 ?? page.title)}</h1><p>${escapeHtml(page.intro ?? page.description)}</p>${sections}${portfolio}<nav aria-label="Company information"><a href="/">Home</a> · <a href="${spanishAgencyPath}" lang="es">Español</a> · <a href="${autoDealerPath}">Auto Dealer Marketing</a> · <a href="${contractorPath}">Contractor Marketing</a> · <a href="${webDesignPath}">Web Design in Fort Myers</a> · <a href="${metaAdsPath}">Meta Ads in Fort Myers</a> · <a href="/pricing" lang="es">Pricing</a> · <a href="/about">About</a> · <a href="/contact">Contact</a> · <a href="/faq">FAQ</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/me">Digital Business Card</a> · <a href="/llms.txt">AI agent guidance</a></nav></main>`;
+  return `<main id="static-content"><h1>${escapeHtml(page.h1 ?? page.title)}</h1><p>${escapeHtml(page.intro ?? page.description)}</p>${sections}${portfolio}<nav aria-label="Company information"><a href="/">Home</a> · <a href="${spanishAgencyPath}" lang="es">Español</a> · <a href="/pricing">Pricing</a> · <a href="/precios" lang="es">Precios (Español)</a> · <a href="${autoDealerPath}">Auto Dealer Marketing</a> · <a href="${contractorPath}">Contractor Marketing</a> · <a href="${webDesignPath}">Web Design in Fort Myers</a> · <a href="${metaAdsPath}">Meta Ads in Fort Myers</a> · <a href="/about">About</a> · <a href="/contact">Contact</a> · <a href="/faq">FAQ</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/me">Digital Business Card</a> · <a href="/llms.txt">AI agent guidance</a></nav></main>`;
 }

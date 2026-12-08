@@ -831,9 +831,14 @@ export default function Home() {
                 <span className={styles.whiteText}>Marketing systems</span>
                 <span ref={maskAdvRef}>that generate growth</span>
               </div>
-              <span className={styles.heroCta} style={{ background: "#fff", color: "#fff" }}>
-                Request a Project →
-              </span>
+              <div className={styles.heroCtaRow} aria-hidden="true">
+                <span className={styles.heroCta} style={{ background: "#fff", color: "#fff" }}>
+                  Request a Project →
+                </span>
+                <span className={styles.heroCtaSecondary} style={{ background: "#fff", color: "#fff", borderColor: "#fff" }}>
+                  Pricing
+                </span>
+              </div>
             </div>
           </div>
 
@@ -849,9 +854,18 @@ export default function Home() {
                 <span className={styles.accent}>Marketing systems</span>
                 <span ref={solidAdvRef} className={styles.transparentText}>that generate growth</span>
               </div>
-              <button className={styles.heroCta} onClick={scrollToFunnel}>
-                Request a Project →
-              </button>
+              <div className={styles.heroCtaRow}>
+                <button className={styles.heroCta} onClick={scrollToFunnel}>
+                  Request a Project →
+                </button>
+                <Link
+                  href="/pricing"
+                  className={styles.heroCtaSecondary}
+                  onClick={() => trackEvent("cta_click", { label: "Pricing", location: "hero" })}
+                >
+                  Pricing
+                </Link>
+              </div>
             </div>
           </div>
         </div>

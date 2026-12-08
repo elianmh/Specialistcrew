@@ -12,7 +12,8 @@ export const publicRoutes = [
   { path: "/privacy", markdown: true, llms: true },
   { path: "/faq", markdown: true, llms: true },
   { path: "/terms", markdown: true, llms: true },
-  { path: "/pricing", markdown: true, llms: true },
+  { path: "/pricing", markdown: true, llms: true, slashRedirect: true },
+  { path: "/precios", markdown: true, llms: true, slashRedirect: true },
   { path: "/me", markdown: true, llms: false, exception: "Owner business card is public and in the sitemap, but not editorial content in llms.txt." },
 ];
 

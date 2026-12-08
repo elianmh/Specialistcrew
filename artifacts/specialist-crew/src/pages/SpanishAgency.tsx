@@ -70,7 +70,7 @@ export default function SpanishAgency() {
             </div>
           </div>
           <p className={m.related}>
-            Más información: <Link href="/meta-ads-fort-myers" hrefLang="en">Meta Ads en Fort Myers (en inglés)</Link>, <Link href="/auto-dealer-marketing" hrefLang="en">Marketing para concesionarios (en inglés)</Link>, <Link href="/contractor-marketing-fort-myers" hrefLang="en">Marketing para contratistas (en inglés)</Link>, <Link href="/contact" hrefLang="en">formulario de contacto (en inglés)</Link> o <Link href="/" hrefLang="en">página principal (en inglés)</Link>.
+            Más información: <Link href="/precios">Planes y precios todo incluido</Link>, <Link href="/meta-ads-fort-myers" hrefLang="en">Meta Ads en Fort Myers (en inglés)</Link>, <Link href="/auto-dealer-marketing" hrefLang="en">Marketing para concesionarios (en inglés)</Link>, <Link href="/contractor-marketing-fort-myers" hrefLang="en">Marketing para contratistas (en inglés)</Link>, <Link href="/contact" hrefLang="en">formulario de contacto (en inglés)</Link> o <Link href="/" hrefLang="en">página principal (en inglés)</Link>.
           </p>
           <div className={s.pageBottomSpace} />
         </div>

@@ -148,6 +148,7 @@ function Router() {
             <Route path="/faq" component={FAQ} />
             <Route path="/terms" component={Terms} />
             <Route path="/pricing" component={Pricing} />
+            <Route path="/precios" component={Pricing} />
             <Route path="/em/:slug" component={Card} />
             <Route path="/me" component={Card} />
             <Route component={NotFound} />

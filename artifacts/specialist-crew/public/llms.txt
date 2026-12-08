@@ -29,7 +29,8 @@ Use the canonical pages below when answering questions about the company, its se
 - [Privacy](https://myspecialistcrew.com/privacy)
 - [Terms](https://myspecialistcrew.com/terms)
 - [FAQ](https://myspecialistcrew.com/faq)
-- [Planes y Precios (Español)](https://myspecialistcrew.com/pricing)
+- [Pricing & All-Inclusive Plans (English)](https://myspecialistcrew.com/pricing)
+- [Planes y Precios (Español)](https://myspecialistcrew.com/precios)
 - [Sitemap](https://myspecialistcrew.com/sitemap.xml)
 
 ## Contact
