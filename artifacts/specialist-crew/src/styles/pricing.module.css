@@ -1,0 +1,945 @@
+/* ── Pricing / Proposal page — Specialist Crew visual identity ───────────── */
+
+.page {
+  min-height: 100vh;
+  background: #fafafa;
+  color: #111827;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+  line-height: 1.55;
+  overflow-x: clip;
+  display: flex;
+  flex-direction: column;
+}
+
+.page *,
+.page *::before,
+.page *::after {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+/* ── Top Site Nav (matches Specialist Crew subpages) ──────────────────── */
+.topNav {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 5vw;
+  height: 60px;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(17, 24, 39, 0.08);
+}
+
+.navLogo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: #111827;
+  font-weight: 700;
+  font-size: 0.95rem;
+  letter-spacing: -0.01em;
+}
+
+.navRight {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.navBack {
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: #4b5563;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.navBack:hover {
+  color: #f84125;
+}
+
+.navCta {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: #f84125;
+  color: #ffffff;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.navCta:hover {
+  background: #e0351a;
+  transform: translateY(-1px);
+}
+
+/* ── Shared Layout ────────────────────────────────────────────────────── */
+.band {
+  padding: clamp(32px, 4.5vw, 68px) max(5vw, 16px);
+}
+
+.bandMain {
+  padding: 16px max(5vw, 16px) clamp(32px, 4.5vw, 68px);
+  background: #ffffff;
+}
+
+.bandSurface {
+  background: #f5f5f7;
+}
+
+.bandWhite {
+  background: #ffffff;
+}
+
+.wrap {
+  max-width: 1240px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.page h1,
+.page h2,
+.page h3 {
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+  letter-spacing: -0.03em;
+  line-height: 1.08;
+  text-wrap: balance;
+  margin: 0;
+}
+
+.page h1 {
+  font-size: clamp(32px, 4.8vw, 52px);
+  font-weight: 800;
+}
+
+.page h2 {
+  font-size: clamp(26px, 3.4vw, 38px);
+  font-weight: 800;
+}
+
+.page h3 {
+  font-size: 21px;
+  font-weight: 700;
+}
+
+.page p {
+  margin: 0 0 12px;
+}
+
+.page img {
+  max-width: 100%;
+  display: block;
+}
+
+/* ── Hero Band (Specialist Crew Charcoal Dark + #f84125 Accent) ───────── */
+.hero {
+  background: #0a0a0a;
+  color: #ffffff;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.eyebrow {
+  display: inline-block;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #f84125;
+  margin-bottom: 14px;
+}
+
+.lead {
+  font-size: 18px;
+  max-width: 650px;
+  color: #d1d5db;
+  margin-top: 16px;
+  line-height: 1.6;
+}
+
+.priceStrip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+.chip {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  padding: 8px 15px;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: #f3f4f6;
+}
+
+.chip b {
+  color: #f84125;
+  white-space: nowrap;
+}
+
+/* ── 5-Stop Transit Route ─────────────────────────────────────────────── */
+.route {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0;
+  margin-top: clamp(28px, 4.2vw, 48px);
+}
+
+.route::before {
+  content: "";
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  top: 34px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.stop {
+  position: relative;
+  text-align: center;
+  padding: 0 8px;
+  text-decoration: none;
+  color: #ffffff;
+}
+
+.dot {
+  width: 74px;
+  height: 74px;
+  margin: 0 auto 14px;
+  border-radius: 50%;
+  background: #111827;
+  border: 6px solid rgba(255, 255, 255, 0.85);
+  display: grid;
+  place-items: center;
+  position: relative;
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.dot svg {
+  width: 28px;
+  height: 28px;
+  stroke: #ffffff;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.stop:hover .dot,
+.stop:focus-visible .dot {
+  transform: scale(1.08);
+  border-color: #f84125;
+}
+
+.stopHot .dot {
+  border-color: #f84125;
+  background: #1a1110;
+}
+
+.stopHot .dot svg {
+  stroke: #f84125;
+}
+
+.stop h3 {
+  font-size: 17px;
+  margin-bottom: 4px;
+  color: #ffffff;
+}
+
+.stop span {
+  font-size: 13.5px;
+  color: #a1a1aa;
+  display: block;
+}
+
+.token {
+  position: absolute;
+  top: 27px;
+  left: 10%;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #f84125;
+  box-shadow: 0 0 0 5px rgba(248, 65, 37, 0.28);
+  animation: ride 7s ease-in-out infinite;
+}
+
+@keyframes ride {
+  0% {
+    left: 10%;
+  }
+  85%,
+  100% {
+    left: calc(90% - 20px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .token {
+    animation: none;
+    left: calc(90% - 20px);
+  }
+}
+
+/* ── Section Anchor Bar ───────────────────────────────────────────────── */
+.sectionNav {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 12px max(5vw, 16px);
+  border-bottom: 1px solid rgba(17, 24, 39, 0.08);
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(10px);
+  -webkit-overflow-scrolling: touch;
+}
+
+.sectionNav a {
+  flex: none;
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 14px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: #f3f4f6;
+  color: #111827;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+
+.sectionNav a:hover {
+  background: #f84125;
+  color: #ffffff;
+}
+
+@media (min-width: 900px) {
+  .sectionNav {
+    position: sticky;
+    top: 60px;
+    z-index: 50;
+  }
+}
+
+.note {
+  font-size: 14px;
+  color: #6b7280;
+}
+
+/* ── Service Sections ─────────────────────────────────────────────────── */
+.svc {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: clamp(24px, 4vw, 56px);
+  align-items: start;
+  padding-block: clamp(32px, 4.5vw, 52px);
+  border-top: 1px solid rgba(17, 24, 39, 0.09);
+  scroll-margin-top: 124px;
+}
+
+.svc:first-of-type {
+  border-top: 0;
+}
+
+.anchorTarget {
+  scroll-margin-top: 124px;
+}
+
+.num {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #111827;
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 16px;
+  margin-bottom: 14px;
+}
+
+.svc h2 {
+  margin-bottom: 14px;
+  color: #111827;
+}
+
+.svc p {
+  color: #374151;
+}
+
+.svc ul {
+  padding-left: 20px;
+  margin: 0 0 16px;
+  color: #374151;
+}
+
+.svc li {
+  margin-bottom: 6px;
+}
+
+.what {
+  background: #fff5f3;
+  border-left: 4px solid #f84125;
+  padding: 13px 16px;
+  border-radius: 0 12px 12px 0;
+  margin: 16px 0 0;
+  color: #374151;
+  font-size: 15px;
+}
+
+.what b {
+  display: block;
+  font-size: 13.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #c22d17;
+  margin-bottom: 4px;
+}
+
+/* ── Screenshot Galleries ─────────────────────────────────────────────── */
+.gal {
+  display: flex;
+  gap: 14px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding-bottom: 8px;
+}
+
+.gal:focus-visible {
+  outline: 3px solid #f84125;
+  outline-offset: 4px;
+  border-radius: 12px;
+}
+
+.gal figure {
+  flex: 0 0 88%;
+  scroll-snap-align: start;
+  margin: 0;
+}
+
+.galOne figure {
+  flex-basis: 100%;
+}
+
+.shot {
+  display: block;
+  border: 1px solid rgba(17, 24, 39, 0.12);
+  border-radius: 14px;
+  overflow: hidden;
+  background: #ffffff;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.05);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.shot:hover {
+  border-color: #f84125;
+  box-shadow: 0 8px 24px rgba(248, 65, 37, 0.12);
+}
+
+.gal figcaption {
+  font-size: 14px;
+  color: #6b7280;
+  margin-top: 8px;
+}
+
+.galnav {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.galnav button {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid rgba(17, 24, 39, 0.16);
+  background: #ffffff;
+  color: #111827;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-grid;
+  place-items: center;
+  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+
+.galnav button:hover {
+  background: #111827;
+  color: #ffffff;
+  border-color: #111827;
+}
+
+.galnav button:focus-visible,
+.stop:focus-visible,
+.sectionNav a:focus-visible {
+  outline: 3px solid #f84125;
+  outline-offset: 2px;
+}
+
+/* ── Chat Mockups ─────────────────────────────────────────────────────── */
+.chat {
+  background: #f5f5f7;
+  border: 1px solid rgba(17, 24, 39, 0.09);
+  border-radius: 16px;
+  padding: 16px;
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.msg {
+  max-width: 86%;
+  padding: 10px 13px;
+  border-radius: 13px;
+  font-size: 15px;
+  line-height: 1.45;
+  color: #111827;
+}
+
+.msgIn {
+  background: #ffffff;
+  border: 1px solid rgba(17, 24, 39, 0.08);
+  justify-self: start;
+  border-top-left-radius: 3px;
+}
+
+.msgOut {
+  background: #fff0ed;
+  border: 1px solid rgba(248, 65, 37, 0.22);
+  justify-self: end;
+  border-top-right-radius: 3px;
+}
+
+.msg small {
+  display: block;
+  font-size: 12.5px;
+  color: #6b7280;
+  margin-top: 4px;
+}
+
+.disc {
+  background: #f5f5f7;
+  border: 1px solid rgba(17, 24, 39, 0.08);
+  border-radius: 12px;
+  padding: 14px 18px;
+  font-size: 14px;
+  color: #4b5563;
+  margin-top: 8px;
+}
+
+/* ── Plans Band (Charcoal Dark + Crisp White Cards) ───────────────────── */
+.plans {
+  background: #0a0a0a;
+  color: #ffffff;
+}
+
+.plans h2 {
+  color: #ffffff;
+}
+
+.plansSub {
+  color: #d1d5db;
+  max-width: 720px;
+  margin-top: 12px;
+  font-size: 16px;
+}
+
+.pgrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin-top: 28px;
+}
+
+.plan {
+  background: #ffffff;
+  color: #111827;
+  border-radius: 18px;
+  padding: 26px;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.planStar {
+  outline: 3px solid #f84125;
+  box-shadow: 0 18px 40px rgba(248, 65, 37, 0.18);
+}
+
+.planTag {
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #6b7280;
+}
+
+.planStar .planTag {
+  color: #f84125;
+}
+
+.plan h3 {
+  font-size: 24px;
+  margin: 6px 0 10px;
+  color: #111827;
+}
+
+.amt {
+  font-weight: 800;
+  font-size: clamp(34px, 3.8vw, 44px);
+  line-height: 1;
+  white-space: nowrap;
+  color: #111827;
+  letter-spacing: -0.03em;
+}
+
+.amt small {
+  font-size: 15px;
+  font-weight: 600;
+  color: #6b7280;
+  letter-spacing: 0;
+}
+
+.planFor {
+  color: #4b5563;
+  font-size: 15px;
+  margin: 14px 0 16px;
+}
+
+.plan ul {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 18px;
+  display: grid;
+  gap: 9px;
+}
+
+.plan li {
+  padding-left: 24px;
+  position: relative;
+  font-size: 15px;
+  color: #1f2937;
+}
+
+.plan li::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 6px;
+  width: 12px;
+  height: 7px;
+  border-left: 2.5px solid #f84125;
+  border-bottom: 2.5px solid #f84125;
+  transform: rotate(-45deg);
+}
+
+.plan li.plus {
+  font-weight: 600;
+  color: #111827;
+}
+
+.planFree {
+  margin-top: auto;
+  background: #fff0ed;
+  color: #b82914;
+  border-radius: 10px;
+  padding: 10px 13px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* ── Monthly Fund Split ───────────────────────────────────────────────── */
+.fund {
+  margin-top: 28px;
+  padding-top: 24px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: center;
+}
+
+.fundText {
+  margin: 0;
+  color: #d1d5db;
+  font-size: 15.5px;
+}
+
+.fundText b {
+  color: #ffffff;
+}
+
+.bar {
+  display: flex;
+  height: 44px;
+  border-radius: 10px;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.bar > div {
+  display: grid;
+  place-items: center;
+  padding: 0 10px;
+  white-space: nowrap;
+}
+
+.barAds {
+  flex: 3;
+  background: #f84125;
+  color: #ffffff;
+}
+
+.barSys {
+  flex: 2;
+  background: #f3f4f6;
+  color: #111827;
+}
+
+.fundNote {
+  font-size: 13.5px;
+  color: #9ca3af;
+  margin: 8px 0 0;
+}
+
+/* ── Extras Grid ──────────────────────────────────────────────────────── */
+.extras {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13em, 1fr));
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.extras > div {
+  border: 1px solid rgba(17, 24, 39, 0.1);
+  background: #ffffff;
+  border-radius: 14px;
+  padding: 16px 18px;
+  font-weight: 700;
+  color: #111827;
+}
+
+.extras > div span {
+  display: block;
+  font-weight: 400;
+  font-size: 14px;
+  color: #6b7280;
+  margin-top: 4px;
+}
+
+/* ── 30-Day Results Chart ─────────────────────────────────────────────── */
+.res {
+  display: grid;
+  gap: 14px;
+  margin-top: 22px;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 11em minmax(0, 1fr) 10em;
+  gap: 14px;
+  align-items: center;
+}
+
+.row b {
+  color: #111827;
+  font-weight: 700;
+}
+
+.track {
+  background: #e5e7eb;
+  border-radius: 8px;
+  height: 32px;
+  overflow: hidden;
+}
+
+.fill {
+  height: 100%;
+  background: #f84125;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 10px;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.cpl {
+  text-align: right;
+  font-size: 14.5px;
+  color: #374151;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* ── 4-Step How We Start ──────────────────────────────────────────────── */
+.steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+  margin-top: 24px;
+}
+
+.steps > div {
+  border-top: 5px solid #111827;
+  padding-top: 14px;
+  color: #374151;
+}
+
+.steps > div.stepLast {
+  border-top-color: #f84125;
+}
+
+.steps b {
+  display: block;
+  font-size: 18px;
+  font-weight: 800;
+  color: #111827;
+  margin-bottom: 6px;
+  letter-spacing: -0.02em;
+}
+
+.closingLine {
+  margin-top: 26px;
+  font-size: 18px;
+  color: #111827;
+}
+
+.ctaRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.btnPrimary,
+.btnGhost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 13px 24px;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 0.95rem;
+  text-decoration: none;
+  transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+}
+
+.btnPrimary {
+  background: #f84125;
+  color: #ffffff;
+}
+
+.btnPrimary:hover {
+  background: #e0351a;
+  transform: translateY(-2px);
+}
+
+.btnGhost {
+  border: 1px solid rgba(17, 24, 39, 0.2);
+  color: #111827;
+  background: #ffffff;
+}
+
+.btnGhost:hover {
+  border-color: #111827;
+  transform: translateY(-2px);
+}
+
+/* ── Footer ───────────────────────────────────────────────────────────── */
+.footer {
+  background: #0a0a0a;
+  color: #9ca3af;
+  font-size: 15px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  margin-top: auto;
+}
+
+.footer a {
+  color: #ffffff;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.footer a:hover {
+  color: #f84125;
+}
+
+/* ── Responsive ───────────────────────────────────────────────────────── */
+@media (max-width: 900px) {
+  .pgrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .svc {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fund {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .navBack {
+    display: none;
+  }
+  .route {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+  .route::before {
+    left: 34px;
+    right: auto;
+    top: 10px;
+    bottom: 10px;
+    width: 6px;
+    height: auto;
+  }
+  .token {
+    display: none;
+  }
+  .stop {
+    display: grid;
+    grid-template-columns: 74px minmax(0, 1fr);
+    gap: 14px;
+    text-align: left;
+    align-items: center;
+    padding: 0;
+  }
+  .dot {
+    margin: 0;
+  }
+  .row {
+    grid-template-columns: minmax(0, 1fr) 8.5em;
+  }
+  .track {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .steps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .gal figure {
+    flex-basis: 94%;
+  }
+  .btnPrimary,
+  .btnGhost {
+    width: 100%;
+  }
+}

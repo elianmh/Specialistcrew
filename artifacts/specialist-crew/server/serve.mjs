@@ -16,7 +16,7 @@ const MIME = {
   ".svg": "image/svg+xml", ".txt": "text/plain; charset=utf-8", ".webp": "image/webp",
   ".woff2": "font/woff2",
 };
-export const EXACT_ROUTES = new Set(["/", contractorPath, autoDealerPath, webDesignPath, "/meta-ads-fort-myers", spanishAgencyPath, "/about", "/contact", "/privacy", "/faq", "/terms", "/portal", "/admin", "/auth/callback", "/login", "/signup", "/me", "/bienvenida"]);
+export const EXACT_ROUTES = new Set(["/", contractorPath, autoDealerPath, webDesignPath, "/meta-ads-fort-myers", spanishAgencyPath, "/about", "/contact", "/privacy", "/faq", "/terms", "/pricing", "/portal", "/admin", "/auth/callback", "/login", "/signup", "/me", "/bienvenida"]);
 export const PREFIX_ROUTES = ["/sign-in", "/sign-up", "/em/"];
 
 export function isSpaRoute(pathname) {

@@ -24,6 +24,7 @@ const SpanishAgency = lazy(() => import("./pages/SpanishAgency"));
 const Privacy = lazy(() => import("./pages/Privacy"));
 const FAQ = lazy(() => import("./pages/FAQ"));
 const Terms = lazy(() => import("./pages/Terms"));
+const Pricing = lazy(() => import("./pages/Pricing"));
 const Card = lazy(() => import("./pages/Card"));
 const NotFound = lazy(() => import("./pages/not-found"));
 
@@ -146,6 +147,7 @@ function Router() {
             <Route path="/privacy" component={Privacy} />
             <Route path="/faq" component={FAQ} />
             <Route path="/terms" component={Terms} />
+            <Route path="/pricing" component={Pricing} />
             <Route path="/em/:slug" component={Card} />
             <Route path="/me" component={Card} />
             <Route component={NotFound} />

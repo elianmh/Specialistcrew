@@ -48,6 +48,7 @@ const MENU_LINKS = [
   { label: "Auto Dealer Marketing", href: "/auto-dealer-marketing" },
   { label: "Contractor Marketing", href: "/contractor-marketing-fort-myers" },
   { label: "FAQ", href: "/faq" },
+  { label: "Pricing", href: "/pricing" },
   { label: "Español", href: "/agencia-de-marketing-fort-myers" },
   { label: "Our Work", href: "#work" },
   { label: "Get Started", href: "#funnel" },
@@ -1257,6 +1258,7 @@ export default function Home() {
                 <Link href="/auto-dealer-marketing">Auto Dealer Marketing</Link>
                 <Link href="/contractor-marketing-fort-myers">Contractor Marketing</Link>
                 <Link href="/faq">FAQ</Link>
+                <Link href="/pricing">Pricing</Link>
                 <Link href="/contact">Contact</Link>
                 <Link href="/agencia-de-marketing-fort-myers" hrefLang="es" lang="es" data-testid="link-footer-espanol">Español</Link>
               </div>

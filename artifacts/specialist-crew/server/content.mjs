@@ -103,6 +103,19 @@ const pages = {
       ["Service agreements", "Services are agreed upon in a separate written proposal or service agreement. If these terms conflict with a signed service agreement, the signed agreement prevails."],
     ],
   },
+  "/pricing": {
+    path: "/pricing",
+    lang: "es",
+    title: "Planes y Precios | Specialist Crew",
+    h1: "Un sistema que trae clientes nuevos a tu negocio cada mes",
+    description: "Planes mensuales todo incluido para negocios de servicio: anuncios en Meta, landing con video, CRM, agente de WhatsApp con IA y reseñas de Google.",
+    intro: "Anuncios, página de ventas, CRM, inteligencia artificial y seguimiento, todo armado y manejado por nosotros. Un solo pago al mes, con los anuncios incluidos.",
+    sections: [
+      ["Servicios incluidos", "Anuncios en Facebook e Instagram, landing page de ventas con VSL, agente de WhatsApp con IA, CRM con seguimiento automático a los 2, 5 y 10 días, y ficha de Google con sistema de reseñas."],
+      ["Tres planes mensuales todo incluido", "Arranque ($3,000/mes), Programa Completo (desde $5,000/mes) y A la medida (+$5,000/mes). El primer mes va sin contrato y un solo fondo cubre anuncios, montaje, IA, CRM y contenido."],
+      ["Cómo empezamos", "Llamada de 15 minutos, armamos todo con tus fotos y videos, arrancan los anuncios y al final del mes ves el reporte para decidir si seguimos."],
+    ],
+  },
   "/me": {
     path: "/me",
     title: "Specialist Crew | Digital Business Card",
@@ -143,5 +156,5 @@ export function pageToHtml(page) {
   }
   const portfolio = page.portfolio?.length
     ? `<section><h2>Selected website projects</h2>${page.portfolio.map(project => `<article><h3><a href="${escapeHtml(project.url)}" rel="noopener noreferrer">${escapeHtml(project.title)}</a></h3><img src="${escapeHtml(project.image)}" alt="${escapeHtml(project.alt)}" loading="lazy" /><p>${escapeHtml(project.description)}</p></article>`).join("")}</section>` : "";
-  return `<main id="static-content"><h1>${escapeHtml(page.h1 ?? page.title)}</h1><p>${escapeHtml(page.intro ?? page.description)}</p>${sections}${portfolio}<nav aria-label="Company information"><a href="/">Home</a> · <a href="${spanishAgencyPath}" lang="es">Español</a> · <a href="${autoDealerPath}">Auto Dealer Marketing</a> · <a href="${contractorPath}">Contractor Marketing</a> · <a href="${webDesignPath}">Web Design in Fort Myers</a> · <a href="${metaAdsPath}">Meta Ads in Fort Myers</a> · <a href="/about">About</a> · <a href="/contact">Contact</a> · <a href="/faq">FAQ</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/me">Digital Business Card</a> · <a href="/llms.txt">AI agent guidance</a></nav></main>`;
+  return `<main id="static-content"><h1>${escapeHtml(page.h1 ?? page.title)}</h1><p>${escapeHtml(page.intro ?? page.description)}</p>${sections}${portfolio}<nav aria-label="Company information"><a href="/">Home</a> · <a href="${spanishAgencyPath}" lang="es">Español</a> · <a href="${autoDealerPath}">Auto Dealer Marketing</a> · <a href="${contractorPath}">Contractor Marketing</a> · <a href="${webDesignPath}">Web Design in Fort Myers</a> · <a href="${metaAdsPath}">Meta Ads in Fort Myers</a> · <a href="/pricing" lang="es">Pricing</a> · <a href="/about">About</a> · <a href="/contact">Contact</a> · <a href="/faq">FAQ</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/me">Digital Business Card</a> · <a href="/llms.txt">AI agent guidance</a></nav></main>`;
 }

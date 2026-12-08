@@ -30,6 +30,7 @@ const PAGES: PageDef[] = [
   { path: "/privacy", changefreq: "monthly", priority: "0.5" },
   { path: "/faq",     changefreq: "weekly",  priority: "0.8" },
   { path: "/terms",   changefreq: "monthly", priority: "0.5" },
+  { path: "/pricing", changefreq: "monthly", priority: "0.9" },
   { path: "/me",      changefreq: "weekly",  priority: "0.7" },
 ];
 
