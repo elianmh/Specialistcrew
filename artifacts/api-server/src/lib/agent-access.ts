@@ -26,7 +26,7 @@ const scope = z.enum(["card:read", "card:write", "card:upload"]);
 const createInput = z.object({
   targetUserId: z.string().min(1).max(128), label: z.string().trim().min(1).max(100),
   scopes: z.array(scope).min(1).max(3).refine(v => new Set(v).size === v.length && v.includes("card:read"), "Incluye lectura y no repitas permisos."),
-  expiresInDays: z.number().int().min(1).max(90),
+  expiresInDays: z.number().int().min(1).max(365).nullable(),
   acknowledgeDirectEdits: z.boolean(),
   crmPermissions: crmPermissionsInput.optional().default([]),
   supremeAdmin: z.boolean().optional().default(false),
@@ -40,7 +40,7 @@ export const credentialDto = (r: Row) => ({
   creatorName: r.creator_name, scopes: r.scopes, prefix: r.prefix, createdAt: iso(r.created_at)!,
   crmPermissions: r.crm_permissions ?? [],
   supremeAdmin: r.supreme_admin_flag === 1,
-  expiresAt: iso(r.expires_at)!, revokedAt: iso(r.revoked_at), lastUsedAt: iso(r.last_used_at),
+  expiresAt: iso(r.expires_at), revokedAt: iso(r.revoked_at), lastUsedAt: iso(r.last_used_at),
 });
 const namesSql = `SELECT k.*,coalesce(t.name,t.email) AS target_name,coalesce(c.name,c.email) AS creator_name FROM agent_credentials k
   JOIN users t ON t.id=k.target_user_id JOIN users c ON c.id=k.creator_id`;
@@ -86,10 +86,10 @@ export async function createAgentCredential(u: User, raw: unknown) {
   try {
     await c.query("BEGIN");
     await c.query("SELECT pg_advisory_xact_lock(hashtext($1))", [`card-agent:${target.id}`]);
-    const n = (await c.query("SELECT count(*)::int AS n FROM agent_credentials WHERE target_user_id=$1 AND revoked_at IS NULL AND expires_at>now()", [target.id])).rows[0].n;
+    const n = (await c.query("SELECT count(*)::int AS n FROM agent_credentials WHERE target_user_id=$1 AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at>now())", [target.id])).rows[0].n;
     if (n >= 20) fail(409, "Esta tarjeta ya tiene 20 accesos activos. Revoca uno antes de crear otro.");
     const row = (await c.query(`INSERT INTO agent_credentials(id,creator_id,target_user_id,card_id,label,secret_hash,prefix,scopes,expires_at)
-      VALUES($1,$2,$3,$4,$5,$6,$7,$8,now()+$9::integer*interval '1 day') RETURNING *`,
+      VALUES($1,$2,$3,$4,$5,$6,$7,$8,CASE WHEN $9::integer IS NULL THEN NULL ELSE now()+$9::integer*interval '1 day' END) RETURNING *`,
     [randomUUID(), u.id, target.id, card.id, data.label, hash(token), token.slice(0, 16), JSON.stringify(data.scopes), data.expiresInDays])).rows[0];
     await c.query("UPDATE agent_credentials SET crm_permissions=$2,crm_approver_id=$3 WHERE id=$1", [row.id, JSON.stringify(crm), crm.length ? u.id : null]);
     await c.query("UPDATE agent_credentials SET supreme_admin_flag=$2,supreme_owner_id=$3 WHERE id=$1", [row.id, data.supremeAdmin ? 1 : 0, data.supremeAdmin ? u.id : null]);
@@ -131,7 +131,7 @@ export async function updateAgentPermissions(u: User, id: string, raw: unknown) 
     const supremeAdmin = data.supremeAdmin ?? old.supreme_admin_flag === 1;
     if (!owner(u) && (supremeAdmin || old.supreme_admin_flag === 1)) fail(403, "Solo el propietario puede editar un acceso supremo.");
     if (supremeAdmin && !data.acknowledgeSupremeAdmin) fail(400, "Confirma que autorizas acceso administrativo total y cambios sin aprobación.");
-    if (old.revoked_at || new Date(old.expires_at).getTime() <= Date.now()) fail(409, "La clave ya no está activa.");
+    if (old.revoked_at || (old.expires_at && new Date(old.expires_at).getTime() <= Date.now())) fail(409, "La clave ya no está activa.");
     const row = (await c.query("SELECT * FROM users WHERE id=$1 FOR SHARE", [old.target_user_id])).rows[0];
     const target = { ...row, permissions: permissions(row.permissions) } as User;
     if (!canCard(target)) fail(403, "El empleado ya no tiene permiso de tarjetas.");
@@ -166,7 +166,7 @@ export async function withAgentKey<T>(token: string, required: string, fn: (c: P
       FROM agent_credentials k JOIN users t ON t.id=k.target_user_id JOIN users c ON c.id=k.creator_id
       LEFT JOIN users a ON a.id=k.crm_approver_id
       JOIN business_card b ON b.id=k.card_id WHERE k.secret_hash=$1 FOR UPDATE OF k,b FOR SHARE OF t,c`, [hash(token)])).rows[0];
-    if (!k || k.revoked_at || new Date(k.expires_at).getTime() <= Date.now()) fail(401, "Clave vencida, revocada o inválida.");
+    if (!k || k.revoked_at || (k.expires_at && new Date(k.expires_at).getTime() <= Date.now())) fail(401, "Clave vencida, revocada o inválida.");
     const target: User = { id: k.target_user_id, name: "", email: "", role: k.target_role, active: k.target_active, permissions: permissions(k.target_permissions) };
     const creator: User = { id: k.creator_id, name: "", email: "", role: k.creator_role, active: k.creator_active, permissions: permissions(k.creator_permissions) };
     if (!canCard(target) || !canCard(creator) || (!owner(creator) && creator.id !== target.id) || k.bound_user_id !== target.id) fail(401, "El perfil o su autorización ya no están activos.");

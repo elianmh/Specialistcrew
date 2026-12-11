@@ -45,7 +45,7 @@ export const UpdateAgentPermissionsResponse = zod.object({
   "scopes": zod.array(zod.enum(['card:read', 'card:write', 'card:upload'])),
   "prefix": zod.string(),
   "createdAt": zod.coerce.date(),
-  "expiresAt": zod.coerce.date(),
+  "expiresAt": zod.coerce.date().nullable(),
   "revokedAt": zod.coerce.date().nullable(),
   "lastUsedAt": zod.coerce.date().nullable()
 })
@@ -187,7 +187,7 @@ export const GetAgentAccessResponse = zod.object({
   "scopes": zod.array(zod.enum(['card:read', 'card:write', 'card:upload'])),
   "prefix": zod.string(),
   "createdAt": zod.coerce.date(),
-  "expiresAt": zod.coerce.date(),
+  "expiresAt": zod.coerce.date().nullable(),
   "revokedAt": zod.coerce.date().nullable(),
   "lastUsedAt": zod.coerce.date().nullable()
 })),
@@ -212,7 +212,7 @@ export const createAgentCredentialBodyLabelMax = 100;
 
 export const createAgentCredentialBodyScopesMax = 3;
 
-export const createAgentCredentialBodyExpiresInDaysMax = 90;
+export const createAgentCredentialBodyExpiresInDaysMax = 365;
 
 
 
@@ -227,7 +227,7 @@ export const CreateAgentCredentialBody = zod.object({
   "targetUserId": zod.string().min(1).max(createAgentCredentialBodyTargetUserIdMax),
   "label": zod.string().min(1).max(createAgentCredentialBodyLabelMax),
   "scopes": zod.array(zod.enum(['card:read', 'card:write', 'card:upload'])).min(1).max(createAgentCredentialBodyScopesMax),
-  "expiresInDays": zod.number().min(1).max(createAgentCredentialBodyExpiresInDaysMax),
+  "expiresInDays": zod.number().min(1).max(createAgentCredentialBodyExpiresInDaysMax).nullable(),
   "acknowledgeDirectEdits": zod.boolean()
 })
 
@@ -247,7 +247,7 @@ export const CreateAgentCredentialResponse = zod.object({
   "scopes": zod.array(zod.enum(['card:read', 'card:write', 'card:upload'])),
   "prefix": zod.string(),
   "createdAt": zod.coerce.date(),
-  "expiresAt": zod.coerce.date(),
+  "expiresAt": zod.coerce.date().nullable(),
   "revokedAt": zod.coerce.date().nullable(),
   "lastUsedAt": zod.coerce.date().nullable()
 }),
@@ -274,7 +274,7 @@ export const RevokeAgentCredentialResponse = zod.object({
   "scopes": zod.array(zod.enum(['card:read', 'card:write', 'card:upload'])),
   "prefix": zod.string(),
   "createdAt": zod.coerce.date(),
-  "expiresAt": zod.coerce.date(),
+  "expiresAt": zod.coerce.date().nullable(),
   "revokedAt": zod.coerce.date().nullable(),
   "lastUsedAt": zod.coerce.date().nullable()
 })

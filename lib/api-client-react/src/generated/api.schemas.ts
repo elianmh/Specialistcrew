@@ -85,7 +85,8 @@ export interface AgentCredential {
   scopes: AgentCardScope[];
   prefix: string;
   createdAt: string;
-  expiresAt: string;
+  /** @nullable */
+  expiresAt: string | null;
   /** @nullable */
   revokedAt: string | null;
   /** @nullable */
@@ -114,9 +115,10 @@ export interface AgentCredentialCreate {
   scopes: AgentCardScope[];
   /**
      * @minimum 1
-     * @maximum 90
+     * @maximum 365
+     * @nullable
      */
-  expiresInDays: number;
+  expiresInDays: number | null;
   acknowledgeDirectEdits: boolean;
 }
 

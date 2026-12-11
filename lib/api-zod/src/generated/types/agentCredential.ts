@@ -19,7 +19,8 @@ export interface AgentCredential {
   scopes: AgentCardScope[];
   prefix: string;
   createdAt: Date;
-  expiresAt: Date;
+  /** @nullable */
+  expiresAt: Date | null;
   /** @nullable */
   revokedAt: Date | null;
   /** @nullable */

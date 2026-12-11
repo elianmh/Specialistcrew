@@ -15,7 +15,7 @@ import AgentProposalsQueue from "./AgentProposalsQueue";
 import s from "./agentAccess.module.css";
 
 const MAX_ACTIVE_PER_PROFILE = 20;
-const EXPIRY_OPTIONS = [7, 30, 90] as const;
+const EXPIRY_OPTIONS = [7, 30, 90, 365] as const;
 
 function fmtDate(iso: string | null | undefined) {
   if (!iso) return "Nunca";
@@ -24,7 +24,7 @@ function fmtDate(iso: string | null | undefined) {
 
 function credStatus(c: AgentCredential): "active" | "revoked" | "expired" {
   if (c.revokedAt) return "revoked";
-  if (new Date(c.expiresAt).getTime() <= Date.now()) return "expired";
+  if (c.expiresAt && new Date(c.expiresAt).getTime() <= Date.now()) return "expired";
   return "active";
 }
 
@@ -58,7 +58,7 @@ export default function AgentAccessManager() {
   const [label, setLabel] = useState("");
   const [draft, setDraft] = useState<PermDraft>(() => draftFrom(["card:read"], []));
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [days, setDays] = useState<number>(30);
+  const [days, setDays] = useState<number | null>(30);
   const [formErr, setFormErr] = useState("");
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const [revokeErr, setRevokeErr] = useState("");
@@ -281,8 +281,14 @@ No puedes gestionar claves por esta API ni acceder al codigo o secretos del serv
           </label>
           <label className={s.field}>
             <span className={s.lbl}>Expira en</span>
-            <select className={s.input} value={days} onChange={e => setDays(Number(e.target.value))} data-testid="agent-expiry-select">
+            <select
+              className={s.input}
+              value={days === null ? "never" : String(days)}
+              onChange={e => setDays(e.target.value === "never" ? null : Number(e.target.value))}
+              data-testid="agent-expiry-select"
+            >
               {EXPIRY_OPTIONS.map(d => <option key={d} value={d}>{d} dias</option>)}
+              <option value="never">Sin expiración (no vence)</option>
             </select>
           </label>
         </div>
@@ -329,7 +335,7 @@ No puedes gestionar claves por esta API ni acceder al codigo o secretos del serv
                     </div>
                     <div className={s.meta}>
                       <span>Creada {fmtDate(c.createdAt)} por {c.creatorName}</span>
-                      <span>{st === "revoked" ? `Revocada ${fmtDate(c.revokedAt)}` : `Expira ${fmtDate(c.expiresAt)}`}</span>
+                      <span>{st === "revoked" ? `Revocada ${fmtDate(c.revokedAt)}` : c.expiresAt ? `Expira ${fmtDate(c.expiresAt)}` : "Sin expiración"}</span>
                       <span>Ultimo uso: {fmtDate(c.lastUsedAt)}</span>
                     </div>
                   </div>

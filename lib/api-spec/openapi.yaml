@@ -927,7 +927,7 @@ components:
           items: {$ref: "#/components/schemas/AgentCardScope"}
         prefix: {type: string}
         createdAt: {type: string, format: date-time}
-        expiresAt: {type: string, format: date-time}
+        expiresAt: {type: [string, "null"], format: date-time}
         revokedAt: {type: [string, "null"], format: date-time}
         lastUsedAt: {type: [string, "null"], format: date-time}
     AgentCredentialCreate:
@@ -946,7 +946,7 @@ components:
           maxItems: 3
           uniqueItems: true
           items: {$ref: "#/components/schemas/AgentCardScope"}
-        expiresInDays: {type: integer, minimum: 1, maximum: 90}
+        expiresInDays: {type: [integer, "null"], minimum: 1, maximum: 365}
         acknowledgeDirectEdits: {type: boolean}
     AgentCredentialCreated:
       type: object

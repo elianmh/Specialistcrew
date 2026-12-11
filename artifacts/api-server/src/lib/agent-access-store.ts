@@ -15,10 +15,11 @@ export function ensureAgentAccessStore() {
           target_user_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
           card_id text NOT NULL REFERENCES business_card(id) ON DELETE CASCADE,
           label text NOT NULL, secret_hash text NOT NULL UNIQUE, prefix text NOT NULL, scopes jsonb NOT NULL,
-          created_at timestamptz NOT NULL DEFAULT now(), expires_at timestamptz NOT NULL,
+          created_at timestamptz NOT NULL DEFAULT now(), expires_at timestamptz,
           revoked_at timestamptz, last_used_at timestamptz,
           window_started_at timestamptz NOT NULL DEFAULT now(), request_count integer NOT NULL DEFAULT 0
         );
+        ALTER TABLE agent_credentials ALTER COLUMN expires_at DROP NOT NULL;
         CREATE INDEX IF NOT EXISTS agent_credentials_target_idx ON agent_credentials(target_user_id);
         ALTER TABLE agent_credentials ADD COLUMN IF NOT EXISTS crm_permissions jsonb NOT NULL DEFAULT '[]';
         ALTER TABLE agent_credentials ADD COLUMN IF NOT EXISTS crm_approver_id text REFERENCES users(id) ON DELETE CASCADE;
